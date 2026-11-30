@@ -243,3 +243,14 @@ table.rates td.dt { white-space: nowrap; }
   table.rates td.dt { grid-column: 1 / -1; font-weight: 500; }
   table.rates td:nth-child(2) { text-align: left; }
 }
+/* DS-p21-reports (30.11.2026): perioada și rândurile cu cele două rapoarte CSV. */
+.form-row.top { align-items: flex-start; }
+.reports { display: flex; flex-direction: column; border-top: var(--border-width) solid var(--color-border); }
+.report { display: flex; gap: var(--space-4); align-items: flex-start; justify-content: space-between; padding: var(--space-4) 0; border-bottom: var(--border-width) solid var(--color-border); }
+.report h2 { margin: 0 0 var(--space-1); }
+.report p { margin: 0; max-width: 640px; }
+.report > button { flex: none; }
+@container (max-width: 767px) {
+  .report { flex-direction: column; }
+  .report > button, .report > .btn.btn-inline { width: 100%; justify-content: center; }
+}

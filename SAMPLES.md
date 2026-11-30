@@ -55,7 +55,12 @@ proforme, Q-006). Nu sunt facturi reale și nu apar în tabelul de mai sus.
 5. **Termenul de plată este aceeași zi cu emiterea**, deci „o zi” înseamnă scadență = data emiterii.
 
 ### Diferențe între PDF-ul clientului și PDF-ul aplicației
-_De completat după ce aplicația generează PDF-ul._
+PDF-ul aplicației (`GET /api/invoices/{id}/pdf`, D-063) urmează aspectul de mai sus. Diferențe față de PDF-ul SmartBill:
+1. **Etichetele au diacritice** („FACTURĂ”, „TOTAL PLATĂ”, „Preț unitar (fără TVA)”, „Termen plată”, „Întocmit de”), cu fontul încorporat. Datele copiate de pe factură rămân cum au fost scrise (fără diacritice pe S1).
+2. **Fără chitanța de sub factură** (Q-057), **fără capitalul social** (Q-058), fără indexul de încărcare SPV (D-009: fără trimitere în SPV) și fără linia de reclamă SmartBill sau codul documentului.
+3. „Cota TVA” arată toate cotele de pe factură; la mai multe cote, totalurile au câte un rând pe cotă.
+4. La EUR/USD: moneda în antet și în capul coloanelor, cursul BNR cu data lui și echivalentul în Lei (D-008, D-062). Pe un storno: „Stornează factura … din …” (D-059).
+5. Tabelul continuă pe pagina următoare, cu capul repetat, și are „Pagina i din n” în subsol.
 
 ### XML
 Clientul nu poate descărca XML-ul din SPV. Dovada validării: `docs/validation/S1.txt` (validarea locală și răspunsul validatorului ANAF din 30.11.2026: valid).
@@ -84,7 +89,7 @@ Clientul nu poate descărca XML-ul din SPV. Dovada validării: `docs/validation/
 
 ## S5 · Bolt 88772
 Emisă prin platforma Bolt (PDF generat de Fonoa), în numele firmei, către un pasager, cu
-numerotarea platformei, nu cu o serie a clientului. Nu intră în rapoartele lunare (Q-046).
+numerotarea platformei, nu cu o serie a clientului. Intră în jurnalul de vânzări, cu seria „Bolt” în coloana Serie, ca să poată fi filtrată; tratamentul ei în rapoarte rămâne de confirmat cu contabilul (Q-046).
 
 | Câmp | Valoare |
 |---|---|

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canExportXml, fileNameFrom, invoiceXmlPath, xmlExportPath } from './xmlExport';
+import { canExportXml, fileNameFrom, invoicePdfPath, invoiceXmlPath, xmlExportPath } from './xmlExport';
 
 describe('xmlExport (DS-p21-invoice-list, DS-p21-invoice-view, C-002)', () => {
   it('builds the ZIP path from the filters applied to the list', () => {
@@ -10,6 +10,10 @@ describe('xmlExport (DS-p21-invoice-list, DS-p21-invoice-view, C-002)', () => {
 
   it('builds the path of one invoice', () => {
     expect(invoiceXmlPath(7)).toBe('/api/invoices/7/xml');
+  });
+
+  it('builds the PDF path of one invoice (D-063)', () => {
+    expect(invoicePdfPath(7)).toBe('/api/invoices/7/pdf');
   });
 
   it('allows the export only with a period and at least one invoice in the list', () => {

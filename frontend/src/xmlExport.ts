@@ -12,6 +12,9 @@ export function xmlExportPath(f: { q: string; from: string; to: string }): strin
 /** XML-ul unei facturi (DS-p21-invoice-view). */
 export const invoiceXmlPath = (id: number): string => `/api/invoices/${id}/xml`;
 
+/** PDF-ul unei facturi sau al unui storno (DS-p21-invoice-view, D-063). */
+export const invoicePdfPath = (id: number): string => `/api/invoices/${id}/pdf`;
+
 /** „Export XML” e activ doar cu perioada aleasă și cu cel puțin o factură în listă. */
 export const canExportXml = (s: { from: string; to: string; count: number }): boolean =>
   Boolean(s.from && s.to) && s.count > 0;
