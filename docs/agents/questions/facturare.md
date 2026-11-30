@@ -217,3 +217,10 @@
 - **Blocks:** Marcajul corect de „curs de rezervă” după o zi nelucrătoare ad-hoc.
 - **Who answers:** Alexandru Cerghezan
 - **Source:** planul „Curs BNR și facturi în EUR/USD”, 30.11.2026
+
+## Q-056 · Prețul din catalog pe o factură în EUR/USD
+- **Status:** open
+- **Context:** Prețul produsului din catalog e în RON, cu TVA (D-055). Pe o factură în EUR sau USD, alegerea produsului pune acum în linie prețul lui în lei, ca preț în moneda facturii (de ex. 360.00 Lei devine 360.00 EUR). Îl convertim cu cursul facturii, lăsăm prețul gol, sau rămâne de corectat de mână?
+- **Blocks:** Alegerea produsului din catalog pe o factură în valută (azi prețul trebuie corectat de mână).
+- **Who answers:** Alexandru Cerghezan
+- **Source:** build-ul „Curs BNR și facturi în EUR/USD”, 30.11.2026 (`frontend/src/pages/InvoiceFormPage.tsx`, `pickProduct`)

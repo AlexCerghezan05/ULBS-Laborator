@@ -52,6 +52,7 @@
 - Q-053 · Denumirea liniei mai lungă de 100 de caractere în XML · _answered_
 - Q-054 · Storno pe facturi în EUR/USD
 - Q-055 · Zilele nelucrătoare ad-hoc în calendarul bancar
+- Q-056 · Prețul din catalog pe o factură în EUR/USD
 
 ### [Incasari](questions/incasari.md)
 - Q-012 · Încasări în tranșe · _answered_
