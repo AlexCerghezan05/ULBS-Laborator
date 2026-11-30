@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SimpleDriverDataSource;
 
 /**
- * Pornirea în producție (D-044, D-045, D-046, Q-038): pe Render aplicația nu e superuser, ci
+ * Pornirea în producție (D-053, D-051, D-046, D-054): migrările nu rulează ca superuser, ci ca
  * proprietarul bazei. Testul creează un astfel de rol și o bază nouă, rulează migrările plus
  * db/prod (fără db/seed) și verifică datele S1, contoarele, conturile și că trigger-ele rămân
  * pornite. Baza și rolul se șterg la final.
@@ -40,6 +40,7 @@ class ProdStartIT {
     private String url;
 
     private String role;
+    private String appRole;
     private String password;
     private String database;
     private JdbcTemplate owner;
@@ -48,9 +49,12 @@ class ProdStartIT {
     void createOwnerAndDatabase() {
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         role = "p21_owner_" + suffix;
+        appRole = "p21_app_" + suffix;
         database = "p21_prod_" + suffix;
         password = UUID.randomUUID().toString();
         admin.execute("create role " + role + " login nosuperuser nocreaterole nocreatedb password '" + password + "'");
+        // D-054: rolul aplicației, căruia db/prod/afterMigrate.sql îi dă drepturile.
+        admin.execute("create role " + appRole + " login nosuperuser nocreaterole nocreatedb");
         admin.execute("create database " + database + " owner " + role);
         owner = new JdbcTemplate(dataSource());
     }
@@ -58,6 +62,7 @@ class ProdStartIT {
     @AfterEach
     void dropDatabaseAndOwner() {
         admin.execute("drop database if exists " + database + " with (force)");
+        admin.execute("drop role if exists " + appRole);
         admin.execute("drop role if exists " + role);
     }
 
@@ -66,12 +71,13 @@ class ProdStartIT {
         return new SimpleDriverDataSource(new org.postgresql.Driver(), dbUrl, role, password);
     }
 
-    private static Map<String, String> accounts(String... keyValues) {
+    private Map<String, String> accounts(String... keyValues) {
         Map<String, String> p = new HashMap<>(Map.of(
                 "seed_password_hash", "",
                 "admin_username", "", "admin_password_hash", "",
                 "operator_username", "", "operator_password_hash", "",
                 "contabil_username", "", "contabil_password_hash", ""));
+        p.put("app_role", appRole);
         for (int i = 0; i < keyValues.length; i += 2) {
             p.put(keyValues[i], keyValues[i + 1]);
         }
