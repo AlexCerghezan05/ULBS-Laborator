@@ -105,6 +105,53 @@ final class InvoiceApiFixtures {
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    /** Id-ul documentului creat, din Location (201). */
+    static long createdId(ResultActions result) throws Exception {
+        String location = result.andReturn().getResponse().getHeader("Location");
+        return Long.parseLong(location.substring(location.lastIndexOf('/') + 1));
+    }
+
+    long issued(MockHttpSession session, String body) throws Exception {
+        return createdId(issue(session, body).andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isCreated()));
+    }
+
+    /** Storno (D-059): liniile sunt perechi (lineId, cantitate de stornat, pozitivă). */
+    static String stornoBody(LocalDate issueDate, long[][] lines) {
+        return """
+                {"issueDate":"%s","lines":[%s]}""".formatted(issueDate, java.util.Arrays.stream(lines)
+                .map(l -> "{\"lineId\":%d,\"quantity\":\"%d\"}".formatted(l[0], l[1])).collect(Collectors.joining(",")));
+    }
+
+    ResultActions storno(MockHttpSession session, long invoiceId, String body) throws Exception {
+        return mvc.perform(post("/api/invoices/" + invoiceId + "/storno").session(session).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    static String paymentBody(LocalDate paidOn, String amount, String method) {
+        return """
+                {"paidOn":"%s","amount":"%s","method":"%s"}""".formatted(paidOn, amount, method);
+    }
+
+    ResultActions pay(MockHttpSession session, long invoiceId, String body) throws Exception {
+        return mvc.perform(post("/api/invoices/" + invoiceId + "/payments").session(session).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    List<Long> lineIds(long invoiceId) {
+        return jdbc.queryForList("select id from invoice_line where invoice_id = ? order by position", Long.class, invoiceId);
+    }
+
+    /** Curățenie ca dropSeries, plus încasările și chitanțele facturilor din serie. */
+    static void dropSeriesWithPayments(TransactionTemplate tx, JdbcTemplate jdbc, long seriesId) {
+        tx.executeWithoutResult(s -> {
+            jdbc.execute("set local session_replication_role = replica");
+            String ids = "(select id from invoice where series_id = " + seriesId + ")";
+            jdbc.update("delete from receipt where payment_id in (select id from payment where invoice_id in " + ids + ")");
+            jdbc.update("delete from payment where invoice_id in " + ids);
+        });
+        dropSeries(tx, jdbc, seriesId);
+    }
+
     int counter(long seriesId) {
         return jdbc.queryForObject("select coalesce(max(last_number), 0) from series_counter where series_id = ?",
                 Integer.class, seriesId);
@@ -117,7 +164,9 @@ final class InvoiceApiFixtures {
             String ids = "(select id from invoice where series_id = " + seriesId + ")";
             jdbc.update("delete from invoice_legal_note where invoice_id in " + ids);
             jdbc.update("delete from invoice_vat_summary where invoice_id in " + ids);
+            jdbc.update("delete from invoice_line where invoice_id in " + ids + " and original_line_id is not null");
             jdbc.update("delete from invoice_line where invoice_id in " + ids);
+            jdbc.update("delete from invoice where series_id = ? and original_invoice_id is not null", seriesId);
             jdbc.update("delete from invoice where series_id = ?", seriesId);
             jdbc.update("delete from series_counter where series_id = ?", seriesId);
             jdbc.update("delete from series where id = ?", seriesId);

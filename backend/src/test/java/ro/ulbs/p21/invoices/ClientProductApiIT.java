@@ -76,10 +76,27 @@ class ClientProductApiIT {
     @Test
     void aPersonWithoutCnpIsCreated() throws Exception {
         postJson("/api/clients", operator, """
-                {"clientType":"PF","name":"Pasager Nou","address":"Str. A","city":"Bucuresti","countyCode":"RO-B"}""")
+                {"clientType":"PF","name":"Pasager Nou","address":"Str. A","city":"SECTOR1","countyCode":"RO-B"}""")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.cif").doesNotExist())
                 .andExpect(jsonPath("$.cnp").doesNotExist());
+    }
+
+    /** D-060 (Q-052): în București localitatea e un sector, SECTOR1–SECTOR6 (BR-RO-100). */
+    @Test
+    void aBucharestClientNeedsASectorAsTheCity() throws Exception {
+        String bucharest = """
+                {"clientType":"PF","name":"Pasager Sector","address":"Str. A","city":"%s","countyCode":"RO-B"}""";
+        for (String city : new String[] {"Bucuresti", "București", "SECTOR7", "SECTOR0", "Sector"}) {
+            postJson("/api/clients", operator, bucharest.formatted(city))
+                    .andExpect(status().is(422))
+                    .andExpect(content().json("{\"error\":\"VALIDATION\",\"field\":\"city\"}", true));
+        }
+        postJson("/api/clients", operator, bucharest.formatted("SECTOR6")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.city").value("SECTOR6"));
+        postJson("/api/clients", operator, bucharest.formatted(" sector 3 ")).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.city").value("SECTOR3"));
+        postJson("/api/clients", operator, pj("X", "RO12345674").replace("Sibiu", "SECTOR1")).andExpect(status().isCreated());
     }
 
     @Test
