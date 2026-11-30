@@ -53,7 +53,7 @@ begin
     end loop;
     v_admin := (select id from app_user where username = v_accounts[1][4]);
 
-    -- Firma furnizor (D-003) și clienții din S1–S5, ca în R__seed.sql. Regula de rotunjire: D-050.
+    -- Firma furnizor (D-003) și clienții din S1–S5, ca în R__seed.sql. Regula de rotunjire: GROSS, implicit din V10 (D-052).
     insert into company (id, name, cif, reg_com, address, city, county_code, vat_payer, vat_on_collection)
     values (1, 'FURNIZOR EXEMPLU S.R.L.', 'RO12345674', 'J2023000123456',
             'Str. Exemplului, Nr.1, Ap.1', 'Sibiu', 'RO-SB', true, false)
@@ -119,10 +119,10 @@ begin
                 r.net, r.vat, r.total, r.net, r.vat, r.total, v_admin)
         returning id into v_invoice;
 
-        -- U.M. „1”, ca pe facturile reale (Q-015). Procentul și categoria TVA le pune trigger-ul (D-027).
+        -- U.M. „1”, ca pe facturile reale (Q-015). Procentul și categoria TVA le pune trigger-ul (D-027). Prețul cu TVA e totalul, TVA-ul liniei e cel de pe cotă (D-052).
         insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent,
-                                  vat_rate_code, net_amount)
-        values (v_invoice, 1, 'Inchiriere masina 7 zile', '1', 1, r.net, 0, 'S21', r.net);
+                                  vat_rate_code, net_amount, gross_unit_price, vat_amount)
+        values (v_invoice, 1, 'Inchiriere masina 7 zile', '1', 1, r.net, 0, 'S21', r.net, r.total, r.vat);
 
         insert into invoice_vat_summary (invoice_id, vat_rate_code, taxable_amount, vat_amount)
         values (v_invoice, 'S21', r.net, r.vat);
@@ -147,7 +147,7 @@ begin
 
     -- Factura reală S5 (D-047): Bolt 88772, 28.11.2026, 10.58 + 2.22 = 12.80 RON. Numărul de pe
     -- factură trece prin trigger-ul normal (seria EXTERN, fără contor). Reducerea e cantitate
-    -- negativă × preț pozitiv (D-049). U.M. nu apare pe PDF: „buc” până la Q-048.
+    -- negativă × preț pozitiv (D-049). Prețurile cu TVA (14,50 și 1,70) sunt deduse din sume (SAMPLES.md). U.M. nu apare pe PDF: „buc” până la Q-048.
     select * into v_client from client where client_type = 'PF' and name = 'Pasager Exemplu' order by id limit 1;
 
     insert into invoice (doc_type, series_id, series_type, series_numbering, issue_date, number, due_date,
@@ -162,9 +162,10 @@ begin
             10.58, 2.22, 12.80, 10.58, 2.22, 12.80, v_admin)
     returning id into v_invoice;
 
-    insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent, vat_rate_code, net_amount)
-    values (v_invoice, 1, 'Tarif de călătorie', 'buc', 1, 11.98, 0, 'S21', 11.98),
-           (v_invoice, 2, 'Reducere', 'buc', -1, 1.40, 0, 'S21', -1.40);
+    insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent, vat_rate_code, net_amount,
+                              gross_unit_price, vat_amount)
+    values (v_invoice, 1, 'Tarif de călătorie', 'buc', 1, 11.98, 0, 'S21', 11.98, 14.50, 2.52),
+           (v_invoice, 2, 'Reducere', 'buc', -1, 1.40, 0, 'S21', -1.40, 1.70, -0.30);
 
     insert into invoice_vat_summary (invoice_id, vat_rate_code, taxable_amount, vat_amount)
     values (v_invoice, 'S21', 10.58, 2.22);

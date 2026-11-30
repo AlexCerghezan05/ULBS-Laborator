@@ -6,7 +6,7 @@
 -- Parola utilizatorilor de test nu e în repo: hash-ul BCrypt vine din .env
 -- (P21_SEED_PASSWORD_HASH, placeholder Flyway). Gol = conturile nu se pot loga.
 
--- Firma furnizor (D-003), din S1. Regula de rotunjire: null până la build-ul D-050.
+-- Firma furnizor (D-003), din S1. Regula de rotunjire: GROSS, implicit din V10 (D-052).
 insert into company (id, name, cif, reg_com, address, city, county_code, vat_payer, vat_on_collection)
 values (1, 'FURNIZOR EXEMPLU S.R.L.', 'RO12345674', 'J2023000123456',
         'Str. Exemplului, Nr.1, Ap.1', 'Sibiu', 'RO-SB', true, false)
@@ -83,10 +83,10 @@ begin
                 r.net, r.vat, r.total, r.net, r.vat, r.total, v_user)
         returning id into v_invoice;
 
-        -- U.M. „1”, ca pe facturile reale (Q-015).
+        -- U.M. „1”, ca pe facturile reale (Q-015). Prețul cu TVA e totalul, TVA-ul liniei e cel de pe cotă (D-052).
         insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent,
-                                  vat_rate_code, vat_percent, vat_category_code, net_amount)
-        values (v_invoice, 1, 'Inchiriere masina 7 zile', '1', 1, r.net, 0, 'S21', 21.00, 'S', r.net);
+                                  vat_rate_code, vat_percent, vat_category_code, net_amount, gross_unit_price, vat_amount)
+        values (v_invoice, 1, 'Inchiriere masina 7 zile', '1', 1, r.net, 0, 'S21', 21.00, 'S', r.net, r.total, r.vat);
 
         insert into invoice_vat_summary (invoice_id, vat_rate_code, vat_percent, vat_category_code, taxable_amount, vat_amount)
         values (v_invoice, 'S21', 21.00, 'S', r.net, r.vat);
@@ -102,7 +102,7 @@ $$;
 
 -- Factura reală S5 (D-047): Bolt 88772, 28.11.2026, 10.58 + 2.22 = 12.80 RON, pe seria externă
 -- Bolt (D-048): numărul de pe factură trece prin trigger-ul normal, fără contor. Reducerea e
--- cantitate negativă × preț pozitiv (D-049). U.M. nu apare pe PDF: „buc” până la Q-048.
+-- cantitate negativă × preț pozitiv (D-049). Prețurile cu TVA (14,50 și 1,70) sunt deduse din sume (SAMPLES.md). U.M. nu apare pe PDF: „buc” până la Q-048.
 do $$
 declare
     v_series  bigint := (select id from series where name = 'Bolt' and doc_type = 'FACTURA');
@@ -126,9 +126,10 @@ begin
             10.58, 2.22, 12.80, 10.58, 2.22, 12.80, v_user)
     returning id into v_invoice;
 
-    insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent, vat_rate_code, net_amount)
-    values (v_invoice, 1, 'Tarif de călătorie', 'buc', 1, 11.98, 0, 'S21', 11.98),
-           (v_invoice, 2, 'Reducere', 'buc', -1, 1.40, 0, 'S21', -1.40);
+    insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent, vat_rate_code, net_amount,
+                              gross_unit_price, vat_amount)
+    values (v_invoice, 1, 'Tarif de călătorie', 'buc', 1, 11.98, 0, 'S21', 11.98, 14.50, 2.52),
+           (v_invoice, 2, 'Reducere', 'buc', -1, 1.40, 0, 'S21', -1.40, 1.70, -0.30);
 
     insert into invoice_vat_summary (invoice_id, vat_rate_code, taxable_amount, vat_amount)
     values (v_invoice, 'S21', 10.58, 2.22);
