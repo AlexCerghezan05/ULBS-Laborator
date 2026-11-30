@@ -9,7 +9,7 @@
 - **Why:** Rolurile se verifică pe server pe fiecare rută, nu doar în UI (D-012); o rută uitată fără regulă e prinsă de test, nu în producție.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/auth/Access.java`; `SecurityConfig.java`; `backend/src/test/java/ro/ulbs/p21/auth/RouteSecurityCoverageIT.java`; `AuthorizationIT.java`.
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-005 · Erorile API au forma {"error":"COD"}; textul îl pune frontend-ul
 - **Status:** candidate
@@ -18,7 +18,7 @@
 - **Why:** Textele stau într-un singur loc, lângă machetă; backend-ul nu trimite texte care se pot schimba fără să rupă testele.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/auth/ApiError.java`; `SecurityConfig.java` (entry point, access denied).
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-006 · Contor pe un rând: citire FOR UPDATE și actualizare în aceeași tranzacție
 - **Status:** candidate
@@ -45,6 +45,7 @@
 - **Why:** Constrângerile din baza de date (PATTERN-002) rămân plasa de siguranță, dar eroarea lor nu spune ce câmp a greșit utilizatorul; formularul (DS-p21-invoice-form) arată eroarea lângă câmp.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/web/Check.java`, `ApiException.java`, `ApiExceptionHandler.java`; `invoices/InvoiceService.java`; `frontend/src/invoiceForm.ts` (`errorField`, `fieldMessage`).
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-010 · Fișierele se descarcă ca atașament: ResponseEntity<byte[]> + Content-Disposition; frontend-ul cu downloadFile
 - **Status:** candidate
@@ -52,4 +53,13 @@
 - **How:** Ruta de descărcare e un GET cu `@PreAuthorize` (PATTERN-004), întoarce `ResponseEntity<byte[]>` cu tipul fișierului (`application/xml`, `application/zip`) și `Content-Disposition: attachment; filename="…"` construit cu `ContentDisposition.attachment()`; erorile rămân JSON `{"error":"COD"}` (PATTERN-005). Frontend-ul descarcă prin `downloadFile(path, numeDeRezervă)` din `api.ts`: `fetch` cu `Accept: */*` (altfel Spring răspunde 406 la un tip fix), blob, numele din header, apoi un `<a download>`; o eroare devine `ApiError`, iar pagina arată un banner sub titlu.
 - **Why:** Cookie-ul de sesiune merge singur pe GET, dar un link simplu nu poate arăta eroarea în pagină; un singur helper ține la fel XML-ul, ZIP-ul și viitoarele PDF/CSV/XLSX.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/invoices/XmlExportController.java`; `frontend/src/api.ts` (`downloadFile`), `frontend/src/xmlExport.ts`, `pages/InvoiceViewPage.tsx`, `pages/InvoiceListPage.tsx`.
+- **Source:** agent · confidence medium
+- **Confirmed:** 2026-11-30
+
+## PATTERN-011 · Plafon pe un document: lock FOR UPDATE pe documentul părinte în aplicație, trigger cu SQLSTATE propriu ca plasă
+- **Status:** candidate
+- **Date:** 2026-11-30
+- **How:** Când o scriere nu are voie să treacă de o limită calculată din alte rânduri ale aceluiași document (încasări ≤ rest de plată, storno ≤ ce a rămas nestornat), serviciul citește documentul părinte cu `SELECT … FOR UPDATE` înaintea oricărei sume și înaintea contorului seriei (aceeași ordine a lock-urilor peste tot), verifică limita și răspunde 422 cu un cod clar. În baza de date, un trigger `before insert or update` ia același lock și ridică un SQLSTATE propriu (`P0P22`, `P0P23`); serviciul îl traduce în același cod, dacă ajunge acolo. Testele: unul pe SQL direct (*IT în `db`), unul prin API și unul cu cereri simultane, cu commit real.
+- **Why:** Verificarea doar în aplicație nu ține la SQL direct; doar în trigger, ar da erori fără câmp și ar lua lock-urile în altă ordine decât emiterea. D-058, D-059.
+- **Example:** `backend/src/main/resources/db/migration/V12__storno_payments.sql`; `backend/src/main/java/ro/ulbs/p21/invoices/PaymentService.java` (`pay`), `InvoiceService.java` (`storno`); `PaymentLimitIT`, `StornoLimitIT`, `StornoPaymentConcurrencyIT`.
 - **Source:** agent · confidence medium

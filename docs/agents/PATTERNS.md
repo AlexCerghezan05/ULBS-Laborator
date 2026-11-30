@@ -13,6 +13,7 @@
 - PATTERN-007 · Rutele se documentează pe controller; erorile comune și rutele din filtre în OpenApiConfig · candidate
 - PATTERN-009 · Validarea de intrare dă câmpul greșit: 422 {"error":"VALIDATION","field":"…"} · candidate
 - PATTERN-010 · Fișierele se descarcă ca atașament: ResponseEntity<byte[]> + Content-Disposition; frontend-ul cu downloadFile · candidate
+- PATTERN-011 · Plafon pe un document: lock FOR UPDATE pe documentul părinte în aplicație, trigger cu SQLSTATE propriu ca plasă · candidate
 
 ### [Migrari](patterns/migrari.md)
 - PATTERN-008 · Datele care există doar într-un mediu stau într-o locație Flyway proprie, ca migrare repetabilă idempotentă · candidate

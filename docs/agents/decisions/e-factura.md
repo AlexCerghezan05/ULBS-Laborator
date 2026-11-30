@@ -66,3 +66,15 @@
 - **Evidence:** planul „Export e-Factura”, aprobat de Alexandru Cerghezan, 30.11.2026 (A1 cu `88772`, A2, A7); `EFacturaXml.java`, `EFacturaSamplesIT`, `EFacturaValidator`; `docs/validation/`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-060 · Validările CIUS-RO la intrare: sectorul în București și denumirea liniei de cel mult 100 de caractere
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:**
+  - La crearea clientului cu județul `RO-B`, localitatea e unul din `SECTOR1` … `SECTOR6` (BR-RO-100): formularul arată o listă cu sectoarele, iar serverul normalizează („sector 3” → `SECTOR3`) și refuză altceva cu 422 `VALIDATION` `field` `city`.
+  - Denumirea unei linii are cel mult 100 de caractere la emitere și la previzualizare (BR-RO-L100): 422 `VALIDATION` `field` `lines[i].name`, cu mesaj în formular. Coloana `invoice_line.name` rămâne de 300.
+- **Why:** Răspunsurile la Q-052 și Q-053: ambele reguli sunt fatale la ANAF; e mai simplu să nu intre date pe care XML-ul nu le poate purta.
+- **Rejected:** Transformarea la export; mutarea restului denumirii în descrierea articolului (BT-154).
+- **Evidence:** planul „Storno, încasări și sold”, aprobat de Alexandru Cerghezan, 30.11.2026; `ClientController.java`, `InvoiceService.java`, `NewClientDialog.tsx`, `invoiceForm.ts`; `ClientProductApiIT`, `InvoiceIssueIT`, `storno.test.ts`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

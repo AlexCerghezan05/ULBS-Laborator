@@ -96,7 +96,7 @@ them; a ticket with UI has a design subtask instead (team addon).
 <!-- graffino-agentic:end -->
 
 ## Source
-- Design board: none yet (published from `mocks/`, never pulled)
+- Design board: https://claude.ai/artifact/EiKRezUnZRxAyZKcfRSSFU (storno, încasări, sold, lista și pagina facturii; published from `mocks/`, never pulled)
 - Figma: none
 - Token source in code: `frontend/src/tokens.css` (copy of the table below; frontend React + TypeScript, D-002)
 - PDF model: the client's SmartBill invoice, `samples/factura_Aa0060_anonimizata.pdf` (S1, `SAMPLES.md`). The client has no logo.

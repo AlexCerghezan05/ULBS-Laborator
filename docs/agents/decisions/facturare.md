@@ -289,3 +289,28 @@
 - **Evidence:** răspunsul la Q-037 în planul „Emiterea facturilor, cap-coadă (RON)”, Alexandru Cerghezan, 30.11.2026; `V11__invoice_issue.sql`; `IssueDateOrderIT`, `InvoiceCommitIT`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-058 · O încasare nu depășește restul de plată al facturii
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Pe o factură se pot înregistra mai multe încasări, parțiale, numerar sau transfer (D-028). Suma unei încasări nu depășește restul de plată = total + Σ storno-uri (negative) − Σ încasări; altfel 422 `PAYMENT_EXCEEDS_BALANCE`. Verificarea se face în aplicație, cu lock pe rândul facturii (PATTERN-006), și în trigger-ul `payment_balance` (V12, SQLSTATE `P0P22`), deci ține și la încasări simultane și la SQL direct. Data încasării nu e în viitor (ziua firmei, Europe/Bucharest) și nici înaintea emiterii facturii. La numerar se emite chitanța din seria de chitanțe, cu data încasării, în aceeași tranzacție (D-033); câte o chitanță pe încasare (Q-012). Storno-ul nu e limitat de încasări: un storno după plată face soldul negativ, adică suma de restituit clientului.
+- **Why:** Răspunsul la Q-036: o plată peste total nu are sens pentru client și ar ascunde o greșeală de tastare.
+- **Rejected:** Încasare peste total, ca avans sau plată în plus; doar avertisment; storno refuzat pe o factură plătită.
+- **Evidence:** planul „Storno, încasări și sold”, aprobat de Alexandru Cerghezan, 30.11.2026 (întrebarea 1: storno pe factură plătită permis); `V12__storno_payments.sql`; `PaymentService.java`; `PaymentLimitIT`, `PaymentApiIT`, `StornoPaymentConcurrencyIT`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-059 · Storno total sau parțial, pe linii și cantități, legat de factura originală
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Un storno se emite pe o factură (FACTURA, în RON) dintr-o serie CONTOR; în seria EXTERN nu (D-048). Utilizatorul alege, pe fiecare linie, cantitatea de stornat (pozitivă; 0 = linia rămâne); implicit toată cantitatea rămasă.
+  - Storno-ul ia următorul număr din seria facturii (D-048), cu data emiterii după D-056 și termenul de plată egal cu ea; clientul, furnizorul și mențiunile legale se copiază de pe factura originală.
+  - Fiecare linie de storno are cantitatea cu semn opus liniei originale (linia de reducere, D-049, se stornează cu cantitate pozitivă) și e legată de ea (`invoice_line.original_line_id`). Σ cantităților stornate dintr-o linie nu trece de cantitatea ei; Σ totalurilor storno nu trece de totalul facturii; totalul unui storno e ≤ 0. Verificat în aplicație (lock pe factura originală) și în trigger-ele din V12 (SQLSTATE `P0P23`). Erori: 422 `STORNO_EXCEEDS_REMAINING`, `STORNO_TOTAL_POSITIVE`, `STORNO_NOT_ALLOWED`.
+  - Valorile se calculează ca la emitere (D-052, BR-CO-17). O linie stornată pe tot restul ei ia exact ce a rămas nestornat din net și din TVA, deci mai multe storno-uri parțiale duc soldul exact la 0.
+  - XML-ul e-Factura al storno-ului e o factură 380 cu cantitățile și sumele negative și `BillingReference` (BT-25, BT-26) spre factura originală; validat ca S1–S5 (D-057) și la validatorul ANAF (`docs/validation/STORNO-*`).
+  - Factura cu Σ storno = −total are statusul „Stornată”.
+- **Why:** Răspunsul la Q-010 (fișa cere storno parțial); clientul făcea doar storno total.
+- **Rejected:** Storno doar total; storno pe sumă, fără linii; CreditNote 381 (alt document UBL, al doilea generator); recalcularea fiecărui storno parțial fără restul exact (ar lăsa diferențe de 0,01).
+- **Evidence:** planul „Storno, încasări și sold”, aprobat de Alexandru Cerghezan, 30.11.2026; macheta DS-p21-storno-form confirmată, 30.11.2026; `V12__storno_payments.sql`; `InvoiceService.storno`; `StornoLimitIT`, `StornoApiIT`, `EFacturaStornoIT`; răspunsul ANAF `{"stare":"ok"}` pentru STORNO-S1 și STORNO-TEST, 30.11.2026.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

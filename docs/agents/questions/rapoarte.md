@@ -8,6 +8,7 @@
 - **Blocks:** Raportul de încasări.
 - **Who answers:** Alexandru Cerghezan (răspunsul vine de la client, Aura Logistic SRL)
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
+- **Confirmed:** 2026-11-30
 
 ## Q-020 · Coloanele jurnalului de vânzări și ale raportului de TVA colectat
 - **Status:** open

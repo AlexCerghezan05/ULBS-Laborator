@@ -3,12 +3,13 @@
 > Topic file. The index is in `../OPEN-QUESTIONS.md`.
 
 ## Q-012 · Încasări în tranșe
-- **Status:** open
+- **Status:** answered
+- **Answer:** Încasări parțiale și multiple pe o factură, numerar sau transfer; câte o chitanță din seria de chitanțe pentru fiecare încasare în numerar (Alexandru Cerghezan, 30.11.2026, planul „Storno, încasări și sold”). Decizia: D-058.
 - **Context:** Cum înregistrează în SmartBill o factură plătită în mai multe tranșe? Emite câte o chitanță pentru fiecare tranșă în numerar?
 - **Blocks:** Încasările parțiale și chitanțele.
 - **Who answers:** Alexandru Cerghezan (răspunsul vine de la client, Aura Logistic SRL)
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## Q-016 · Chitanțele în aplicație
 - **Status:** answered
@@ -24,7 +25,7 @@
 - **Blocks:** Valorile implicite ale reminder-elor: după câte zile de la scadență, la câte zile se repetă, textul șablonului, adresa destinatarului, serverul de email. Ecranul și funcția intră în scope (DS-p21-reminders, docs/scope.md).
 - **Who answers:** Alexandru Cerghezan (cu clientul, Aura Logistic SRL)
 - **Source:** interviul cu Alexandru Cerghezan, 19.11.2026; INTERVIEW.md
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## Q-032 · Emailul clientului pentru reminder-e
 - **Status:** answered
@@ -35,8 +36,11 @@
 - **Source:** docs/scope.md; docs/design/registry.yaml; Q-019
 
 ## Q-036 · Încasări peste totalul facturii
-- **Status:** open
+- **Status:** answered
+- **Answer:** Se respinge: o încasare nu depășește restul de plată (total + storno − încasări), verificat în aplicație și în baza de date; storno-ul pe o factură plătită e permis, iar soldul negativ e suma de restituit (Alexandru Cerghezan, 30.11.2026). Decizia: D-058.
 - **Context:** Schema acceptă mai multe încasări pe o factură (V6), dar nu verifică dacă suma lor depășește totalul facturii, nici sub încasări simultane. Se respinge o încasare care trece de sold, se acceptă ca avans sau plată în plus, sau doar se avertizează? Cine verifică: aplicația sau un trigger în baza de date?
 - **Blocks:** Validarea încasărilor (ecranul de încasări, DS-p21-payments); soldul clientului cu plăți în plus.
 - **Who answers:** Alexandru Cerghezan
 - **Source:** planul „Schema bazei de date”, 25.11.2026 (sugestie)
+- **Confirmed:** 2026-11-30
+

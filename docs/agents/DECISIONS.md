@@ -28,6 +28,7 @@
 - D-022 · Email opțional la client; fără email, fără reminder
 - D-032 · Adresa are județul obligatoriu, în cod ISO
 - D-057 · XML-ul e-Factura: DOM din JDK, validat în CI cu UBL 2.1, CIUS-RO 1.0.9 și EN 16931 1.3.17
+- D-060 · Validările CIUS-RO la intrare: sectorul în București și denumirea liniei de cel mult 100 de caractere
 
 ### [Facturare](decisions/facturare.md)
 - D-006 · Toate regimurile de TVA, configurabile; facturi de test separate
@@ -51,6 +52,8 @@
 - D-052 · Rotunjirea implicită de la prețul cu TVA, pe linie; TVA pe cotă = Σ TVA pe linii, verificat contra BR-CO-17
 - D-055 · Prețul din catalog e cu TVA
 - D-056 · Data emiterii nu e înaintea ultimei facturi din serie și nici în viitor
+- D-058 · O încasare nu depășește restul de plată al facturii
+- D-059 · Storno total sau parțial, pe linii și cantități, legat de factura originală
 
 ### [Platforma](decisions/platforma.md)
 - D-001 · Servers and databases run in Docker
