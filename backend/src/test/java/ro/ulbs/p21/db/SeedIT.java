@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Seed-ul din db/seed: firma și clientul S1 anonimizate (SAMPLES.md), utilizatorii de test,
- * seria Aa (D-005) și factura reală S1 (Aa0060) cu sumele exacte (D-026).
+ * seriile Aa (CONTOR) și Bolt (EXTERN, D-048) și facturile reale S1–S5 cu sumele exacte (D-047, D-051).
  */
 @SpringBootTest
 @Transactional
@@ -29,7 +29,24 @@ class SeedIT {
                 .containsAllEntriesOf(Map.of(
                         "name", "FURNIZOR EXEMPLU S.R.L.", "cif", "RO12345674", "reg_com", "J2023000123456",
                         "city", "Sibiu", "county_code", "RO-SB", "vat_payer", true, "vat_on_collection", false))
-                .containsEntry("rounding_rule", null);
+                .containsEntry("rounding_rule", "GROSS");
+    }
+
+    /** D-052: fiecare linie a facturilor reale are prețul cu TVA și TVA-ul ei, ca pe PDF-uri. */
+    @Test
+    void linesOfS1ToS5HaveTheirGrossPriceAndVat() {
+        assertThat(jdbc.queryForList("""
+                select s.name || lpad(i.number::text, s.number_width, '0') || '/' || l.position || ' '
+                       || l.gross_unit_price::text || ' ' || l.net_amount::text || ' ' || l.vat_amount::text
+                from invoice_line l join invoice i on i.id = l.invoice_id join series s on s.id = i.series_id
+                where (s.name = 'Aa' and i.number in (56, 60, 67, 68)) or s.name = 'Bolt'""", String.class))
+                .containsExactlyInAnyOrder(
+                        "Aa0056/1 600.00 495.87 104.13",
+                        "Aa0060/1 360.00 297.52 62.48",
+                        "Aa0067/1 600.00 495.87 104.13",
+                        "Aa0068/1 600.00 495.87 104.13",
+                        "Bolt88772/1 14.50 11.98 2.52",
+                        "Bolt88772/2 1.70 -1.40 -0.30");
     }
 
     @Test
@@ -39,9 +56,9 @@ class SeedIT {
     }
 
     @Test
-    void seriesAaIsTheOnlyInvoiceSeriesAndThereIsNoProformaSeries() {
-        assertThat(jdbc.queryForObject("select count(*) from series where name = 'Aa' and doc_type = 'FACTURA' and number_width = 4",
-                Integer.class)).isEqualTo(1);
+    void seriesAaIsTheOnlyCounterInvoiceSeriesAndThereIsNoProformaSeries() {
+        assertThat(jdbc.queryForList("select name from series where doc_type = 'FACTURA' and numbering = 'CONTOR' and number_width = 4",
+                String.class)).containsExactly("Aa");
         assertThat(jdbc.queryForObject("select count(*) from series where name = 'Aa' and doc_type = 'PROFORMA'",
                 Integer.class)).isZero();
     }
@@ -89,10 +106,69 @@ class SeedIT {
     }
 
     @Test
-    void nextNumberInSeriesAaFor2026Is61() {
+    void nextNumberInSeriesAaFor2026Is69() {
         Long aa = jdbc.queryForObject("select id from series where name = 'Aa' and doc_type = 'FACTURA'", Long.class);
         DbFixtures fx = new DbFixtures(jdbc);
-        assertThat(fx.numberOf(fx.invoice(aa))).isEqualTo(61);
+        assertThat(fx.numberOf(fx.invoice(aa))).isEqualTo(69);
+    }
+
+    @Test
+    void seriesBoltIsAnExternalInvoiceSeries() {
+        assertThat(jdbc.queryForObject("select doc_type || ' ' || numbering || ' ' || number_width from series where name = 'Bolt'",
+                String.class)).isEqualTo("FACTURA EXTERN 5");
+    }
+
+    /** D-047, D-051: cele cinci facturi reale, cu numerele, datele, clienții și sumele de pe PDF-uri. */
+    @Test
+    void realInvoicesS1ToS5HaveTheExactAmounts() {
+        assertThat(jdbc.queryForList("""
+                select s.name || lpad(i.number::text, s.number_width, '0') || '|' || i.issue_date::text || '|'
+                       || i.due_date::text || '|' || i.client_type || '|' || i.client_name || '|'
+                       || coalesce(i.client_cif, '-') || '|' || coalesce(i.client_reg_com, '-') || '|'
+                       || i.net_total::text || '|' || i.vat_total::text || '|' || i.total::text || '|' || i.total_ron::text
+                from invoice i join series s on s.id = i.series_id
+                where (s.name = 'Aa' and i.number in (56, 60, 67, 68)) or s.name = 'Bolt'""", String.class))
+                .containsExactlyInAnyOrder(
+                        "Aa0056|2026-11-09|2026-11-09|PFA|CLIENT EXEMPLU DOI PERSOANA FIZICA AUTORIZATA|23456783|F2025000111111|495.87|104.13|600.00|600.00",
+                        "Aa0060|2026-11-10|2026-11-10|PFA|CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA|76543210|F2022000654321|297.52|62.48|360.00|360.00",
+                        "Aa0067|2026-11-23|2026-11-23|PFA|CLIENT EXEMPLU TREI PERSOANA FIZICA AUTORIZATA|34567892|F2026000222222|495.87|104.13|600.00|600.00",
+                        "Aa0068|2026-11-23|2026-11-23|PFA|CLIENT EXEMPLU PATRU PERSOANA FIZICA AUTORIZATA|45678900|F2026000333333|495.87|104.13|600.00|600.00",
+                        "Bolt88772|2026-11-28|2026-11-28|PF|Pasager Exemplu|-|-|10.58|2.22|12.80|12.80");
+    }
+
+    @Test
+    void realInvoicesS2ToS4HaveOneLineTheVatSummaryAndTheLegalNote() {
+        for (int number : new int[] {56, 67, 68}) {
+            String where = " join invoice i on i.id = x.invoice_id join series s on s.id = i.series_id"
+                    + " where s.name = 'Aa' and i.fiscal_year = 2026 and i.number = " + number;
+            assertThat(jdbc.queryForList("""
+                    select x.name || '|' || x.unit || '|' || x.quantity::text || '|' || x.unit_price::text || '|'
+                           || x.discount_percent::text || '|' || x.vat_rate_code || '|' || x.net_amount::text
+                    from invoice_line x""" + where, String.class))
+                    .containsExactly("Inchiriere masina 7 zile|1|1|495.87|0|S21|495.87");
+            assertThat(jdbc.queryForObject("""
+                    select x.vat_rate_code || ' ' || x.taxable_amount::text || ' ' || x.vat_amount::text
+                    from invoice_vat_summary x""" + where, String.class)).isEqualTo("S21 495.87 104.13");
+            assertThat(jdbc.queryForList("select x.text from invoice_legal_note x" + where, String.class))
+                    .containsExactly("Factura este valabila fara semnatura si stampila, conform art. 319 alin. 29 din legea 227/2015.");
+        }
+    }
+
+    /** D-049: reducerea de pe S5 e cantitate negativă × preț pozitiv; TVA-ul pe cotă e 2.22 pe 10.58. */
+    @Test
+    void invoiceS5HasTheFareTheReductionLineAndTheVatSummary() {
+        String where = " join invoice i on i.id = x.invoice_id join series s on s.id = i.series_id"
+                + " where s.name = 'Bolt' and i.number = 88772";
+        assertThat(jdbc.queryForList("""
+                select x.position || '|' || x.name || '|' || x.quantity::text || '|' || x.unit_price::text || '|'
+                       || x.discount_percent::text || '|' || x.vat_rate_code || '|' || x.net_amount::text
+                from invoice_line x""" + where + " order by x.position", String.class))
+                .containsExactly("1|Tarif de călătorie|1|11.98|0|S21|11.98", "2|Reducere|-1|1.40|0|S21|-1.40");
+        assertThat(jdbc.queryForObject("""
+                select x.vat_rate_code || ' ' || x.taxable_amount::text || ' ' || x.vat_amount::text
+                from invoice_vat_summary x""" + where, String.class)).isEqualTo("S21 10.58 2.22");
+        assertThat(jdbc.queryForObject("select i.client_county_code || ' ' || i.client_city from invoice i join series s on s.id = i.series_id"
+                + " where s.name = 'Bolt' and i.number = 88772", String.class)).isEqualTo("RO-B SECTOR1");
     }
 
     @Test

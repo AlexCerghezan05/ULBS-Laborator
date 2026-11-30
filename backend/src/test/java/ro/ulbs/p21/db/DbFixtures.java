@@ -40,6 +40,12 @@ final class DbFixtures {
                 Long.class, unique("T"), docType);
     }
 
+    /** O serie de facturi EXTERN (D-048): numărul vine de pe factura platformei. */
+    long externalSeries() {
+        return jdbc.queryForObject("insert into series (name, doc_type, numbering) values (?, 'FACTURA', 'EXTERN') returning id",
+                Long.class, unique("B"));
+    }
+
     /** O factură RON de 297.52 + 62.48 = 360.00 pe seria dată; overrides înlocuiesc coloane. */
     long invoice(long seriesId, Map<String, Object> overrides) {
         Map<String, Object> v = new LinkedHashMap<>();
@@ -84,11 +90,15 @@ final class DbFixtures {
         return jdbc.queryForObject("select number from invoice where id = ?", Integer.class, invoiceId);
     }
 
+    /** O linie ca pe S1 (360.00 cu TVA pe bucată); TVA-ul liniei e 21% din net, rotunjit (D-052). */
     void line(long invoiceId, int position, String quantity, String netAmount) {
+        BigDecimal net = new BigDecimal(netAmount);
         jdbc.update("""
-                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, vat_rate_code, net_amount)
-                values (?, ?, 'Inchiriere masina 7 zile', '1', ?, 297.52, 'S21', ?)""",
-                invoiceId, position, new BigDecimal(quantity), new BigDecimal(netAmount));
+                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, vat_rate_code, net_amount,
+                                          gross_unit_price, vat_amount)
+                values (?, ?, 'Inchiriere masina 7 zile', '1', ?, 297.52, 'S21', ?, 360.00, ?)""",
+                invoiceId, position, new BigDecimal(quantity), net,
+                net.multiply(new BigDecimal("0.21")).setScale(2, java.math.RoundingMode.HALF_UP));
     }
 
     long payment(long invoiceId, String amount, String method) {

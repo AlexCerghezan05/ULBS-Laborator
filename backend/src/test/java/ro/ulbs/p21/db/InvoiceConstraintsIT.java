@@ -90,11 +90,11 @@ class InvoiceConstraintsIT {
     void discountAbove100IsRejected() {
         long invoice = fx.invoice(series);
         jdbc.update("""
-                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent, vat_rate_code, net_amount)
-                values (?, 1, 'X', 'buc', 1, 100, 10, 'S21', 90)""", invoice);
+                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent, vat_rate_code, net_amount, gross_unit_price, vat_amount)
+                values (?, 1, 'X', 'buc', 1, 100, 10, 'S21', 90, 121, 18.90)""", invoice);
         assertThatThrownBy(() -> jdbc.update("""
-                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent, vat_rate_code, net_amount)
-                values (?, 2, 'X', 'buc', 1, 100, 101, 'S21', 0)""", invoice))
+                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, discount_percent, vat_rate_code, net_amount, gross_unit_price, vat_amount)
+                values (?, 2, 'X', 'buc', 1, 100, 101, 'S21', 0, 121, 0)""", invoice))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -116,8 +116,8 @@ class InvoiceConstraintsIT {
         long invoice = fx.invoice(series);
         jdbc.update("""
                 insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, vat_rate_code,
-                                          vat_percent, vat_category_code, net_amount)
-                values (?, 1, 'X', 'buc', 1, 100, 'AE', 19.00, 'S', 100)""", invoice);
+                                          vat_percent, vat_category_code, net_amount, gross_unit_price, vat_amount)
+                values (?, 1, 'X', 'buc', 1, 100, 'AE', 19.00, 'S', 100, 100, 0)""", invoice);
         assertThat(jdbc.queryForObject("select vat_percent::text || ' ' || vat_category_code from invoice_line where invoice_id = ?",
                 String.class, invoice)).isEqualTo("0.00 AE");
     }
@@ -126,8 +126,8 @@ class InvoiceConstraintsIT {
     void lineWithAnUnknownVatRateIsRejected() {
         long invoice = fx.invoice(series);
         assertThatThrownBy(() -> jdbc.update("""
-                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, vat_rate_code, net_amount)
-                values (?, 1, 'X', 'buc', 1, 100, 'S19', 100)""", invoice))
+                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, vat_rate_code, net_amount, gross_unit_price, vat_amount)
+                values (?, 1, 'X', 'buc', 1, 100, 'S19', 100, 119, 19)""", invoice))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

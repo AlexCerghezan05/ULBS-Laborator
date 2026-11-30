@@ -30,7 +30,7 @@ Termenii clientului (Aura Logistic SRL), din interviul din 16.11.2026 și din fa
 | Operator | substantiv | Rol de utilizator: emite facturi, proforme, storno, înregistrează încasări și chitanțe, exportă XML. Rolul „emitent” din fișă. | emitent, utilizator |
 | Contabil | substantiv | Rol de utilizator: doar citire, rapoarte și export. | auditor |
 | Factură de test | substantiv | Factură construită de noi (nu de client) ca să testăm cazuri pe care clientul nu le folosește (taxare inversă, scutire, TVA la încasare, cote multiple). Se ține separat de facturile reale din SAMPLES.md. | factură reală, sample |
-| Factură reală | substantiv | Factură emisă de client în SmartBill, anonimizată în SAMPLES.md (S1–S5). | exemplu, factură de test |
+| Factură reală | substantiv | Factură emisă de client în SmartBill (S1–S4) sau prin platforma Bolt în numele lui (S5), anonimizată în SAMPLES.md (D-047). | exemplu, factură de test |
 | Mențiune legală | substantiv | Textul obligatoriu tipărit pe factură (ex. art. 319 alin. 29 pe S1; mențiunile pentru TVA la încasare, taxare inversă, scutire). | notă, observație |
 | Regulă de rotunjire | substantiv | Felul în care se calculează și se rotunjește TVA-ul: pe linie, pe total sau pornind de la prețul cu TVA. Configurabilă în setările firmei; cea implicită e deschisă (Q-007). | precizie |
 | Sold client | substantiv | Suma rămasă de încasat de la un client: facturi emise minus storno minus încasări. | datorie, balanță |

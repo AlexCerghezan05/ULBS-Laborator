@@ -3,14 +3,13 @@
 > Topic file. The index is in `../DECISIONS.md`.
 
 ## D-005 · Serii multiple configurabile, numerotare fără goluri
-- **Status:** approved
+- **Status:** superseded-by D-048
 - **Date:** 2026-11-19
 - **Rule:** Admin-ul configurează serii; fiecare are tipul de document (factură, proformă, chitanță) și formatul de număr. Seed: seria `Aa`. Storno-ul nu are serie proprie: ia mereu următorul număr din seria facturii originale. Numărul este secvențial, fără goluri și fără duplicate sub emiteri simultane. Proforma nu consumă număr din seria de facturi. Numărul se resetează la 1 la începutul fiecărui an, pe fiecare serie; anul vine din data emiterii, iar unicitatea e pe (serie, an, număr). Formatul după 9999 așteaptă Q-008.
 - **Why:** Fișa (twist) cere numerotare sigură sub concurență și proforme fără număr de factură; clientul folosește seria `Aa` și stornează pe aceeași serie, deci un tip de serie „storno” nu ar fi folosit (Q-028). Clientul resetează numerele anual (INTERVIEW.md); userul a confirmat resetarea la planul schemei, 25.11.2026.
 - **Rejected:** Doar seria `Aa` fixă, cu o serie de proforme separată și fixă; tipul de serie „storno”, obligatoriu sau opțional; un singur contor per serie, fără an.
 - **Evidence:** interviul de scope, 19.11.2026 (întrebarea 2); INTERVIEW.md; docs/brief.md; răspunsul la Q-028, 19.11.2026; planul „Schema bazei de date”, aprobat 25.11.2026; `backend/src/main/resources/db/migration/V4__series_numbering.sql`.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
 
 ## D-006 · Toate regimurile de TVA, configurabile; facturi de test separate
 - **Status:** approved
@@ -23,14 +22,13 @@
 - **Confirmed:** 2026-11-19
 
 ## D-007 · Aritmetică decimală, rotunjire în trei variante configurabile
-- **Status:** approved
+- **Status:** superseded-by D-050
 - **Date:** 2026-11-19
 - **Rule:** Toată aritmetica financiară se face în decimal/întregi (bani). Regula de rotunjire are trei variante, configurabile în setările firmei: TVA pe linie, TVA pe total, calcul pornind de la prețul cu TVA. Fiecare variantă e testată, inclusiv pe S1. Varianta implicită așteaptă Q-007.
 - **Why:** Regula clientului nu e cunoscută (Q-007); pe S1 ambele calcule dau același rezultat.
 - **Rejected:** O singură variantă fixă (TVA pe linie din net); amânarea rotunjirii până la Q-007.
 - **Evidence:** interviul de scope, 19.11.2026 (întrebarea 4); SAMPLES.md (S1).
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-19
 
 ## D-008 · Facturi în RON, EUR și USD cu ultimul curs BNR comunicat înaintea datei emiterii
 - **Status:** approved
@@ -43,14 +41,13 @@
 - **Confirmed:** 2026-11-19
 
 ## D-013 · Discount ca procent pe linie
-- **Status:** approved
+- **Status:** superseded-by D-049
 - **Date:** 2026-11-19
 - **Rule:** Fiecare linie are un discount procentual (implicit 0%), aplicat la valoarea liniei: cantitate × preț unitar fără TVA × (1 − discount/100). TVA-ul se calculează din valoarea după discount. Nu există discount pe total.
 - **Why:** Fișa cere linii cu discount; forma a fost stabilită de user (Q-023).
 - **Rejected:** Discount ca valoare; discount pe total; discount ca linie separată.
 - **Evidence:** răspunsul la Q-023, 19.11.2026; `docs/design/mocks/DS-p21-invoice-form.html` (U.M. și discount la „Mai multe”).
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-19
 
 ## D-014 · Seria proformei aleasă la salvare
 - **Status:** approved
@@ -123,14 +120,13 @@
 - **Confirmed:** 2026-11-19
 
 ## D-026 · O singură factură reală (S1); restul cazurilor cu facturi de test
-- **Status:** approved
+- **Status:** superseded-by D-047
 - **Date:** 2026-11-25
 - **Rule:** S1 (Aa0060) este singura factură reală și trebuie să producă XML RO_CIUS valid (raportul validatorului în repo). Storno-ul, facturile în EUR/USD, cotele de TVA multiple, clientul persoană fizică și proforma se testează cu facturi de test, marcate clar ca test și ținute separat de S1. D-006 și D-008 rămân.
 - **Why:** Clientul a refuzat să dea alte facturi în afară de S1 și nu folosește proforme; profesorul a confirmat pe 25.11.2026 că o singură factură reală e suficientă (Q-018, Q-006).
 - **Rejected:** Cinci facturi reale, cum cere fișa.
 - **Evidence:** răspunsurile la Q-018 și Q-006, 25.11.2026; INTERVIEW.md (follow-up 25.11.2026); SAMPLES.md.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
 
 ## D-027 · Factura copiază la emitere datele clientului, ale furnizorului, totalurile și mențiunile
 - **Status:** approved
@@ -183,7 +179,7 @@
 - **Confirmed:** 2026-11-25
 
 ## D-045 · Datele de pornire ale producției: S1, chitanța ei și contoarele 60 și 21
-- **Status:** approved
+- **Status:** superseded-by D-051
 - **Date:** 2026-11-26
 - **Rule:** Migrarea repetabilă `db/prod/R__prod_start.sql` rulează doar în producție, prin `SPRING_FLYWAY_LOCATIONS` (D-044), niciodată cu `db/seed`. Ea creează:
   - firma și clientul din S1, anonimizate ca în SAMPLES.md;
@@ -196,4 +192,77 @@
 - **Rejected:** Ecran sau funcție „Ultimul număr emis” pentru Admin; doar contoarele, fără S1; `session_replication_role`, care cere superuser.
 - **Evidence:** planul „Deploy pe Render, plan gratuit”, aprobat cu ajustarea S1 de Alexandru Cerghezan, 26.11.2026; `backend/src/test/java/ro/ulbs/p21/db/ProdStartIT.java`.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+
+## D-047 · Cinci facturi reale (S1–S5); restul cazurilor cu facturi de test
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** S1–S5 sunt facturile reale: Aa0060 (S1), Aa0056 (S2), Aa0067 (S3), Aa0068 (S4) și factura Bolt 88772 (S5), anonimizate în SAMPLES.md. Fiecare se reproduce în aplicație și produce XML RO_CIUS valid (raportul validatorului în repo). Storno-ul, facturile în EUR/USD, cotele de TVA multiple și proforma se testează cu facturi de test, marcate clar ca test și ținute separat de S1–S5. D-006 și D-008 rămân.
+- **Why:** Pe 30.11.2026 clientul a dat, cu acordul lui, încă 4 facturi (Q-018); D-026 pornea de la refuzul lui.
+- **Rejected:** S2–S4 în Definition of Done, cu factura Bolt doar ca referință.
+- **Evidence:** cererea lui Alexandru Cerghezan, 30.11.2026; SAMPLES.md; `samples/`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-048 · Serii cu contor și serii externe
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Admin-ul configurează serii; fiecare are tipul de document (factură, proformă, chitanță), formatul de număr și modul de numerotare: `CONTOR` (implicit) sau `EXTERN`.
+  - **CONTOR** (regula din D-005, neschimbată): numărul îl alocă baza de date la emitere, secvențial, fără goluri și fără duplicate sub emiteri simultane; un număr dat de apelant se ignoră. Numărul se resetează la 1 în fiecare an, pe fiecare serie; anul vine din data emiterii, iar unicitatea e pe (serie, an, număr). Storno-ul ia următorul număr din seria facturii originale. Proforma nu consumă număr din seria de facturi. Seed: seria `Aa`. Formatul după 9999 așteaptă Q-008.
+  - **EXTERN**, doar pentru tipul factură: numărul se preia de pe factura emisă de platformă (ex. Bolt), e obligatoriu, e unic în serie indiferent de an și nu atinge contorul; golurile sunt permise. În seria EXTERN nu se emite storno. Seed: seria `Bolt`.
+  - O serie folosită (are contor sau documente) nu-și mai schimbă numele, tipul, formatul sau modul.
+- **Why:** S5 (Bolt 88772) e factură reală (D-047), dar numărul ei vine de la platformă, nu din contor.
+- **Rejected:** Un tip de document nou pentru facturile de platformă; numere externe în seria `Aa`.
+- **Evidence:** propunerea 1 aprobată de Alexandru Cerghezan, 30.11.2026; SAMPLES.md (S5); `backend/src/main/resources/db/migration/V9__external_series.sql`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-049 · Discount procentual pe linie și linie de reducere cu sumă fixă
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Fiecare linie are un discount procentual (implicit 0%), aplicat la valoarea liniei: cantitate × preț unitar × (1 − discount/100). În plus, o factură poate avea linii de reducere cu sumă fixă: cantitate negativă × preț pozitiv (S5: −1 × 1,40 = −1,40), discount 0%, cu aceeași cotă și aceeași regulă de rotunjire ca liniile normale (D-050). Prețul unitar nu e niciodată negativ (BR-27, fatal în EN 16931). Totalul facturii rămâne ≥ 0. Pe storno, semnele se inversează ca la orice linie. Nu există discount pe total.
+- **Why:** S5 are linia „Reducere −1,40 / TVA −0,30” (D-047); un preț negativ ar pica validarea BR-27.
+- **Rejected:** Preț unitar negativ; discount pe total.
+- **Evidence:** propunerea 2 aprobată de Alexandru Cerghezan, 30.11.2026; răspunsul la Q-023; SAMPLES.md (S5); schematron-ul EN 16931 (BR-27, `flag="fatal"`).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-050 · Aritmetică decimală; rotunjirea implicită pornind de la prețul cu TVA, pe linie
+- **Status:** superseded-by D-052
+- **Date:** 2026-11-30
+- **Rule:** Toată aritmetica financiară se face în decimal/întregi (bani). Regula de rotunjire are trei variante, configurabile în setările firmei: TVA pe linie, TVA pe total, calcul pornind de la prețul cu TVA. Implicit: **GROSS, pe fiecare linie**: valoarea cu TVA a liniei = cantitate × preț cu TVA × (1 − discount/100), rotunjită la 2 zecimale; netul = valoarea cu TVA / (1 + cotă), rotunjit la 2 zecimale, half-up, departe de zero; TVA-ul = valoarea cu TVA − netul. Pe cote: baza = Σ neturi, TVA = Σ TVA pe linii. Fiecare variantă e testată, inclusiv pe S1–S5.
+- **Why:** Răspunsul la Q-007: singura metodă care reproduce S1–S5, inclusiv reducerea de pe S5 (−1,70 → −1,40 / −0,30).
+- **Rejected:** O singură variantă fixă; TVA-ul liniilor calculat din net.
+- **Evidence:** propunerea 3 aprobată de Alexandru Cerghezan, 30.11.2026, cu condiția verificării BR-CO-17 înainte de build; SAMPLES.md (S1–S5).
+- **Source:** user · confidence high
+
+## D-051 · Datele de pornire: S1–S5, chitanțele lor și contoarele 68 și 21
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Migrarea repetabilă `db/prod/R__prod_start.sql` rulează doar în producție, prin `SPRING_FLYWAY_LOCATIONS` (D-044), niciodată cu `db/seed`. Ea creează:
+  - firma și clienții din S1–S5, anonimizați ca în SAMPLES.md;
+  - seriile `Aa` (factură și chitanță, CONTOR) și `Bolt` (factură, EXTERN, D-048);
+  - facturile S1–S4 pe seria `Aa`, emise de Admin, cu sumele exacte; S1 și S2 cu încasarea în numerar și chitanțele Aa 0021 și Aa 0020; S3 și S4 fără încasare;
+  - S5 (Bolt 88772) pe seria `Bolt`, cu numărul preluat de pe factură;
+  - contoarele Aa/2026: 68 la facturi și 21 la chitanțe, deci primele numere din aplicație sunt Aa0069 și Aa 0022.
+
+  Numerele din seria `Aa` sunt alese, deci migrarea rulează ca proprietar al tabelelor și oprește cu `ALTER TABLE … DISABLE TRIGGER` doar `invoice_number`, `receipt_number` și `series_counter_guard`, în tranzacția ei, apoi le repornește. S5 trece prin trigger-ul normal (seria EXTERN). Nu folosește `session_replication_role`. Dacă una din seriile Aa are deja un contor, nu importă nimic și nu schimbă contorul. Seed-ul local (`db/seed`) are aceleași facturi.
+- **Why:** Răspunsul la Q-047 (pe Render nu a rulat nimic; SmartBill a ajuns la Aa0068) și D-047; fără superuser (Q-038).
+- **Rejected:** Ecran sau funcție „Ultimul număr emis” pentru Admin; doar contoarele, fără facturi; `session_replication_role`, care cere superuser; contoarele 60 și 21.
+- **Evidence:** propunerea 4 aprobată de Alexandru Cerghezan, 30.11.2026; `backend/src/test/java/ro/ulbs/p21/db/ProdStartIT.java`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-052 · Rotunjirea implicită de la prețul cu TVA, pe linie; TVA pe cotă = Σ TVA pe linii, verificat contra BR-CO-17
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Toată aritmetica financiară se face în decimal/întregi (bani). Regula de rotunjire are trei variante, configurabile în setările firmei: TVA pe linie, TVA pe total, calcul pornind de la prețul cu TVA. Implicit (`company.rounding_rule = 'GROSS'`): **GROSS, pe fiecare linie**:
+  - valoarea cu TVA a liniei = cantitate × preț cu TVA × (1 − discount/100), rotunjită la 2 zecimale;
+  - netul = valoarea cu TVA / (1 + cotă), rotunjit la 2 zecimale, half-up, departe de zero;
+  - TVA-ul = valoarea cu TVA − netul.
+
+  Linia păstrează prețul cu TVA (`invoice_line.gross_unit_price`, niciodată negativ) și TVA-ul ei (`invoice_line.vat_amount`). Pe cote: baza = Σ neturi, TVA = Σ TVA pe linii. La emitere, pentru fiecare cotă, aplicația verifică |Σ TVA − rotunjit(bază × cotă, 2)| < 1,00 (BR-CO-17) și refuză emiterea cu un mesaj clar altfel; nicio linie nu se ajustează. Fiecare variantă e testată, inclusiv pe S1–S5; testele cu 2 și 200 de linii de 1,70 vin cu codul de emitere.
+- **Why:** Răspunsul la Q-007: singura metodă care reproduce S1–S5 (S5: −1,70 → −1,40 / −0,30). BR-CO-17 e `flag="fatal"` în schematron-ul EN 16931, cu toleranță strict sub ±1 RON; abaterea crește cu numărul de linii (200 × 1,70: 1,20).
+- **Rejected:** TVA pe cotă = rotunjit(bază × cotă), cu diferența pusă pe o linie; TVA-ul liniilor calculat din net.
+- **Evidence:** propunerea aprobată de Alexandru Cerghezan, 30.11.2026; schematron-ul EN 16931 (ConnectingEurope, `EN16931-UBL-validation-preprocessed.sch`, BR-CO-17); artefactele RO_CIUS nu au putut fi citite (site-ul ANAF a închis conexiunea); SAMPLES.md (S1–S5).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
