@@ -54,6 +54,8 @@
 - D-056 · Data emiterii nu e înaintea ultimei facturi din serie și nici în viitor
 - D-058 · O încasare nu depășește restul de plată al facturii
 - D-059 · Storno total sau parțial, pe linii și cantități, legat de factura originală
+- D-061 · Ziua bancară: luni–vineri, fără sărbătorile legale din Codul muncii
+- D-062 · Echivalentul în RON al facturii în valută și TVA-ul în RON în XML
 
 ### [Platforma](decisions/platforma.md)
 - D-001 · Servers and databases run in Docker

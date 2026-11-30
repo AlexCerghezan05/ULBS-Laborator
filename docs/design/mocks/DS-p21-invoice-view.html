@@ -308,6 +308,7 @@ table.view td.nm { overflow-wrap:anywhere; }
       <li><strong>Modificare 30.11.2026</strong>: eticheta din titlu arată statusul (Plătită, Parțial plătită, Restantă, Stornată, Neîncasată; „Storno” pe un storno). Butoane: „Descarcă XML” (toate rolurile), „Stornează” (Admin, Operator; nu la seria Bolt, nu la un storno, nu la o factură stornată integral; deschide DS-p21-storno-form), „Înregistrează încasare” (principal, Admin și Operator, doar cu rest de plată; dialogul e în DS-p21-payments). Sub totaluri: „Încasări” (data, mod, chitanță, sumă) și „Rest de plată”, apoi „Storno-uri” cu legăturile spre ele. Pe un storno: „Stornează factura …” cu legătura spre originală, fără încasări.</li>
       <li>„Emisă de” e utilizatorul care a emis factura (D-030), ca „Întocmit de” pe PDF.</li>
       <li>Date: S1 și S5 din seed (SAMPLES.md, anonimizate).</li>
+      <li><strong>Adăugat 30.11.2026, facturi în EUR/USD</strong> (D-008, D-061, D-062): sumele sunt în moneda facturii (antetele de coloană și totalurile arată „EUR”). Sub dată și monedă apare cursul BNR folosit, cu data lui. Sub totaluri: „Echivalent în Lei”, cu valoarea fără TVA, TVA-ul și totalul în Lei, ca în XML. Starea „curs de rezervă”: eticheta lângă curs și mențiunea legală. Facturile în valută sunt facturi de test (D-006); cursurile sunt cele BNR din 25 și 27.11.2026. Storno-ul pe o factură în valută nu e încă permis (Q-054), deci fără „Stornează”.</li>
     </ul>
   </section>
 </div>
@@ -315,6 +316,7 @@ table.view td.nm { overflow-wrap:anywhere; }
 <script>
 const I = {
   dl:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8l6.5 11.4H1.5L8 1.8z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.2v3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".8" fill="currentColor"/></svg>',
   err:'<svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.2" r=".9" fill="currentColor"/></svg>'
 };
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -330,7 +332,13 @@ const M319 = 'Factura este valabila fara semnatura si stampila, conform art. 319
 const T69 = { no:'Aa0069', issue:'28.11.2026', due:'05.12.2026', client:{ name:'CLIENT EXEMPLU S.R.L.', rows:[['CIF','RO23456783'],['Reg. com.','J32/456/2019'],['Adresă','Str. Exemplu, Nr.3, Sibiu, Județ: Sibiu']] }, by:'Ion Ionescu',
   lines:[{ name:'Inchiriere masina 1 zi', um:'buc', qty:'3', price:'99.17', net:'297.52', vat:'62.48' }],
   vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[] };
+const TEUR = { no:'Aa0072', issue:'30.11.2026', due:'30.11.2026', cur:'EUR', client:T69.client, by:'Ion Ionescu',
+  lines:[{ name:'Inchiriere masina 1 zi (factura de test)', um:'buc', qty:'3', price:'49.59', net:'148.76', vat:'31.24' }],
+  vat:[['21%','148.76','31.24']], net:'148.76', vatT:'31.24', total:'180.00', notes:[M319], status:'NEINCASATA', rest:'180.00' };
 const STATES = {
+  eur: { label:'EUR (test)', ...TEUR, rate:{ value:'5.3434', date:'27.11.2026' }, ron:{ net:'794.88', vat:'166.93', total:'961.81' } },
+  eurFb: { label:'EUR, curs de rezervă (test)', ...TEUR, issue:'27.11.2026', due:'27.11.2026', rate:{ value:'5.3428', date:'25.11.2026', fallback:true },
+    ron:{ net:'794.79', vat:'166.91', total:'961.70' }, notes:[M319, 'Curs de rezervă: cursul BNR din 25.11.2026.'] },
   partial: { label:'Parțial plătită, cu storno', ...T69, notes:[M319], status:'PARTIAL', pays:[['30.11.2026','Numerar','Aa 0022','50.00'],['30.11.2026','Transfer','—','100.00']], stornos:[['Aa0071','30.11.2026','-120.00']], rest:'90.00' },
   stornoDoc: { label:'Storno', ...T69, no:'Aa0071', issue:'30.11.2026', due:'30.11.2026', status:'STORNO', original:'Aa0069',
     lines:[{ name:'Inchiriere masina 1 zi', um:'buc', qty:'-1', price:'99.17', net:'-99.17', vat:'-20.83' }], vat:[['21%','-99.17','-20.83']], net:'-99.17', vatT:'-20.83', total:'-120.00', notes:[M319] },
@@ -357,6 +365,7 @@ function party(title, p) {
     <dl>${p.rows.map(([k,v]) => `<dt>${k}</dt><dd class="num">${esc(v)}</dd>`).join('')}</dl></section>`;
 }
 function invoice(s) {
+  const cur = s.cur || 'Lei', ccy = s.cur || 'RON';
   const rows = s.lines.map((l, i) => `<tr>
     <td class="pos num">${i + 1}</td>
     <td class="nm">${esc(l.name)}${l.disc ? `<div class="hint">Discount ${l.disc}%</div>` : ''}</td>
@@ -368,27 +377,32 @@ function invoice(s) {
   return `<div class="head"><a class="back" href="#">← Facturi</a>
       <div class="titlerow"><h1>${s.status === 'STORNO' ? 'Storno' : 'Factura'} <span class="num">${s.no}</span></h1>${tag(s.status)}<span class="spacer"></span>
         <button class="btn" type="button">${I.dl} Descarcă XML</button>
-        ${s.role !== 'contabil' && !s.bolt && s.status !== 'STORNO' && s.status !== 'STORNATA' ? '<button class="btn" type="button">Stornează</button>' : ''}
+        ${s.role !== 'contabil' && !s.bolt && !s.cur && s.status !== 'STORNO' && s.status !== 'STORNATA' ? '<button class="btn" type="button">Stornează</button>' : ''}
         ${s.role !== 'contabil' && s.status !== 'STORNO' && s.rest !== '0.00' ? '<button class="btn primary" type="button">Înregistrează încasare</button>' : ''}</div>
       ${s.original ? `<p class="sm" style="margin:0">Stornează factura <a class="num" href="#">${s.original}</a></p>` : ''}
       ${s.xmlError ? `<div class="banner danger" role="alert">${I.err}<div><h2>XML-ul nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}</div>
     <div class="meta"><div><span>Data emiterii</span><strong class="num">${s.issue}</strong></div>
-      <div><span>Termen de plată</span><strong class="num">${s.due}</strong></div><div><span>Monedă</span><strong>RON</strong></div></div>
+      <div><span>Termen de plată</span><strong class="num">${s.due}</strong></div><div><span>Monedă</span><strong>${ccy}</strong></div>
+      ${s.rate ? `<div><span>Curs BNR din <span class="num">${s.rate.date}</span></span><strong class="num">1 ${ccy} = ${s.rate.value} Lei</strong>${s.rate.fallback ? ` <span class="label-tag warning">${I.warn} Curs de rezervă</span>` : ''}</div>` : ''}</div>
     <div class="parties">${party('Furnizor', SUPPLIER)}${party('Client', s.client)}</div>
     <section aria-labelledby="h-lines"><h2 id="h-lines">Linii</h2>
-      <table class="view"><thead><tr><th>Nr.</th><th>Produs / serviciu</th><th>U.M.</th><th class="r">Cant.</th><th class="r">Preț unitar fără TVA (Lei)</th><th class="r">Valoare (Lei)</th><th class="r">TVA (Lei)</th></tr></thead>
+      <table class="view"><thead><tr><th>Nr.</th><th>Produs / serviciu</th><th>U.M.</th><th class="r">Cant.</th><th class="r">Preț unitar fără TVA (${cur})</th><th class="r">Valoare (${cur})</th><th class="r">TVA (${cur})</th></tr></thead>
       <tbody>${rows}</tbody></table></section>
     <section aria-labelledby="h-tot"><div class="totals"><h2 id="h-tot" class="sr-only">Totaluri</h2>
       <div class="row"><span>Valoare fără TVA</span><span class="num">${s.net}</span></div>
       ${s.vat.map(([c,b,v]) => `<div class="row"><span>TVA ${c} <span class="muted num">(din ${b})</span></span><span class="num">${v}</span></div>`).join('')}
-      <div class="row grand"><span class="lbl">Total plată</span><span class="val num">${s.total} <span class="cur">Lei</span></span></div></div>
+      <div class="row grand"><span class="lbl">Total plată</span><span class="val num">${s.total} <span class="cur">${cur}</span></span></div>
+      ${s.ron ? `<h3 class="sm muted" style="margin:var(--space-3) 0 0">Echivalent în Lei</h3>
+        <div class="row"><span>Valoare fără TVA</span><span class="num">${s.ron.net} Lei</span></div>
+        <div class="row"><span>TVA</span><span class="num">${s.ron.vat} Lei</span></div>
+        <div class="row"><span>Total</span><span class="num">${s.ron.total} Lei</span></div>` : ''}</div>
       ${s.notes.length ? `<div class="mentions sm muted" aria-label="Mențiuni legale">${s.notes.map(m => `<p>${esc(m)}</p>`).join('')}</div>` : ''}
     </section>
     ${s.status === 'STORNO' ? '' : `<section aria-labelledby="h-pay"><h2 id="h-pay">Încasări</h2>
-      ${s.pays && s.pays.length ? `<table class="view"><thead><tr><th>Data</th><th>Mod</th><th>Chitanță</th><th class="r">Sumă (Lei)</th></tr></thead>
+      ${s.pays && s.pays.length ? `<table class="view"><thead><tr><th>Data</th><th>Mod</th><th>Chitanță</th><th class="r">Sumă (${cur})</th></tr></thead>
         <tbody>${s.pays.map(p => `<tr><td class="num" data-label="Data">${p[0]}</td><td data-label="Mod">${p[1]}</td><td class="num" data-label="Chitanță">${p[2]}</td><td class="r num" data-label="Sumă">${p[3]}</td></tr>`).join('')}</tbody></table>`
         : '<p class="muted" style="margin:0">Nicio încasare înregistrată.</p>'}
-      <div class="rest"><span>Rest de plată</span><span class="num">${s.rest} Lei</span></div></section>`}
+      <div class="rest"><span>Rest de plată</span><span class="num">${s.rest} ${cur}</span></div></section>`}
     ${s.stornos ? `<section aria-labelledby="h-st"><h2 id="h-st">Storno-uri</h2><ul class="links">${s.stornos.map(x => `<li><a class="num" href="#">${x[0]}</a> <span class="muted num">· ${x[1]} · ${x[2]} Lei</span></li>`).join('')}</ul></section>` : ''}
     <p class="issued-by">Emisă de ${esc(s.by)}</p>`;
 }

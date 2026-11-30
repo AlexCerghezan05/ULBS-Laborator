@@ -31,6 +31,7 @@
 - **Blocks:** Importul cursului BNR (cum îl folosește clientul).
 - **Who answers:** Alexandru Cerghezan (răspunsul vine de la client, Aura Logistic SRL)
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
+- **Confirmed:** 2026-11-30
 
 ## Q-010 · Storno parțial
 - **Status:** answered
@@ -127,6 +128,7 @@
 - **Blocks:** Confirmarea regulii din D-008 (construcția merge înainte pe D-008 aprobat).
 - **Who answers:** contabilul clientului, prin Alexandru Cerghezan (contactul: Q-005)
 - **Source:** răspunsul la Q-031, 19.11.2026; D-008
+- **Confirmed:** 2026-11-30
 
 ## Q-034 · Motivul de scutire pentru XML
 - **Status:** open
@@ -201,3 +203,17 @@
 - **Source:** build-ul „Export e-Factura”, 30.11.2026 (schematron-ul CIUS-RO 1.0.9)
 - **Confirmed:** 2026-11-30
 
+
+## Q-054 · Storno pe facturi în EUR/USD
+- **Status:** open
+- **Context:** Storno-ul (D-059) e permis doar pe facturi în RON. Pe o factură în valută: storno-ul folosește cursul facturii originale sau cursul de la data storno-ului (D-008)?
+- **Blocks:** Storno pe facturi în EUR/USD (`stornoAllowed` rămâne doar RON).
+- **Who answers:** Alexandru Cerghezan (ideal confirmat de contabil, Q-005)
+- **Source:** planul „Curs BNR și facturi în EUR/USD”, 30.11.2026
+
+## Q-055 · Zilele nelucrătoare ad-hoc în calendarul bancar
+- **Status:** open
+- **Context:** D-061 cunoaște doar sărbătorile legale. Când guvernul declară o zi liberă ad-hoc și BNR nu publică, o factură din ziua următoare ar fi marcată greșit „curs de rezervă”. Le adăugăm (de ex. într-un tabel editat de Admin) sau acceptăm marcajul?
+- **Blocks:** Marcajul corect de „curs de rezervă” după o zi nelucrătoare ad-hoc.
+- **Who answers:** Alexandru Cerghezan
+- **Source:** planul „Curs BNR și facturi în EUR/USD”, 30.11.2026
