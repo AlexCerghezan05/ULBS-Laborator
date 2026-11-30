@@ -224,3 +224,17 @@
 - **Blocks:** Alegerea produsului din catalog pe o factură în valută (azi prețul trebuie corectat de mână).
 - **Who answers:** Alexandru Cerghezan
 - **Source:** build-ul „Curs BNR și facturi în EUR/USD”, 30.11.2026 (`frontend/src/pages/InvoiceFormPage.tsx`, `pickProduct`)
+
+## Q-057 · Chitanța pe PDF-ul facturii
+- **Status:** open
+- **Context:** Pe facturile SmartBill încasate în numerar (S1, S2), chitanța e tipărită pe aceeași pagină, sub factură, cu suma în litere. PDF-ul aplicației (D-063) are doar factura. Vrem chitanța sub factură, un PDF separat pentru chitanță, sau deloc?
+- **Blocks:** Tipărirea chitanței.
+- **Who answers:** Alexandru Cerghezan
+- **Source:** planul „PDF-ul facturii și rapoartele CSV”, 30.11.2026; `samples/factura_Aa0060_anonimizata.pdf`
+
+## Q-058 · Capitalul social pe factură
+- **Status:** open
+- **Context:** Factura SmartBill a clientului arată „Capital social: 200” în subsolul furnizorului. Setările firmei din aplicație nu au capitalul social, deci PDF-ul (D-063) nu îl arată. Îl adăugăm în setările firmei și pe PDF?
+- **Blocks:** Capitalul social pe PDF-ul facturii.
+- **Who answers:** Alexandru Cerghezan
+- **Source:** planul „PDF-ul facturii și rapoartele CSV”, 30.11.2026; `samples/factura_Aa0060_anonimizata.pdf`

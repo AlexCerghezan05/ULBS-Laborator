@@ -334,3 +334,13 @@
 - **Evidence:** planul „Curs BNR și facturi în EUR/USD”, aprobat de Alexandru Cerghezan, 30.11.2026; schematron-ul CIUS-RO 1.0.9 (`RO16931-rules.sch`) și EN 16931 (BR-53).
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-063 · PDF-ul facturii: Apache PDFBox 3 cu Liberation Sans încorporat, după aspectul S1
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** PDF-ul oricărei facturi emise și al oricărui storno (proforma nu are PDF) se generează pe server cu Apache PDFBox 3.0.x (Apache 2.0), din datele copiate la emitere (D-027). Fontul e Liberation Sans Regular și Bold (SIL OFL 1.1), din resursele aplicației, încorporat ca subset, ca diacriticele (ă, â, î, ș, ț) să iasă corect. Aspectul urmează factura reală S1: antetul cu „FACTURĂ” și numărul, data emiterii, cota TVA, banda „TOTAL PLATĂ”, Furnizor și Client, tabelul de linii, totalurile pe cote, termenul de plată, „Întocmit de” (D-030) și mențiunile legale (D-015); la EUR/USD cursul BNR cu data lui și echivalentul în Lei (D-008, D-062); pe un storno, trimiterea la factura originală (D-059). Etichetele au diacritice; numerele cu punct și datele ZZ/LL/AAAA, ca în S1. Textul lung se rupe pe rânduri; tabelul continuă pe pagina următoare cu capul repetat.
+- **Why:** Cerut de Alexandru Cerghezan pentru predarea din 1.12.2026. PDFBox are licență permisivă (repo public, client real), dependențe mici și extrage și textul pentru teste, fără altă bibliotecă; Liberation Sans are metricile Arial, deci aspectul rămâne apropiat de SmartBill.
+- **Rejected:** iText 7 (AGPL); OpenPDF (LGPL/MPL, obligații mai mari); openhtmltopdf / Flying Saucer (motor HTML, greu); JasperReports (greu); fonturile standard PDF (fără ș și ț).
+- **Evidence:** planul „PDF-ul facturii și rapoartele CSV”, aprobat de Alexandru Cerghezan, 30.11.2026; `samples/factura_Aa0060_anonimizata.pdf`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

@@ -308,6 +308,7 @@ table.view td.nm { overflow-wrap:anywhere; }
       <li><strong>Modificare 30.11.2026</strong>: eticheta din titlu arată statusul (Plătită, Parțial plătită, Restantă, Stornată, Neîncasată; „Storno” pe un storno). Butoane: „Descarcă XML” (toate rolurile), „Stornează” (Admin, Operator; nu la seria Bolt, nu la un storno, nu la o factură stornată integral; deschide DS-p21-storno-form), „Înregistrează încasare” (principal, Admin și Operator, doar cu rest de plată; dialogul e în DS-p21-payments). Sub totaluri: „Încasări” (data, mod, chitanță, sumă) și „Rest de plată”, apoi „Storno-uri” cu legăturile spre ele. Pe un storno: „Stornează factura …” cu legătura spre originală, fără încasări.</li>
       <li>„Emisă de” e utilizatorul care a emis factura (D-030), ca „Întocmit de” pe PDF.</li>
       <li>Date: S1 și S5 din seed (SAMPLES.md, anonimizate).</li>
+      <li><strong>Adăugat 30.11.2026, PDF</strong> (D-063): „Descarcă PDF” (buton secundar, înaintea lui „Descarcă XML”), pentru toate rolurile și orice factură emisă sau storno; descarcă <span class="num">Aa0060.pdf</span>, după aspectul facturii S1. La eroare, banner sub titlu (starea „Eroare la PDF”). În timpul descărcării butonul e dezactivat.</li>
       <li><strong>Adăugat 30.11.2026, facturi în EUR/USD</strong> (D-008, D-061, D-062): sumele sunt în moneda facturii (antetele de coloană și totalurile arată „EUR”). Sub dată și monedă apare cursul BNR folosit, cu data lui. Sub totaluri: „Echivalent în Lei”, cu valoarea fără TVA, TVA-ul și totalul în Lei, ca în XML. Starea „curs de rezervă”: eticheta lângă curs și mențiunea legală. Facturile în valută sunt facturi de test (D-006); cursurile sunt cele BNR din 25 și 27.11.2026. Storno-ul pe o factură în valută nu e încă permis (Q-054), deci fără „Stornează”.</li>
     </ul>
   </section>
@@ -356,6 +357,9 @@ const STATES = {
   xmlErr: { label:'Eroare la XML', xmlError:true, no:'Aa0060', issue:'10.11.2026', due:'10.11.2026', client:CLIENT_S1, by:'Ion Ionescu',
           lines:[{ name:'Inchiriere masina 7 zile', um:'1', qty:'1', price:'297.52', net:'297.52', vat:'62.48' }],
           vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[M319], status:'PLATITA', pays:[['10.11.2026','Numerar','Aa 0021','360.00']], rest:'0.00' },
+  pdfErr: { label:'Eroare la PDF', pdfError:true, no:'Aa0060', issue:'10.11.2026', due:'10.11.2026', client:CLIENT_S1, by:'Ion Ionescu',
+          lines:[{ name:'Inchiriere masina 7 zile', um:'1', qty:'1', price:'297.52', net:'297.52', vat:'62.48' }],
+          vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[M319], status:'PLATITA', pays:[['10.11.2026','Numerar','Aa 0021','360.00']], rest:'0.00' },
   loading:  { label:'Încărcare', loading:true },
   notFound: { label:'Negăsită', notFound:true },
   error:    { label:'Eroare', error:true }
@@ -376,10 +380,12 @@ function invoice(s) {
     <td class="r num" data-label="TVA">${l.vat}</td></tr>`).join('');
   return `<div class="head"><a class="back" href="#">← Facturi</a>
       <div class="titlerow"><h1>${s.status === 'STORNO' ? 'Storno' : 'Factura'} <span class="num">${s.no}</span></h1>${tag(s.status)}<span class="spacer"></span>
+        <button class="btn" type="button">${I.dl} Descarcă PDF</button>
         <button class="btn" type="button">${I.dl} Descarcă XML</button>
         ${s.role !== 'contabil' && !s.bolt && !s.cur && s.status !== 'STORNO' && s.status !== 'STORNATA' ? '<button class="btn" type="button">Stornează</button>' : ''}
         ${s.role !== 'contabil' && s.status !== 'STORNO' && s.rest !== '0.00' ? '<button class="btn primary" type="button">Înregistrează încasare</button>' : ''}</div>
       ${s.original ? `<p class="sm" style="margin:0">Stornează factura <a class="num" href="#">${s.original}</a></p>` : ''}
+      ${s.pdfError ? `<div class="banner danger" role="alert">${I.err}<div><h2>PDF-ul nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}
       ${s.xmlError ? `<div class="banner danger" role="alert">${I.err}<div><h2>XML-ul nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}</div>
     <div class="meta"><div><span>Data emiterii</span><strong class="num">${s.issue}</strong></div>
       <div><span>Termen de plată</span><strong class="num">${s.due}</strong></div><div><span>Monedă</span><strong>${ccy}</strong></div>

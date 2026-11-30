@@ -53,6 +53,8 @@
 - Q-054 · Storno pe facturi în EUR/USD
 - Q-055 · Zilele nelucrătoare ad-hoc în calendarul bancar
 - Q-056 · Prețul din catalog pe o factură în EUR/USD
+- Q-057 · Chitanța pe PDF-ul facturii
+- Q-058 · Capitalul social pe factură
 
 ### [Incasari](questions/incasari.md)
 - Q-012 · Încasări în tranșe · _answered_
@@ -73,7 +75,7 @@
 - Q-049 · Copia backup-ului bazei în afara serverului
 
 ### [Rapoarte](questions/rapoarte.md)
-- Q-014 · Raportul de încasări
+- Q-014 · Raportul de încasări · _answered_
 - Q-020 · Coloanele jurnalului de vânzări și ale raportului de TVA colectat
 - Q-046 · Facturile emise de platforme (Bolt) în rapoarte
 
