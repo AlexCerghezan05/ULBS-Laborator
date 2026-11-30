@@ -49,12 +49,12 @@
 - **Confirmed:** 2026-11-25
 
 ## Q-015 · U.M. „1” vs „buc”
-- **Status:** open
+- **Status:** answered
+- **Answer:** U.M. implicită pentru o linie scrisă liber e „buc”, modificabilă la „Mai multe” (Alexandru Cerghezan, 30.11.2026, planul „Emiterea facturilor, cap-coadă (RON)”). Facturile reale S1–S4 rămân cu „1”, ca în SmartBill.
 - **Context:** Pe factura Aa0060 coloana U.M. conține „1”, iar la interviu clientul a spus „bucăți”. E o setare greșită în SmartBill?
 - **Blocks:** U.M. implicită.
 - **Who answers:** Alexandru Cerghezan (răspunsul vine de la client, Aura Logistic SRL)
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
-- **Confirmed:** 2026-11-25
 
 ## Q-023 · Forma discountului
 - **Status:** answered
@@ -136,7 +136,8 @@
 - **Confirmed:** 2026-11-25
 
 ## Q-037 · Numerele de factură în ordinea cronologică a datei emiterii
-- **Status:** open
+- **Status:** answered
+- **Answer:** Data emiterii se poate modifica, dar nu e după ziua de azi și nu e înaintea ultimei facturi din aceeași serie CONTOR și același an; verificarea e în trigger-ul de numerotare, sub lock-ul contorului (Alexandru Cerghezan, 30.11.2026, planul „Emiterea facturilor, cap-coadă (RON)”). Decizia: D-056.
 - **Context:** Numerotarea (D-005) garantează numere fără goluri și fără duplicate, dar schema nu împiedică o factură cu număr mai mare și dată de emitere mai veche decât precedenta din aceeași serie (de ex. Aa0061 din 09.11 după Aa0060 din 10.11). Trebuie ca data emiterii să nu scadă odată cu numărul? Se verifică în baza de date sau în aplicație, și ce se întâmplă cu o factură emisă cu dată în trecut?
 - **Blocks:** Validarea datei emiterii în formularul de factură; o eventuală constrângere pe `invoice`.
 - **Who answers:** Alexandru Cerghezan (ideal confirmat de contabil, Q-005)
@@ -165,3 +166,17 @@
 - **Blocks:** XML-ul S5 (D-047); U.M. din seed și din `R__prod_start.sql` pentru S5.
 - **Who answers:** Alexandru Cerghezan (din XML-ul Bolt al facturii sau de la client)
 - **Source:** build-ul D-051, 30.11.2026; SAMPLES.md (S5)
+
+## Q-050 · Regulile de rotunjire LINE și TOTAL la emitere
+- **Status:** open
+- **Context:** D-052 cere trei variante configurabile (TVA pe linie, TVA pe total, de la prețul cu TVA), fiecare testată. Emiterea din 30.11.2026 implementează doar GROSS, implicită: cu `company.rounding_rule` LINE sau TOTAL, API-ul refuză emiterea (409 `ROUNDING_RULE_UNSUPPORTED`). LINE și TOTAL pornesc de la prețul fără TVA, deci formularul ar avea alt câmp de preț. Când se fac, cu ce intrare în formular și cine poate schimba regula (DS-p21-company-settings nu există încă)?
+- **Blocks:** Partea din D-052 cu variantele LINE și TOTAL.
+- **Who answers:** Alexandru Cerghezan
+- **Source:** planul „Emiterea facturilor, cap-coadă (RON)”, 30.11.2026
+
+## Q-051 · Factura unei firme neplătitoare de TVA
+- **Status:** open
+- **Context:** D-006 cere și regimul „neplătitor de TVA”. Emiterea din 30.11.2026 refuză emiterea dacă `company.vat_payer` e fals (409 `COMPANY_NOT_VAT_PAYER`): nu e stabilit ce cotă au liniile, ce mențiune apare pe factură și ce categorie primește XML-ul (de ex. O, „nu face obiectul TVA”).
+- **Blocks:** Emiterea pentru o firmă neplătitoare de TVA (D-006).
+- **Who answers:** Alexandru Cerghezan (ideal confirmat de contabil, Q-005)
+- **Source:** planul „Emiterea facturilor, cap-coadă (RON)”, 30.11.2026

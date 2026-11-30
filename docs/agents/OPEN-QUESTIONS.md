@@ -31,7 +31,7 @@
 - Q-009 · Cursul BNR
 - Q-010 · Storno parțial
 - Q-011 · Ce înseamnă o „bucată”
-- Q-015 · U.M. „1” vs „buc”
+- Q-015 · U.M. „1” vs „buc” · _answered_
 - Q-023 · Forma discountului · _answered_
 - Q-024 · Seria proformei · _answered_
 - Q-025 · Nicio serie de proformă · _answered_
@@ -42,10 +42,12 @@
 - Q-031 · Ce curs BNR folosește factura · _answered_
 - Q-033 · Contabilul confirmă regula cursului BNR
 - Q-034 · Motivul de scutire pentru XML
-- Q-037 · Numerele de factură în ordinea cronologică a datei emiterii
+- Q-037 · Numerele de factură în ordinea cronologică a datei emiterii · _answered_
 - Q-039 · Contorul inițial al unei serii la deploy (continuarea din SmartBill) · _answered_
 - Q-047 · Ultimele numere emise în SmartBill la trecerea pe aplicație · _answered_
 - Q-048 · U.M. pe factura Bolt (S5)
+- Q-050 · Regulile de rotunjire LINE și TOTAL la emitere
+- Q-051 · Factura unei firme neplătitoare de TVA
 
 ### [Incasari](questions/incasari.md)
 - Q-012 · Încasări în tranșe
@@ -59,7 +61,7 @@
 - Q-002 · Which build, run and test commands does the project use? · _answered_
 - Q-003 · How is work released or handed in?
 - Q-021 · Unde rulează deploy-ul live HTTPS · _answered_
-- Q-022 · Cum facem screenshot-urile aplicației
+- Q-022 · Cum facem screenshot-urile aplicației · _investigating_
 - Q-035 · CSP complet pentru aplicație
 - Q-038 · Utilizatorul Postgres al aplicației în producție · _answered_
 - Q-044 · Documentarea OpenAPI a API-ului · _answered_

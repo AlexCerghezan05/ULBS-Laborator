@@ -30,12 +30,12 @@
 - **Confirmed:** 2026-11-30
 
 ## Q-022 · Cum facem screenshot-urile aplicației
-- **Status:** open
+- **Status:** investigating
 - **Context:** Procedura de design cere screenshot-uri light și dark pentru fiecare ecran schimbat (DESIGN.md → Procedure). Încă nu există cod de UI și nici o comandă de screenshot. Pe host nu se instalează unelte native (D-001), deci comanda va rula probabil într-un container (de ex. Playwright în Docker), dar nu e stabilită.
+- **Proposed answer:** Playwright în Docker (`mcr.microsoft.com/playwright:v1.58.0-noble`, cu `playwright@1.58.0` instalat în container), pe aplicația pornită cu `docker compose up`, cu un cont de test local; contextele `colorScheme` light/dark și lățimile 1280 și 360 px. Așa s-au făcut capturile DS-p21-invoice-* pe 30.11.2026 (scriptul a stat în afara repo-ului). Rămâne de stabilit: scriptul în repo, contul folosit și comanda din AGENTS.md §2.
 - **Blocks:** AGENTS.md §2 (comanda de screenshot) și §6 (Definition of Done pentru UI).
 - **Who answers:** Alexandru Cerghezan
 - **Source:** setup-ul de design, 19.11.2026
-- **Confirmed:** 2026-11-19
 
 ## Q-035 · CSP complet pentru aplicație
 - **Status:** open

@@ -5,6 +5,7 @@ import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
 import './tokens.css';
 import './app.css';
+import './invoices.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Formular factură</title>
-<!-- DS-p21-invoice-form · status: approved (19.11.2026) · machetă, nu cod de producție.
+<!-- DS-p21-invoice-form · status: approved (19.11.2026); modificată pentru D-052, D-049 și „Client nou”, confirmată 30.11.2026 · machetă, nu cod de producție.
      Doar tokens din docs/design/DESIGN.md (D-025). Inter vine aici din Google Fonts;
      în aplicație e self-hosted. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -198,6 +198,18 @@ tr.more td { padding-top:0; }
 .banner ul { margin:var(--space-1) 0 0; padding-left:var(--space-4); }
 .banner .row { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-3); }
 
+/* Dialog „Client nou” */
+.scrim { position:fixed; inset:0; z-index:20; background:rgb(0 0 0 / 0.4); display:flex; align-items:flex-start; justify-content:center; padding:var(--space-6) var(--space-4); overflow:auto; }
+.dialog { width:100%; max-width:520px; display:flex; flex-direction:column; gap:var(--space-3); background:var(--color-surface);
+  border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); box-shadow:var(--shadow-overlay); padding:var(--space-5); }
+.dialog h2 { margin:0; }
+.dialog .two { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-3); }
+.dialog .row { display:flex; gap:var(--space-2); justify-content:flex-end; flex-wrap:wrap; }
+.dialog .hint { margin:0; }
+.radios { border:0; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-4); }
+.radios legend { font-size:13px; line-height:18px; font-weight:500; padding:0; margin-bottom:var(--space-1); width:100%; }
+.radios label { display:inline-flex; align-items:center; gap:var(--space-1); min-height:32px; }
+
 /* Skeleton */
 .sk { background:var(--color-surface-muted); border-radius:var(--radius-sm); height:14px; }
 .sk.h32 { height:32px; } .sk.w20 { width:20%; } .sk.w40 { width:40%; } .sk.w60 { width:60%; }
@@ -242,7 +254,7 @@ tr.more td { padding-top:0; }
 <body>
 
 <div class="mockbar" role="region" aria-label="Comenzi machetă">
-  <span class="tag">Machetă · DS-p21-invoice-form · approved</span>
+  <span class="tag">Machetă · DS-p21-invoice-form · approved (19.11.2026; modificată și confirmată 30.11.2026)</span>
   <span class="mocklabel" id="lbl-state">Stare</span>
   <div class="seg" id="seg-state" role="group" aria-labelledby="lbl-state"></div>
   <span class="mocklabel" id="lbl-theme">Temă</span>
@@ -263,10 +275,11 @@ tr.more td { padding-top:0; }
       <li><strong>„Mai multe”</strong> pe fiecare linie arată U.M. și discountul. Când linia e închisă și are un discount, el apare sub denumire, ca să nu rămână ascuns. Ștergerea liniei rămâne vizibilă (iconița coș).</li>
       <li><strong>Totalurile</strong>: valoarea fără TVA, apoi TVA-ul pe fiecare cotă (cu baza lui), apoi totalul de plată.</li>
       <li><strong>Mențiunile legale</strong> apar doar când există. Mențiunea art. 319 alin. 29 vine din setările firmei, deci apare pe orice factură a clientului.</li>
-      <li><strong>Discount</strong> ca procent pe linie (D-013).</li>
+      <li><strong>Discount</strong> ca procent pe linie (D-049). O <strong>linie de reducere</strong> are cantitatea negativă, prețul pozitiv și discount 0% (starea „Linie de reducere (S5)”).</li>
+      <li><strong>Modificat și confirmat 30.11.2026:</strong> prețul se introduce cu TVA și coloana arată valoarea cu TVA (D-052); totalurile: Σ neturi și Σ TVA pe linii, pe cote. Starea „Refuz BR-CO-17” arată mesajul când TVA-ul pe o cotă se abate cu 1,00 sau mai mult de bază × cotă. „adăugați unul nou” deschide dialogul „Client nou”. În acest pas: doar RON (moneda apare fără alegere), doar seriile cu contor (fără <code>Bolt</code>), fără proformă (butonul în starea D-017).</li>
       <li><strong>„Salvează ca proformă”</strong> deschide lista seriilor de tip proformă, cu prima preselectată (D-014). Seriile „PF” și „PFE” sunt ilustrative; seed-ul are doar seria de facturi <code>Aa</code>. Pe telefon, alegerea apare sub buton, nu deasupra.</li>
       <li><strong>Fără serie de proformă</strong> (D-017): butonul e dezactivat și lângă el apare mesajul; linkul spre Serii apare doar pentru Admin.</li>
-      <li>Rămân deschise: rotunjirea (Q-007), formatul numărului (Q-008), U.M. „1” (Q-015).</li>
+      <li>Rămân deschise: formatul numărului (Q-008), U.M. „1” (Q-015).</li>
       <li><strong>Starea EUR</strong> e o factură de test (D-008, D-006): cursul 5.0850 și liniile sunt ilustrative. Cazul normal folosește cursul din ziua bancară precedentă emiterii; starea arată cazul de rezervă, când lipsește și acesta și se folosește unul mai vechi.</li>
       <li><strong>Fără ciorne</strong> (D-018): formularul are doar „Salvează ca proformă” și „Emite factura”.</li>
     </ul>
@@ -292,7 +305,7 @@ const CLIENT_S1 = { name:'CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA', cif:'76543
 const CLIENT_LONG = { name:'CLIENT EXEMPLU CU O DENUMIRE FOARTE LUNGA PENTRU VERIFICAREA AFISARII PE MAI MULTE RANDURI PERSOANA FIZICA AUTORIZATA',
   cif:'76543210', addr:'Str. Fictiva cu Nume Foarte Lung de Strada, Nr.2, Bl. A12, Sc.1, Et.P, Ap.2, Localitatea Exemplu, Comuna Exemplu, Judet: Sibiu' };
 const COTE = [ {v:'21',label:'21%',r:21}, {v:'11',label:'11%',r:11}, {v:'S',label:'Scutit (0%)',r:0}, {v:'TI',label:'Taxare inversă (0%)',r:0} ];
-const LINE_S1 = { desc:'Inchiriere masina 7 zile', um:'1', qty:'1', price:'297.52', disc:'0', cota:'21' };
+const LINE_S1 = { desc:'Inchiriere masina 7 zile', um:'1', qty:'1', price:'360.00', disc:'0', cota:'21' };
 const MENTION_S1 = 'Factura este valabila fara semnatura si stampila, conform art. 319 alin. 29 din legea 227/2015.';
 
 const STATES = {
@@ -302,10 +315,16 @@ const STATES = {
   error:   { label:'Eroare de validare', client:null, lines:[{...LINE_S1, qty:'0'}], issue:'10.11.2026', due:'09.11.2026', cur:'RON',
              errors:{ client:'Alegeți clientul. Căutați după denumire sau CIF.',
                       due:'Termenul de plată este înaintea datei emiterii. Alegeți 10.11.2026 sau o dată ulterioară.',
-                      qty0:'Introduceți o cantitate mai mare decât 0.' } },
+                      qty0:'Introduceți o cantitate diferită de 0. O reducere are cantitatea negativă.' } },
   proforma:{ label:'Salvează ca proformă', client:CLIENT_S1, lines:[LINE_S1], issue:'10.11.2026', due:'10.11.2026', cur:'RON', pf:true },
   nopfA:   { label:'Fără serie de proformă (Admin)', client:CLIENT_S1, lines:[LINE_S1], issue:'10.11.2026', due:'10.11.2026', cur:'RON', noPf:true, role:'admin' },
   nopfO:   { label:'Fără serie de proformă (Operator)', client:CLIENT_S1, lines:[LINE_S1], issue:'10.11.2026', due:'10.11.2026', cur:'RON', noPf:true, role:'operator' },
+  s5:      { label:'Linie de reducere (S5)', client:CLIENT_S1, issue:'28.11.2026', due:'28.11.2026', cur:'RON',
+             lines:[ { desc:'Tarif de călătorie', um:'buc', qty:'1', price:'14.50', disc:'0', cota:'21' },
+                     { desc:'Reducere', um:'buc', qty:'-1', price:'1.70', disc:'0', cota:'21' } ] },
+  brco17:  { label:'Refuz BR-CO-17 (200 linii)', client:CLIENT_S1, issue:'30.11.2026', due:'30.11.2026', cur:'RON', brco17:true,
+             lines:Array.from({ length:200 }, (_, i) => ({ desc:`Tichet ${i + 1}`, um:'buc', qty:'1', price:'1.70', disc:'0', cota:'21' })) },
+  newClient:{ label:'Client nou (dialog)', client:null, lines:[LINE_S1], issue:'30.11.2026', due:'30.11.2026', cur:'RON', newClient:true },
   success: { label:'Succes (emisă)', client:CLIENT_S1, lines:[LINE_S1], issue:'10.11.2026', due:'10.11.2026', cur:'RON', issued:'Aa0060' },
   long:    { label:'Text lung', client:CLIENT_LONG, lines:[{ ...LINE_S1, desc:'Inchiriere masina 7 zile, cu asigurare CASCO, scaun pentru copil, kilometraj nelimitat, predare si preluare la Aeroportul International Sibiu, in afara programului de lucru' }],
              issue:'10.11.2026', due:'10.11.2026', cur:'RON' },
@@ -315,14 +334,16 @@ const STATES = {
                      { desc:'Cazare 2 nopti', um:'1', qty:'2', price:'80.00', disc:'10', cota:'11', open:true } ] }
 };
 
-/* Calcul (machetă: bani întregi; regula reală: D-007 / Q-007) */
+/* Calcul GROSS pe linie (D-052): valoarea cu TVA = cant. × preț cu TVA × (1 − discount), rotunjită;
+   netul = valoarea cu TVA / (1 + cotă), rotunjit half-up, departe de zero; TVA = valoare − net. */
 const cents = s => Math.round(parseFloat(s || '0') * 100);
 const fmt = c => (c/100).toFixed(2);
+const rnd = x => Math.sign(x) * Math.round(Math.abs(x));
 function lineCalc(l) {
-  const gross = Math.round(cents(l.price) * parseFloat(l.qty || '0'));
-  const val = Math.round(gross * (100 - parseFloat(l.disc || '0')) / 100);
   const r = (COTE.find(c => c.v === l.cota) || COTE[0]).r;
-  return { val, vat: Math.round(val * r / 100) };
+  const gross = rnd(cents(l.price) * parseFloat(l.qty || '0') * (100 - parseFloat(l.disc || '0')) / 100);
+  const net = rnd(gross * 100 / (100 + r));
+  return { gross, val: net, vat: gross - net };
 }
 function totals(lines) {
   const by = {};
@@ -382,9 +403,9 @@ function linesSection(s, ro) {
     return `<tr class="line">
       <td class="c-desc" data-label="Produs / serviciu"><textarea class="input" rows="1" aria-label="Produs / serviciu, linia ${n}" ${dis}>${esc(l.desc)}</textarea>${sum}</td>
       <td class="r" data-label="Cantitate"><input class="input num${qe?' has-error':''}" value="${l.qty}" aria-label="Cantitate, linia ${n}" ${dis} ${qe?`aria-invalid="true" aria-describedby="e-qty${n}"`:''}>${qe ? err('e-qty'+n, s.errors.qty0) : ''}</td>
-      <td class="r" data-label="Preț fără TVA (${cl})"><input class="input num" value="${l.price}" aria-label="Preț unitar fără TVA, linia ${n}" ${dis}></td>
+      <td class="r" data-label="Preț cu TVA (${cl})"><input class="input num" value="${l.price}" aria-label="Preț unitar cu TVA, linia ${n}" ${dis}></td>
       <td data-label="Cotă TVA"><div class="sel-wrap"><select class="input" aria-label="Cotă TVA, linia ${n}" ${dis}>${COTE.map(o=>`<option ${o.v===l.cota?'selected':''}>${o.label}</option>`).join('')}</select>${I.chev}</div></td>
-      <td class="r ro num" data-label="Valoare (${cl})">${fmt(c.val)}</td>
+      <td class="r ro num" data-label="Valoare cu TVA (${cl})">${fmt(c.gross)}</td>
       <td class="c-act">${ro ? '' : `<button class="btn more-btn" type="button" aria-expanded="${open}" aria-controls="more-${n}" data-line="${i}">Mai multe ${I.chev}</button><button class="btn icon-btn" type="button" aria-label="Șterge linia ${n}">${I.trash}</button>`}</td>
     </tr>
     <tr class="more" id="more-${n}" ${open ? '' : 'hidden'}><td colspan="6"><div class="more-panel">
@@ -395,7 +416,7 @@ function linesSection(s, ro) {
   const body = s.lines.length
     ? `<table class="lines">
         <colgroup><col><col class="c-q"><col class="c-p"><col class="c-t"><col class="c-v"><col class="c-a"></colgroup>
-        <thead><tr><th>Produs / serviciu</th><th class="r">Cant.</th><th class="r">Preț fără TVA (${cl})</th><th>Cotă TVA</th><th class="r">Valoare (${cl})</th><th><span class="sr-only">Acțiuni</span></th></tr></thead>
+        <thead><tr><th>Produs / serviciu</th><th class="r">Cant.</th><th class="r">Preț cu TVA (${cl})</th><th>Cotă TVA</th><th class="r">Valoare cu TVA (${cl})</th><th><span class="sr-only">Acțiuni</span></th></tr></thead>
         <tbody>${rows}</tbody></table>`
     : `<p class="empty-text">Nicio linie încă. Adăugați produsele sau serviciile facturate.</p>`;
   return `<section aria-labelledby="h-lines">
@@ -456,6 +477,9 @@ function proformaPopover() {
   </div>`;
 }
 function errorSummary(s) {
+  if (s.brco17) return `<div class="banner danger" role="alert" tabindex="-1">${I.err.replace(/16/g,'20')}<div>
+    <h2>Factura nu a fost emisă: TVA-ul pe cota 21% se abate prea mult</h2>
+    <div class="sm">Suma TVA-ului pe linii (60.00) diferă cu 1.20 de baza × cota (280.00 × 21% = 58.80). e-Factura acceptă o diferență sub 1.00 (regula BR-CO-17). Împărțiți liniile pe mai multe facturi sau grupați liniile identice într-una singură, cu cantitatea lor totală.</div></div></div>`;
   const e = s.errors; if (!e) return '';
   return `<div class="banner danger" role="alert" tabindex="-1">${I.err.replace(/16/g,'20')}<div>
     <h2>Factura nu a fost emisă. Corectați 3 câmpuri:</h2>
@@ -494,6 +518,24 @@ function render(key) {
   app.innerHTML = `<div class="screen"><div class="col">
     ${head(s)}${successBanner(s)}${errorSummary(s)}
     ${docSection(s, ro)}${clientSection(s, ro)}${linesSection(s, ro)}${totalsSection(s)}${actionBar(s)}
+  </div></div>${s.newClient ? newClientDialog() : ''}`;
+}
+/* „Client nou”: dialog peste formular; după salvare, clientul e ales în factură. Județul: cod ISO (D-032). */
+function newClientDialog() {
+  const f = (id, label, extra = '', hint = '') => `<div class="field"><label for="${id}">${label}</label><input id="${id}" class="input" ${extra}>${hint ? `<div class="hint">${hint}</div>` : ''}</div>`;
+  return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="nc-h">
+    <h2 id="nc-h">Client nou</h2>
+    <fieldset class="radios"><legend class="flabel">Tip client</legend>
+      <label><input type="radio" name="nc-type" checked> Persoană juridică</label>
+      <label><input type="radio" name="nc-type"> PFA</label>
+      <label><input type="radio" name="nc-type"> Persoană fizică</label></fieldset>
+    ${f('nc-name', 'Denumire', 'value="CLIENT EXEMPLU S.R.L."')}
+    <div class="two">${f('nc-cif', 'CIF', 'class="input num" value="RO12345674"', 'Cu sau fără RO.')}${f('nc-reg', 'Reg. com. <span class="muted">(opțional)</span>', 'class="input num"')}</div>
+    ${f('nc-addr', 'Adresă', 'value="Str. Exemplului, Nr.1"')}
+    <div class="two">${f('nc-city', 'Oraș', 'value="Sibiu"')}<div class="field"><label for="nc-county">Județ</label><div class="sel-wrap"><select id="nc-county" class="input"><option>Sibiu</option></select>${I.chev}</div></div></div>
+    ${f('nc-email', 'Email <span class="muted">(opțional)</span>', 'type="email"')}
+    <p class="hint">La persoană fizică, CIF-ul și Reg. com. sunt înlocuite de CNP, opțional.</p>
+    <div class="row"><button class="btn quiet" type="button">Anulează</button><button class="btn primary" type="button">Salvează clientul</button></div>
   </div></div>`;
 }
 /* „Mai multe” deschide/închide rândul cu U.M. și discount */

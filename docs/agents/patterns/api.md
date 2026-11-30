@@ -27,6 +27,7 @@
 - **Why:** Review-ul de securitate PR #3: o citire fără lock urmată de UPDATE lăsa 20 de cereri simultane să verifice parola de 20 de ori în loc de 5.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/auth/LoginService.java` (login); `AppUserRepository.java` (findForLogin); `backend/src/test/java/ro/ulbs/p21/auth/LoginConcurrencyIT.java`.
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-007 · Rutele se documentează pe controller; erorile comune și rutele din filtre în OpenApiConfig
 - **Status:** candidate
@@ -34,4 +35,13 @@
 - **How:** Fiecare rută nouă primește `@Operation` și câte un `@ApiResponse` pentru fiecare status pe care îl întoarce ea însăși, cu `@ExampleObject` cu nume (pentru erori: numele e codul, iar schema e `#/components/schemas/ApiError`). Erorile comune din C-001 (401 `UNAUTHENTICATED` / `SESSION_EXPIRED`, 403 `FORBIDDEN` pe rutele cu sesiune, 403 `CSRF` pe POST/PUT/PATCH/DELETE) nu se scriu pe controller: le adaugă `OpenApiCustomizer`-ul din `ro.ulbs.p21.docs.OpenApiConfig`, unde se descriu și rutele făcute de filtre (logout). Parametrii injectați de Spring (de ex. `CsrfToken`) se ascund cu `@Parameter(hidden = true)`. `ApiDocsIT` verifică rutele și codurile.
 - **Why:** Erorile comune se scriu într-un singur loc și nu se uită pe rutele noi; specificația rămâne aliniată cu C-001.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/auth/LoginController.java`; `backend/src/main/java/ro/ulbs/p21/docs/OpenApiConfig.java`; `backend/src/test/java/ro/ulbs/p21/docs/ApiDocsIT.java`.
+- **Source:** agent · confidence medium
+- **Confirmed:** 2026-11-30
+
+## PATTERN-009 · Validarea de intrare dă câmpul greșit: 422 {"error":"VALIDATION","field":"…"}
+- **Status:** candidate
+- **Date:** 2026-11-30
+- **How:** Controllerele și serviciile verifică intrarea înainte de SQL, cu `ro.ulbs.p21.web.Check` (text obligatoriu sau opțional cu lungimea coloanei, zecimale cu scale-ul din D-031) și aruncă `ApiException.invalid("<câmp>")`; câmpul are calea din JSON (`dueDate`, `lines[0].quantity`). Erorile cu sens propriu au cod propriu (`ApiException(status, "COD")`, opțional cu o cheie în plus, ca `vatRateCode`). `ApiExceptionHandler` le scrie ca `{"error":"COD"}` (PATTERN-005). O regulă verificată într-un trigger care trebuie să ajungă la utilizator ridică un SQLSTATE propriu (ex. `P0P21`), pe care serviciul îl traduce în cod. Frontend-ul pune textul lângă câmp, după `field`, și în sumarul erorilor.
+- **Why:** Constrângerile din baza de date (PATTERN-002) rămân plasa de siguranță, dar eroarea lor nu spune ce câmp a greșit utilizatorul; formularul (DS-p21-invoice-form) arată eroarea lângă câmp.
+- **Example:** `backend/src/main/java/ro/ulbs/p21/web/Check.java`, `ApiException.java`, `ApiExceptionHandler.java`; `invoices/InvoiceService.java`; `frontend/src/invoiceForm.ts` (`errorField`, `fieldMessage`).
 - **Source:** agent · confidence medium

@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { ApiError, logout, type Me, type Role } from '../api';
-import { DocIcon, ErrorIcon, LogoutIcon } from '../icons';
+import { ErrorIcon, LogoutIcon } from '../icons';
 
 // DS-p21-app-shell (mocks/DS-p21-app-shell.html): antetul cu „Facturare” și firma, meniul (doar
 // ecranele care există), utilizatorul cu rolul și „Ieșire”.
@@ -70,6 +70,18 @@ function PendingShell(props: { state: 'loading' } | { state: 'error'; onRetry: (
   );
 }
 
+/** Utilizatorul din sesiune, pentru paginile din cadru (de ex. „Factură nouă” doar pentru Admin și Operator, D-012). */
+const MeContext = createContext<Me | null>(null);
+
+export function useMe(): Me | null {
+  return useContext(MeContext);
+}
+
+/** Admin și Operator emit; Contabilul doar citește (D-012). Serverul verifică oricum fiecare rută. */
+export function canWrite(me: Me | null): boolean {
+  return me?.role === 'ADMIN' || me?.role === 'OPERATOR';
+}
+
 function ReadyShell({ me, children }: { me: Me; children: ReactNode }) {
   const navigate = useNavigate();
   const [logoutState, setLogoutState] = useState<'idle' | 'busy' | 'failed'>('idle');
@@ -113,19 +125,8 @@ function ReadyShell({ me, children }: { me: Me; children: ReactNode }) {
             </div>
           </div>
         )}
-        {children}
+        <MeContext.Provider value={me}>{children}</MeContext.Provider>
       </main>
     </>
-  );
-}
-
-/** Empty state-ul listei de facturi provizorii (DS-p21-app-shell). */
-export function EmptyState({ title, text }: { title: string; text: string }) {
-  return (
-    <section className="empty" aria-labelledby="empty-h">
-      <DocIcon />
-      <h2 id="empty-h">{title}</h2>
-      <p className="muted">{text}</p>
-    </section>
   );
 }

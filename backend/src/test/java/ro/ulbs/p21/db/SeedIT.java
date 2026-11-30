@@ -109,7 +109,7 @@ class SeedIT {
     void nextNumberInSeriesAaFor2026Is69() {
         Long aa = jdbc.queryForObject("select id from series where name = 'Aa' and doc_type = 'FACTURA'", Long.class);
         DbFixtures fx = new DbFixtures(jdbc);
-        assertThat(fx.numberOf(fx.invoice(aa))).isEqualTo(69);
+        assertThat(fx.numberOf(fx.invoice(aa, DbFixtures.AFTER_S5))).isEqualTo(69);
     }
 
     @Test

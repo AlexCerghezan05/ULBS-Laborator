@@ -24,9 +24,9 @@ designs:
 
   - id: DS-p21-app-shell
     kind: component
-    summary: Cadrul paginilor de după login - antetul cu „Facturare” și denumirea firmei (company.name), meniul (doar ecranele care există; acum „Facturi”), numele și rolul utilizatorului din GET /api/me (C-001) și butonul „Ieșire”. Stări - încărcare, eroare la /api/me, nume lung, ieșire în curs, ieșire eșuată. Conține deocamdată lista de facturi provizorie (empty state).
+    summary: Cadrul paginilor de după login - antetul cu „Facturare” și denumirea firmei (company.name), meniul (doar ecranele care există; acum „Facturi”), numele și rolul utilizatorului din GET /api/me (C-001) și butonul „Ieșire”. Stări - încărcare, eroare la /api/me, nume lung, ieșire în curs, ieșire eșuată.
     roles: toți (Admin, Operator, Contabil); intrările din meniu după rol (D-012), odată cu ecranele lor
-    source: frontend/src/components/AppShell.tsx, frontend/src/pages/InvoiceListPage.tsx
+    source: frontend/src/components/AppShell.tsx
     screenshots: []
     design_ref: mocks/DS-p21-app-shell.html
     status: implemented
@@ -78,30 +78,30 @@ designs:
 
   - id: DS-p21-invoice-list
     kind: screen
-    summary: Lista facturilor cu filtre (status, client, perioadă, restante), status ca etichetă, export XML în lot (D-009).
+    summary: Lista facturilor cu filtre (status, client, perioadă, restante), status ca etichetă, export XML în lot (D-009). Implementat pe 30.11.2026 - lista cu filtrele de bază (client, perioadă), 50 pe pagină; statusul, restantele și exportul vin cu pașii lor.
     roles: Admin, Operator (tot); Contabil (citire și export)
-    source: none yet
-    screenshots: []
-    design_ref: none
-    status: planned
+    source: frontend/src/pages/InvoiceListPage.tsx
+    screenshots: [screens/DS-p21-invoice-list.light.png, screens/DS-p21-invoice-list.dark.png]
+    design_ref: mocks/DS-p21-invoice-list.html
+    status: implemented
 
   - id: DS-p21-invoice-form
     kind: screen
     summary: Crearea unei facturi sau proforme, într-o singură coloană - serie, număr alocat la emitere, date (emitere, scadență), monedă (RON/EUR/USD cu curs BNR, D-008), client (căutare, apoi CIF și adresă), linii (produs, cantitate, preț, cotă TVA, valoare; U.M. și discount la „Mai multe”), totaluri pe cote, mențiuni legale când există. Furnizorul nu apare (D-003).
     roles: Admin, Operator
-    source: none yet
-    screenshots: []
+    source: frontend/src/pages/InvoiceFormPage.tsx, frontend/src/components/NewClientDialog.tsx
+    screenshots: [screens/DS-p21-invoice-form.light.png, screens/DS-p21-invoice-form.dark.png]
     design_ref: mocks/DS-p21-invoice-form.html
-    status: approved
+    status: implemented
 
   - id: DS-p21-invoice-view
     kind: screen
-    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator).
+    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only, fără acțiuni (PDF, XML, storno și încasarea vin cu pașii lor).
     roles: Admin, Operator (toate acțiunile); Contabil (citire, PDF, XML)
-    source: none yet
-    screenshots: []
-    design_ref: none
-    status: planned
+    source: frontend/src/pages/InvoiceViewPage.tsx
+    screenshots: [screens/DS-p21-invoice-view.light.png, screens/DS-p21-invoice-view.dark.png]
+    design_ref: mocks/DS-p21-invoice-view.html
+    status: implemented
 
   - id: DS-p21-storno-form
     kind: screen

@@ -12,7 +12,12 @@ export type Me = {
 
 /** Răspuns de eroare de la server: statusul și codul din {"error":"COD"} (PATTERN-005). */
 export class ApiError extends Error {
-  constructor(readonly status: number, readonly code: string | null) {
+  constructor(
+    readonly status: number,
+    readonly code: string | null,
+    /** Câmpurile în plus din corpul erorii, de ex. {"field":"dueDate"} (C-002). */
+    readonly detail?: Record<string, string>,
+  ) {
     super(`HTTP ${status}${code ? ` ${code}` : ''}`);
   }
 }
@@ -27,10 +32,10 @@ async function ensureXsrfToken(): Promise<string | null> {
   return xsrfToken();
 }
 
-async function errorCode(res: Response): Promise<string | null> {
+async function errorBody(res: Response): Promise<Record<string, string> | null> {
   try {
     const body = await res.json();
-    return typeof body?.error === 'string' ? body.error : null;
+    return typeof body?.error === 'string' ? body : null;
   } catch {
     return null;
   }
@@ -54,12 +59,13 @@ async function request(method: string, path: string, body?: unknown, retried = f
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (res.ok) return res;
-  const code = await errorCode(res);
+  const body_ = await errorBody(res);
+  const code = body_?.error ?? null;
   if (res.status === 403 && code === 'CSRF' && !retried) {
     await fetch('/api/csrf', { credentials: 'same-origin' });
     return request(method, path, body, true);
   }
-  throw new ApiError(res.status, code);
+  throw new ApiError(res.status, code, body_ ?? undefined);
 }
 
 export async function getMe(): Promise<Me> {
@@ -73,3 +79,70 @@ export async function login(username: string, password: string): Promise<Me> {
 export async function logout(): Promise<void> {
   await request('POST', '/api/logout');
 }
+
+// ---------- Facturare (C-002) ----------
+
+export type VatRate = { code: string; label: string; percent: number };
+export type FormData = { series: { id: number; name: string }[]; vatRates: VatRate[]; today: string; defaultUnit: string };
+
+export type ClientType = 'PJ' | 'PFA' | 'PF';
+export type Client = {
+  id: number; type: ClientType; name: string; cif: string | null; regCom: string | null; cnp: string | null;
+  address: string; city: string; countyCode: string; email: string | null;
+};
+export type NewClient = {
+  clientType: ClientType; name: string; cif?: string; regCom?: string; cnp?: string;
+  address: string; city: string; countyCode: string; email?: string;
+};
+export type Product = { id: number; name: string; unit: string; grossUnitPrice: number; vatRateCode: string };
+
+/** Valorile zecimale pleacă ca text, exact cum au fost scrise (fără rotunjire în JavaScript). */
+export type LineRequest = {
+  productId: number | null; name: string; unit: string; quantity: string; grossUnitPrice: string;
+  discountPercent: string; vatRateCode: string;
+};
+export type InvoiceRequest = { seriesId: number; clientId: number | null; issueDate: string; dueDate: string | null; lines: LineRequest[] };
+
+export type Preview = {
+  lines: { grossAmount: number; netAmount: number; vatAmount: number; unitPrice: number }[];
+  vat: { vatRateCode: string; label: string; percent: number; taxableAmount: number; vatAmount: number }[];
+  netTotal: number; vatTotal: number; total: number; legalNotes: string[];
+};
+
+export type InvoiceListItem = {
+  id: number; docType: string; number: string; issueDate: string; dueDate: string; clientName: string; total: number; currency: string;
+};
+export type InvoicePage = { items: InvoiceListItem[]; total: number; page: number; pageSize: number };
+
+export type Party = {
+  type: ClientType | null; name: string; cif: string | null; regCom: string | null; cnp: string | null;
+  address: string; city: string; countyCode: string; iban: string | null; bank: string | null;
+};
+export type InvoiceView = {
+  id: number; docType: string; number: string; issueDate: string; dueDate: string; currency: string;
+  client: Party; supplier: Party;
+  lines: {
+    position: number; name: string; unit: string; quantity: number; unitPrice: number; grossUnitPrice: number;
+    discountPercent: number; vatRateCode: string; vatPercent: number; netAmount: number; vatAmount: number;
+  }[];
+  vatSummary: { vatRateCode: string; vatPercent: number; taxableAmount: number; vatAmount: number }[];
+  netTotal: number; vatTotal: number; total: number; legalNotes: string[]; issuedBy: string;
+};
+
+/** Erorile 422 și 409 au în ApiError.detail câmpul („field”) sau cota („vatRateCode”). */
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+  return (await request(method, path, body)).json();
+}
+
+const qs = (params: Record<string, string | number | undefined>) =>
+  new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString();
+
+export const getInvoiceForm = () => send<FormData>('GET', '/api/invoice-form');
+export const searchClients = (q: string) => send<Client[]>('GET', `/api/clients?${qs({ q })}`);
+export const createClient = (c: NewClient) => send<Client>('POST', '/api/clients', c);
+export const searchProducts = (q: string) => send<Product[]>('GET', `/api/products?${qs({ q })}`);
+export const previewInvoice = (r: InvoiceRequest) => send<Preview>('POST', '/api/invoices/preview', r);
+export const issueInvoice = (r: InvoiceRequest) => send<{ id: number; number: string }>('POST', '/api/invoices', r);
+export const listInvoices = (f: { q?: string; from?: string; to?: string; page?: number }) =>
+  send<InvoicePage>('GET', `/api/invoices?${qs(f)}`);
+export const getInvoice = (id: string) => send<InvoiceView>('GET', `/api/invoices/${encodeURIComponent(id)}`);
