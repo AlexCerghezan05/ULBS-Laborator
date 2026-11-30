@@ -45,6 +45,7 @@
 - Q-037 · Numerele de factură în ordinea cronologică a datei emiterii
 - Q-039 · Contorul inițial al unei serii la deploy (continuarea din SmartBill) · _answered_
 - Q-047 · Ultimele numere emise în SmartBill la trecerea pe aplicație · _answered_
+- Q-048 · U.M. pe factura Bolt (S5)
 
 ### [Incasari](questions/incasari.md)
 - Q-012 · Încasări în tranșe

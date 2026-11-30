@@ -158,3 +158,10 @@
 - **Blocks:** Contoarele din D-045 (`db/prod/R__prod_start.sql`); prima factură și prima chitanță reală emise în aplicație.
 - **Who answers:** Alexandru Cerghezan (numerele vin de la client, Aura Logistic SRL)
 - **Source:** facturile Aa0056, Aa0067, Aa0068 primite pe 30.11.2026 (SAMPLES.md)
+
+## Q-048 · U.M. pe factura Bolt (S5)
+- **Status:** open
+- **Context:** PDF-ul S5 (Bolt 88772) nu are coloana U.M., dar `invoice_line.unit` e obligatorie și apare în XML (BT-130). Seed-ul și pornirea producției pun provizoriu „buc” pe ambele linii (cursa și reducerea). Ce U.M. folosește platforma în XML-ul ei (de ex. bucată, C62, sau cursă)?
+- **Blocks:** XML-ul S5 (D-047); U.M. din seed și din `R__prod_start.sql` pentru S5.
+- **Who answers:** Alexandru Cerghezan (din XML-ul Bolt al facturii sau de la client)
+- **Source:** build-ul D-051, 30.11.2026; SAMPLES.md (S5)

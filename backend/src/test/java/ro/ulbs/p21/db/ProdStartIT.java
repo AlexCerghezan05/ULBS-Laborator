@@ -239,7 +239,7 @@ class ProdStartIT {
     void s1IsIssuedByTheAdmin() {
         migrateProd();
         assertThat(owner.queryForObject("""
-                select u.username from invoice i join app_user u on u.id = i.issued_by""", String.class)).isEqualTo("sefu");
+                select u.username from invoice i join app_user u on u.id = i.issued_by where i.number = 60""", String.class)).isEqualTo("sefu");
     }
 
     @Test
