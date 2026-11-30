@@ -78,7 +78,7 @@ designs:
 
   - id: DS-p21-invoice-list
     kind: screen
-    summary: Lista facturilor cu filtre (status, client, perioadă, restante), status ca etichetă, export XML în lot (D-009). Implementat pe 30.11.2026 - lista cu filtrele de bază (client, perioadă), 50 pe pagină; statusul, restantele și exportul vin cu pașii lor.
+    summary: Lista facturilor cu filtre (status, client, perioadă, restante), status ca etichetă, export XML în lot (D-009). Implementat pe 30.11.2026 - lista cu filtrele de bază (client, perioadă), 50 pe pagină; „Export XML” (ZIP pentru filtrele aplicate, doar cu perioadă) din 30.11.2026; statusul și restantele vin cu pașii lor.
     roles: Admin, Operator (tot); Contabil (citire și export)
     source: frontend/src/pages/InvoiceListPage.tsx
     screenshots: [screens/DS-p21-invoice-list.light.png, screens/DS-p21-invoice-list.dark.png]
@@ -96,7 +96,7 @@ designs:
 
   - id: DS-p21-invoice-view
     kind: screen
-    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only, fără acțiuni (PDF, XML, storno și încasarea vin cu pașii lor).
+    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only; „Descarcă XML” (D-009) din 30.11.2026; PDF, storno și încasarea vin cu pașii lor.
     roles: Admin, Operator (toate acțiunile); Contabil (citire, PDF, XML)
     source: frontend/src/pages/InvoiceViewPage.tsx
     screenshots: [screens/DS-p21-invoice-view.light.png, screens/DS-p21-invoice-view.dark.png]

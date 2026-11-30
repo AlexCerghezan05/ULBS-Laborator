@@ -101,3 +101,11 @@ export function CheckCircleIcon() {
     </svg>
   );
 }
+
+export function DownloadIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10" />
+    </svg>
+  );
+}

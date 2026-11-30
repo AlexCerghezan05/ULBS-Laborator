@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { listInvoices, type InvoicePage } from '../api';
+import { downloadFile, listInvoices, type InvoicePage } from '../api';
 import { canWrite, useMe } from '../components/AppShell';
 import { date, money } from '../format';
-import { ErrorIcon, PlusIcon, SearchIcon } from '../icons';
+import { DownloadIcon, ErrorIcon, PlusIcon, SearchIcon } from '../icons';
+import { canExportXml, xmlExportPath } from '../xmlExport';
 
 // DS-p21-invoice-list (mocks/DS-p21-invoice-list.html): facturile, cele mai noi primele, 50 pe
-// pagină, cu filtrele de bază (client, perioadă) în adresa paginii. Fără status în acest pas.
+// pagină, cu filtrele de bază (client, perioadă) în adresa paginii. „Export XML” (D-009): arhiva ZIP
+// pentru filtrele aplicate, doar cu perioada aleasă. Fără status în acest pas.
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: InvoicePage };
 
@@ -19,6 +21,7 @@ export default function InvoiceListPage() {
   const page = Math.max(0, Number(params.get('pagina') ?? '1') - 1 || 0);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [draft, setDraft] = useState({ q, from, to });
+  const [xml, setXml] = useState<'idle' | 'busy' | 'error'>('idle');
 
   const fetchPage = useCallback(() => {
     setLoad({ kind: 'loading' });
@@ -53,6 +56,15 @@ export default function InvoiceListPage() {
   );
 
   const busy = load.kind === 'loading';
+  const exportable = canExportXml({ from, to, count: load.kind === 'ready' ? load.data.items.length : 0 });
+
+  function exportXml() {
+    setXml('busy');
+    downloadFile(xmlExportPath({ q, from, to }), `facturi_${from}_${to}.zip`)
+      .then(() => setXml('idle'))
+      .catch(() => setXml('error'));
+  }
+
   const filters = (
     <form className="filters" role="search" aria-label="Filtre facturi" onSubmit={apply}>
       <div className="field client">
@@ -73,8 +85,24 @@ export default function InvoiceListPage() {
           onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
       </div>
       <button className="btn-secondary" type="submit" disabled={busy}>Filtrează</button>
+      <button className="btn-secondary" type="button" disabled={busy || !exportable || xml === 'busy'}
+        aria-describedby={from && to ? undefined : 'xml-hint'} onClick={exportXml}><DownloadIcon /> Export XML</button>
       {filtered && <button className="btn-quiet" type="button" onClick={() => setParams({})}>Șterge filtrele</button>}
     </form>
+  );
+
+  const exportNotes = (
+    <>
+      {!(from && to) && !busy && (
+        <p className="hint" id="xml-hint">Pentru „Export XML” alegeți perioada (De la, Până la) și apăsați „Filtrează”: se descarcă o arhivă ZIP cu XML-ul fiecărei facturi din listă.</p>
+      )}
+      {xml === 'error' && (
+        <div className="banner danger" role="alert">
+          <ErrorIcon />
+          <div><p><strong>Exportul XML nu s-a descărcat.</strong> Serverul nu a răspuns. Încercați din nou.</p></div>
+        </div>
+      )}
+    </>
   );
 
   let body;
@@ -92,6 +120,7 @@ export default function InvoiceListPage() {
     body = (
       <>
         {filters}
+        {exportNotes}
         <div className="banner danger" role="alert">
           <ErrorIcon />
           <div>
@@ -128,6 +157,7 @@ export default function InvoiceListPage() {
     body = (
       <>
         {filters}
+        {exportNotes}
         <table className="list">
           <caption className="sr-only">Facturi emise</caption>
           <thead>

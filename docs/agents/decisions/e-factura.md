@@ -51,3 +51,18 @@
 - **Evidence:** planul „Schema bazei de date”, aprobat 25.11.2026 (A6); `V2__company_users.sql`, `V3__clients_products.sql`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-25
+
+## D-057 · XML-ul e-Factura: DOM din JDK, validat în CI cu UBL 2.1, CIUS-RO 1.0.9 și EN 16931 1.3.17
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:**
+  - XML-ul (UBL 2.1 Invoice, `CustomizationID` CIUS-RO 1.0.1) se construiește cu DOM din JDK (`DocumentBuilderFactory`/`TransformerFactory.newDefaultInstance()`), din copia de la emitere (D-027); fără dependență nouă în producție și fără validare la runtime.
+  - Se validează în testele backend, deci în CI: schema OASIS UBL 2.1, schematron-ul ANAF CIUS-RO 1.0.9 (cu regulile EN 16931 pe care se bazează) și schematron-ul EN 16931 UBL 1.3.17, rulate cu Saxon-HE doar în test. Orice eroare `fatal` pe S1–S5 pică build-ul; avertismentele apar în rapoarte.
+  - Fișierele de validare stau în `backend/src/test/resources/efactura/`, cu sursa, versiunea și SHA-256 în `SOURCES.md`. O versiune nouă intră ca director nou.
+  - Rapoartele S1–S5 și răspunsul validatorului oficial ANAF stau în `docs/validation/`.
+  - Numărul din XML (BT-1) e cel tipărit pe factură: seria CONTOR cu numele seriei (`Aa0060`), seria EXTERN doar cu numărul platformei (`88772`). U.M. „1”/„buc”/„bucată” → H87, orice altă U.M. → C62.
+- **Why:** D-009 cere generarea cu o bibliotecă XML și validarea; versiunile trebuie fixate ca un test să însemne același lucru peste timp. Site-ul MF cu artefactele nu răspunde, iar validatorul live ANAF rămâne arbitrul.
+- **Rejected:** Concatenare de stringuri; ph-ubl/JAXB (dependență mare pentru un document); validare la runtime în producție (ar aduce Saxon în imagine).
+- **Evidence:** planul „Export e-Factura”, aprobat de Alexandru Cerghezan, 30.11.2026 (A1 cu `88772`, A2, A7); `EFacturaXml.java`, `EFacturaSamplesIT`, `EFacturaValidator`; `docs/validation/`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

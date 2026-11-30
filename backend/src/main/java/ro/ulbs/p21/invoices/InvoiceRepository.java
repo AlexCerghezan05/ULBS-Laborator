@@ -159,6 +159,49 @@ class InvoiceRepository {
                 new DataClassRowMapper<>(ListItem.class), all);
     }
 
+    /** Numărul de pe factură (BT-1): seria EXTERN are numărul platformei, fără numele seriei (A1). */
+    private static final String PRINTED_NUMBER = """
+            case when s.numbering = 'EXTERN'
+                 then case when length(i.number::text) >= s.number_width then i.number::text
+                           else lpad(i.number::text, s.number_width, '0') end
+                 else """ + "(" + NUMBER + ") end";
+
+    /** Factura emisă, pentru XML-ul e-Factura (D-009): copia de la emitere (D-027). Doar FACTURA (A4). */
+    Optional<EFacturaXml.Invoice> xmlInvoice(long id) {
+        List<Map<String, Object>> rows = jdbc.queryForList("select i.*, " + NUMBER + " as display_number, "
+                + PRINTED_NUMBER + " as printed_number from invoice i join series s on s.id = i.series_id"
+                + " where i.id = ? and i.doc_type = 'FACTURA'", id);
+        if (rows.isEmpty()) {
+            return Optional.empty();
+        }
+        Map<String, Object> r = rows.get(0);
+        EFacturaXml.Party client = new EFacturaXml.Party((String) r.get("client_type"), (String) r.get("client_name"),
+                (String) r.get("client_cif"), (String) r.get("client_reg_com"), (String) r.get("client_cnp"),
+                (String) r.get("client_address"), (String) r.get("client_city"), (String) r.get("client_county_code"));
+        EFacturaXml.Party supplier = new EFacturaXml.Party(null, (String) r.get("supplier_name"), (String) r.get("supplier_cif"),
+                (String) r.get("supplier_reg_com"), null, (String) r.get("supplier_address"), (String) r.get("supplier_city"),
+                (String) r.get("supplier_county_code"));
+        List<EFacturaXml.Line> lines = jdbc.query("""
+                select position, name, unit, quantity, unit_price, discount_percent, vat_category_code, vat_percent, net_amount
+                from invoice_line where invoice_id = ? order by position""", new DataClassRowMapper<>(EFacturaXml.Line.class), id);
+        List<EFacturaXml.Vat> vat = jdbc.query("""
+                select vat_category_code, vat_percent, taxable_amount, vat_amount
+                from invoice_vat_summary where invoice_id = ? order by vat_percent desc, vat_rate_code""",
+                new DataClassRowMapper<>(EFacturaXml.Vat.class), id);
+        List<String> notes = jdbc.queryForList("select text from invoice_legal_note where invoice_id = ? order by position",
+                String.class, id);
+        return Optional.of(new EFacturaXml.Invoice((String) r.get("printed_number"), (String) r.get("display_number"),
+                ((Date) r.get("issue_date")).toLocalDate(), ((Date) r.get("due_date")).toLocalDate(), (String) r.get("currency"),
+                supplier, client, lines, vat, (BigDecimal) r.get("net_total"), (BigDecimal) r.get("vat_total"),
+                (BigDecimal) r.get("total"), notes));
+    }
+
+    /** Facturile din exportul în lot: aceleași filtre ca lista (C-002), cele mai vechi primele. */
+    List<Long> xmlInvoiceIds(String q, LocalDate from, LocalDate to) {
+        return jdbc.queryForList("select i.id " + FILTER + " and i.doc_type = 'FACTURA' order by i.issue_date, i.number, i.id",
+                Long.class, filterArgs(q, from, to));
+    }
+
     Optional<View> view(long id) {
         List<Map<String, Object>> rows = jdbc.queryForList("select i.*, " + NUMBER + " as display_number, u.full_name as issued_by_name"
                 + " from invoice i join series s on s.id = i.series_id join app_user u on u.id = i.issued_by where i.id = ?", id);

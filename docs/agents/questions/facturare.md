@@ -161,7 +161,8 @@
 - **Source:** facturile Aa0056, Aa0067, Aa0068 primite pe 30.11.2026 (SAMPLES.md)
 
 ## Q-048 · U.M. pe factura Bolt (S5)
-- **Status:** open
+- **Status:** answered
+- **Answer:** S5 rămâne cu „buc” pe ambele linii; în XML, „buc” (ca și „1”) devine codul UN/ECE H87 (Alexandru Cerghezan, 30.11.2026, planul „Export e-Factura”). Decizia: D-057.
 - **Context:** PDF-ul S5 (Bolt 88772) nu are coloana U.M., dar `invoice_line.unit` e obligatorie și apare în XML (BT-130). Seed-ul și pornirea producției pun provizoriu „buc” pe ambele linii (cursa și reducerea). Ce U.M. folosește platforma în XML-ul ei (de ex. bucată, C62, sau cursă)?
 - **Blocks:** XML-ul S5 (D-047); U.M. din seed și din `R__prod_start.sql` pentru S5.
 - **Who answers:** Alexandru Cerghezan (din XML-ul Bolt al facturii sau de la client)
@@ -180,3 +181,17 @@
 - **Blocks:** Emiterea pentru o firmă neplătitoare de TVA (D-006).
 - **Who answers:** Alexandru Cerghezan (ideal confirmat de contabil, Q-005)
 - **Source:** planul „Emiterea facturilor, cap-coadă (RON)”, 30.11.2026
+
+## Q-052 · Localitatea clienților din București (SECTOR1–SECTOR6)
+- **Status:** open
+- **Context:** CIUS-RO (BR-RO-100, fatală) cere ca, pentru județul `RO-B`, localitatea din XML să fie `SECTOR1` … `SECTOR6`. Clientul S5 are deja `SECTOR1`, dar formularul „Client nou” (și firma) acceptă orice text la localitate, de ex. „București”, iar XML-ul acelei facturi ar fi respins de ANAF. Se validează localitatea la crearea clientului (listă cu sectoarele când județul e `RO-B`), se transformă la export sau rămâne responsabilitatea utilizatorului?
+- **Blocks:** XML valid pentru clienții noi din București.
+- **Who answers:** Alexandru Cerghezan
+- **Source:** planul „Export e-Factura”, 30.11.2026 (A9)
+
+## Q-053 · Denumirea liniei mai lungă de 100 de caractere în XML
+- **Status:** open
+- **Context:** CIUS-RO (BR-RO-L100, fatală) acceptă cel mult 100 de caractere la numele articolului (BT-153), dar `invoice_line.name` are până la 300 și formularul nu limitează textul. O factură cu o linie mai lungă (de ex. starea „text lung” din DS-p21-invoice-form) se emite, dar XML-ul ei e respins de ANAF. Se limitează denumirea la 100 de caractere la emitere, se mută restul în descrierea articolului (BT-154) la export, sau altceva?
+- **Blocks:** XML valid pentru liniile cu denumire lungă.
+- **Who answers:** Alexandru Cerghezan
+- **Source:** build-ul „Export e-Factura”, 30.11.2026 (schematron-ul CIUS-RO 1.0.9)
