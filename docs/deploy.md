@@ -37,9 +37,10 @@ VM-ul → **Networking** → **Network settings** → regulile de intrare (Inbou
 Portul 80 rămâne deschis: Let's Encrypt verifică adresa pe el, iar Caddy redirecționează tot restul spre HTTPS.
 
 ### 2. GitHub
-După prima rulare reușită a job-ului `publish`:
-1. Profilul vostru → **Packages** → `ulbs-laborator-backend` → **Package settings** → **Danger Zone** → **Change visibility** → **Public**.
-2. La fel pentru `ulbs-laborator-frontend`.
+Pachetele publicate de job-ul `publish` moștenesc vizibilitatea repo-ului, care e public. Verificat pe 30.11.2026: ambele imagini se descarcă anonim. Ca să verificați:
+1. Profilul vostru → **Packages** → `ulbs-laborator-backend`: lângă nume scrie *Public*.
+2. Dacă scrie *Private*: **Package settings** → **Danger Zone** → **Change visibility** → **Public**.
+3. La fel pentru `ulbs-laborator-frontend`.
 
 Nu e nevoie de alte setări: job-ul își cere singur `packages: write`, iar pachetele sunt legate de repo prin eticheta `org.opencontainers.image.source`. Imaginile nu conțin secrete: contextul de build e `backend/` și `frontend/`, iar `.env` e în rădăcina repo-ului.
 
