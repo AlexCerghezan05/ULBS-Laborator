@@ -65,9 +65,10 @@
 - **Source:** agent · confidence medium
 
 ## PATTERN-012 · Rapoartele CSV: clasa Csv (D-064), perioada obligatorie, totaluri pe monedă la final
-- **Status:** candidate
+- **Status:** approved
 - **Date:** 2026-11-30
 - **How:** Un raport e un GET cu `@PreAuthorize(Access.REPORTS)` care întoarce un atașament (PATTERN-010) `text/csv;charset=UTF-8`, numit `<raport>_<from>_<to>.csv`. `from` și `to` sunt obligatorii, cu `from` ≤ `to` (422 `VALIDATION` cu `field`, PATTERN-009); frontend-ul verifică la fel înainte de descărcare (`reports.ts`). Rândurile se scriu cu `Csv.row(...)`: `BigDecimal` devine număr cu virgulă, `LocalDate` dată ZZ.LL.AAAA, `String` text (cu ghilimele când trebuie și apostrof contra formulelor doar aici), `null` celulă goală; nu se pun niciodată sume ca text. La final, câte un rând `TOTAL <monedă>` (RON, EUR, USD, apoi restul), iar unde sumele în Lei au sens, `TOTAL GENERAL în Lei`. O perioadă goală dă antetul și totalul zero, nu 404. Statusul și numărul vin din aceleași expresii SQL ca lista de facturi (`InvoiceRepository.STATUS`, `NUMBER`).
 - **Why:** Excel-ul românesc citește corect numai cu BOM, „;” și zecimale cu virgulă; sumele trebuie să rămână numere (și cele negative din storno), iar totalurile nu se adună peste monede.
-- **Example:** `backend/src/main/java/ro/ulbs/p21/invoices/Csv.java`, `ReportController.java`, `ReportRepository.java`; `ReportCsvIT`; `frontend/src/reports.ts`, `pages/ReportsPage.tsx`.
-- **Source:** agent · confidence medium
+- **Example:** `backend/src/main/java/ro/ulbs/p21/invoices/Csv.java`, `ReportController.java`, `ReportRepository.java`; `ReportCsvIT`; `frontend/src/reports.ts`, `pages/ReportsPage.tsx`. Aprobat ca regulă de Alexandru Cerghezan, 30.11.2026, după verificarea în producție (PR #13).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
