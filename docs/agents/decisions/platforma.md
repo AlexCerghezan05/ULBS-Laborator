@@ -43,7 +43,7 @@
 - **Rejected:** Păstrarea numelui „emitent” pentru rol; Operator cu acces la rapoarte; reminder-e configurabile de Operator.
 - **Evidence:** interviul de scope, 19.11.2026 (întrebarea 6); aprobarea listei de ecrane, 19.11.2026; `docs/design/registry.yaml`; INTERVIEW.md; CONTEXT.md.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-19
+- **Confirmed:** 2026-11-30
 
 ## D-023 · Build și rulare: Maven, testele în profilul `test` din Compose, frontend în nginx
 - **Status:** superseded-by D-040

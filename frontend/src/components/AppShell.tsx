@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { ApiError, logout, type Me, type Role } from '../api';
 import { ErrorIcon, LogoutIcon } from '../icons';
+import { canSeeReports } from '../reports';
 
 // DS-p21-app-shell (mocks/DS-p21-app-shell.html): antetul cu „Facturare” și firma, meniul (doar
 // ecranele care există), utilizatorul cu rolul și „Ieșire”.
@@ -31,13 +32,15 @@ function Brand({ companyName }: { companyName: string | null }) {
   );
 }
 
-function Nav() {
+/** „Rapoarte” doar pentru Admin și Contabil (D-012); până se știe rolul, meniul nu îl arată. */
+function Nav({ role }: { role: Role | null }) {
   return (
     <nav className="nav" aria-label="Meniu principal">
       <NavLink to="/facturi">Facturi</NavLink>
       <NavLink to="/incasari">Încasări</NavLink>
       <NavLink to="/sold-clienti">Sold clienți</NavLink>
       <NavLink to="/cursuri-bnr">Cursuri BNR</NavLink>
+      {canSeeReports(role ?? undefined) && <NavLink to="/rapoarte">Rapoarte</NavLink>}
     </nav>
   );
 }
@@ -47,7 +50,7 @@ function PendingShell(props: { state: 'loading' } | { state: 'error'; onRetry: (
     <>
       <header className="header">
         <Brand companyName={null} />
-        <Nav />
+        <Nav role={null} />
         <div className="user" aria-hidden="true">
           <div className="who"><span className="sk name" /><span className="sk role" /></div>
           <span className="sk btn" />
@@ -106,7 +109,7 @@ function ReadyShell({ me, children }: { me: Me; children: ReactNode }) {
     <>
       <header className="header">
         <Brand companyName={me.companyName} />
-        <Nav />
+        <Nav role={me.role} />
         <div className="user">
           <div className="who">
             <span className="name" title={me.fullName}>{me.fullName}</span>

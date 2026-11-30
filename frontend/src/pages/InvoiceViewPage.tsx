@@ -7,14 +7,14 @@ import { countyName } from '../counties';
 import { date, money, price, rate, todayIso } from '../format';
 import { DownloadIcon, ErrorIcon, CheckCircleIcon, WarnIcon } from '../icons';
 import { STATUS } from '../status';
-import { invoiceXmlPath } from '../xmlExport';
+import { invoicePdfPath, invoiceXmlPath } from '../xmlExport';
 
 // DS-p21-invoice-view (mocks/DS-p21-invoice-view.html), varianta simplă: factura emisă, read-only,
 // în ordinea SmartBill; datele sunt copia de la emitere (D-027). „Descarcă XML” (D-009) pentru toate
 // rolurile (D-012). Statusul, „Stornează” (DS-p21-storno-form) și „Înregistrează încasare”
 // (dialogul din DS-p21-payments) pentru Admin și Operator; încasările, restul de plată și
 // storno-urile sub totaluri; pe un storno, legătura spre factura originală (D-059). La EUR/USD: cursul
-// BNR folosit și „Echivalent în Lei” (D-008, D-062). PDF-ul vine în pasul lui.
+// BNR folosit și „Echivalent în Lei” (D-008, D-062). „Descarcă PDF” (D-063) pentru toate rolurile.
 
 type Load = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; inv: InvoiceView };
 
@@ -39,6 +39,7 @@ export default function InvoiceViewPage() {
   const { id = '' } = useParams();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [xml, setXml] = useState<'idle' | 'busy' | 'error'>('idle');
+  const [pdf, setPdf] = useState<'idle' | 'busy' | 'error'>('idle');
   const me = useMe();
   const [paying, setPaying] = useState(false);
   const [saved, setSaved] = useState<{ amount: number; method: PaymentMethod; receiptNumber: string | null } | null>(null);
@@ -95,6 +96,12 @@ export default function InvoiceViewPage() {
       .then(() => setXml('idle'))
       .catch(() => setXml('error'));
   }
+  function downloadPdf() {
+    setPdf('busy');
+    downloadFile(invoicePdfPath(inv.id), `${inv.number}.pdf`)
+      .then(() => setPdf('idle'))
+      .catch(() => setPdf('error'));
+  }
   const cur = inv.currency === 'RON' ? 'Lei' : inv.currency;
   const storno = inv.docType === 'STORNO';
   const writer = canWrite(me);
@@ -108,6 +115,7 @@ export default function InvoiceViewPage() {
         <div className="titlerow"><h1>{storno ? 'Storno' : 'Factura'} <span className="num">{inv.number}</span></h1>
           <span className={`label-tag ${status.tone}`}>{status.label}</span>
           <span className="spacer" />
+          <button type="button" className="btn-secondary" disabled={pdf === 'busy'} onClick={downloadPdf}><DownloadIcon /> Descarcă PDF</button>
           <button type="button" className="btn-secondary" disabled={xml === 'busy'} onClick={downloadXml}><DownloadIcon /> Descarcă XML</button>
           {writer && inv.stornoAllowed && <Link className="btn-secondary" to={`/facturi/${inv.id}/storno`}>Stornează</Link>}
           {canPay && <button type="button" className="btn btn-inline" onClick={() => { setSaved(null); setPaying(true); }}>Înregistrează încasare</button>}
@@ -121,6 +129,12 @@ export default function InvoiceViewPage() {
             <div><p><strong>Încasare înregistrată.</strong> {money(saved.amount)} {cur}, {saved.method === 'NUMERAR' ? 'numerar' : 'transfer bancar'}.
               {saved.receiptNumber && <> Chitanța <span className="num">{saved.receiptNumber}</span>.</>}
               {inv.status === 'PLATITA' && ' Factura e plătită.'}</p></div>
+          </div>
+        )}
+        {pdf === 'error' && (
+          <div className="banner danger" role="alert">
+            <ErrorIcon />
+            <div><p><strong>PDF-ul nu s-a descărcat.</strong> Serverul nu a răspuns. Încercați din nou.</p></div>
           </div>
         )}
         {xml === 'error' && (

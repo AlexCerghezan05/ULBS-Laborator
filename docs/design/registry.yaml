@@ -96,7 +96,7 @@ designs:
 
   - id: DS-p21-invoice-view
     kind: screen
-    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only; „Descarcă XML” (D-009); statusul în titlu, „Stornează” (DS-p21-storno-form) și „Înregistrează încasare” (dialogul din DS-p21-payments), încasările cu restul de plată și storno-urile legate; pe un storno, legătura spre factura originală. La EUR/USD (30.11.2026): cursul BNR folosit, cu „Curs de rezervă” când e cazul, și „Echivalent în Lei” sub totaluri (D-008, D-062). PDF-ul, proforma și reminder-ul vin cu pașii lor.
+    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only; „Descarcă XML” (D-009); statusul în titlu, „Stornează” (DS-p21-storno-form) și „Înregistrează încasare” (dialogul din DS-p21-payments), încasările cu restul de plată și storno-urile legate; pe un storno, legătura spre factura originală. La EUR/USD (30.11.2026): cursul BNR folosit, cu „Curs de rezervă” când e cazul, și „Echivalent în Lei” sub totaluri (D-008, D-062). „Descarcă PDF” (30.11.2026, D-063) pentru toate rolurile, după aspectul facturii S1. Proforma și reminder-ul vin cu pașii lor.
     roles: Admin, Operator (toate acțiunile); Contabil (citire, PDF, XML)
     source: frontend/src/pages/InvoiceViewPage.tsx
     screenshots: [screens/DS-p21-invoice-view.light.png, screens/DS-p21-invoice-view.dark.png]
@@ -132,12 +132,12 @@ designs:
 
   - id: DS-p21-reports
     kind: screen
-    summary: Rapoartele pe perioadă (jurnal de vânzări, TVA colectat, raport de încasări), export CSV și XLSX. Coloanele - Q-014, Q-020.
-    roles: Admin, Contabil (citire și export)
-    source: none yet
-    screenshots: []
-    design_ref: none
-    status: planned
+    summary: Rapoartele pe perioadă („De la”, „Până la”, implicit luna curentă), ca CSV pentru Excel (D-064) - „Jurnal de vânzări” (facturi și storno-uri pe serii, inclusiv Bolt; bază și TVA pe cote, total, moneda, echivalentul în Lei, status; Q-020) și „Încasări” (data, chitanța, factura, clientul, suma, moneda; Q-014). Perioada validată sub câmp; banner la eroare; Operatorul vede „Nu aveți acces”. Raportul de TVA colectat și XLSX nu sunt încă (Q-020).
+    roles: Admin, Contabil (citire și export); Operator - fără acces (meniul ascuns)
+    source: frontend/src/pages/ReportsPage.tsx
+    screenshots: [screens/DS-p21-reports.light.png, screens/DS-p21-reports.dark.png]
+    design_ref: mocks/DS-p21-reports.html
+    status: implemented
 
   - id: DS-p21-exchange-rates
     kind: screen

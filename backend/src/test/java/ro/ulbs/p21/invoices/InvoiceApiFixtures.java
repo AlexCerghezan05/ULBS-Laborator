@@ -137,6 +137,12 @@ final class InvoiceApiFixtures {
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
+    /** Numărul afișat (Aa0060), ca în aplicație. */
+    String number(long invoiceId) {
+        return jdbc.queryForObject("select " + InvoiceRepository.NUMBER + " from invoice i join series s on s.id = i.series_id where i.id = ?",
+                String.class, invoiceId);
+    }
+
     List<Long> lineIds(long invoiceId) {
         return jdbc.queryForList("select id from invoice_line where invoice_id = ? order by position", Long.class, invoiceId);
     }

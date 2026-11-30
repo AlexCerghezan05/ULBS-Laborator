@@ -56,6 +56,7 @@
 - D-059 · Storno total sau parțial, pe linii și cantități, legat de factura originală
 - D-061 · Ziua bancară: luni–vineri, fără sărbătorile legale din Codul muncii
 - D-062 · Echivalentul în RON al facturii în valută și TVA-ul în RON în XML
+- D-063 · PDF-ul facturii: Apache PDFBox 3 cu Liberation Sans încorporat, după aspectul S1
 
 ### [Platforma](decisions/platforma.md)
 - D-001 · Servers and databases run in Docker
@@ -68,4 +69,7 @@
 - D-043 · Documentația API e la /api/docs, doar pentru Admin
 - D-053 · Deploy pe mașina virtuală Azure: Caddy, imagini din ghcr.io, deploy manual
 - D-054 · În producție migrările rulează ca proprietar, aplicația ca rol doar cu DML
+
+### [Rapoarte](decisions/rapoarte.md)
+- D-064 · Rapoartele CSV pentru Excel românesc: UTF-8 cu BOM, „;”, zecimale cu virgulă
 
