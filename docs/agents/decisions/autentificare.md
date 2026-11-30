@@ -86,7 +86,7 @@
 ## D-046 · Conturile din producție vin din variabile secrete, doar ca hash BCrypt
 - **Status:** approved
 - **Date:** 2026-11-26
-- **Rule:** `db/prod/R__prod_start.sql` (D-045) creează conturile din variabilele secrete Render, prin placeholder-ele Flyway din `application.properties`:
+- **Rule:** `db/prod/R__prod_start.sql` (D-045) creează conturile din variabilele din `/opt/p21/.env` de pe server (600, scris de `deploy/make-env.sh`, rulat de owner; D-053), prin placeholder-ele Flyway din `application.properties`:
   - Admin (`P21_ADMIN_USERNAME`, `P21_ADMIN_PASSWORD_HASH`, nume complet „Administrator”), obligatoriu;
   - Operator (`P21_OPERATOR_…`, „Operator”) și Contabil (`P21_CONTABIL_…`, „Contabil”), opționale: fără ambele variabile, contul nu se creează.
 
@@ -96,9 +96,9 @@
   - numele nu e de forma `[A-Za-z0-9._-]{1,64}`;
   - valoarea nu e un hash BCrypt (de ex. parola în clar).
 
-  Un cont existent nu se schimbă. Conturile de test din seed nu există în producție. Parola nu stă nicăieri, nici în repo, nici în Render.
+  Un cont existent nu se schimbă. Conturile de test din seed nu există în producție. Parola nu stă nicăieri, nici în repo, nici pe server; `make-env.sh` o citește fără ecou și scrie doar hash-ul (BCrypt, cost 10).
 - **Why:** Cererea userului: primul Admin cu o parolă puternică, dată printr-o variabilă secretă, nu în repo. Hash-ul refolosește mecanismul seed-ului (`P21_SEED_PASSWORD_HASH`).
 - **Rejected:** Parola în clar în variabila de mediu, hash-uită la pornire; conturile de test în producție.
-- **Evidence:** planul „Deploy pe Render, plan gratuit”, aprobat cu ajustarea conturilor opționale de Alexandru Cerghezan, 26.11.2026; `ProdStartIT.java`.
+- **Evidence:** planul „Deploy pe Render, plan gratuit”, aprobat cu ajustarea conturilor opționale de Alexandru Cerghezan, 26.11.2026; sursa mutată din Render în `.env`, planul „Deploy pe mașina virtuală Azure”, aprobat 30.11.2026; `ProdStartIT.java`.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-11-30

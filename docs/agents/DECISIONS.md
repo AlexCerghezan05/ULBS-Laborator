@@ -58,5 +58,6 @@
 - D-029 · Un utilizator are un singur rol
 - D-040 · Build și rulare: Maven și Vitest în profilul `test` din Compose, frontend în nginx
 - D-043 · Documentația API e la /api/docs, doar pentru Admin
-- D-044 · Deploy pe Render, planul gratuit, din render.yaml
+- D-053 · Deploy pe mașina virtuală Azure: Caddy, imagini din ghcr.io, deploy manual
+- D-054 · În producție migrările rulează ca proprietar, aplicația ca rol doar cu DML
 

@@ -22,12 +22,12 @@
 
 ## Q-021 · Unde rulează deploy-ul live HTTPS
 - **Status:** answered
-- **Answer:** Pe Render, planul gratuit, fără card: Blueprint `render.yaml` cu Postgres Free, backend-ul și frontend-ul ca Docker web services, în `frankfurt`. HTTPS-ul îl dă Render pe adresele `*.onrender.com`; fără domeniu propriu. Browserul vede doar adresa frontend-ului (Alexandru Cerghezan, 26.11.2026, planul „Deploy pe Render”). Decizia: D-044.
+- **Answer:** Pe o mașină virtuală Azure (Ubuntu 24.04, Standard B2ts_v2, Spain Central), la adresa `https://p21-facturare.spaincentral.cloudapp.azure.com`: Caddy în fața nginx, cu certificat automat Let's Encrypt; imaginile construite în CI și publicate în ghcr.io; deploy manual (Alexandru Cerghezan, 30.11.2026, planul „Deploy pe mașina virtuală Azure”). Decizia: D-053. Răspunsul anterior (Render, planul gratuit, 26.11.2026, D-044) e înlocuit.
 - **Context:** Cerințele comune cer deploy live cu HTTPS. Nu s-a stabilit pe ce server sau serviciu, cu ce domeniu și cum se obține certificatul HTTPS.
 - **Blocks:** Deploy-ul live; AGENTS.md §5.
 - **Who answers:** Alexandru Cerghezan
 - **Source:** docs/brief.md (cerințe comune); interviul cu Alexandru Cerghezan, 19.11.2026
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-11-30
 
 ## Q-022 · Cum facem screenshot-urile aplicației
 - **Status:** open
@@ -46,12 +46,8 @@
 - **Confirmed:** 2026-11-25
 
 ## Q-038 · Utilizatorul Postgres al aplicației în producție
-- **Status:** investigating
-- **Proposed answer:** Pe Render (D-044) aplicația și migrările folosesc utilizatorul dat de Render. Documentația Render nu spune ce drepturi are; ne așteptăm să fie proprietarul bazei, fără superuser. `ProdStartIT` arată că toate migrările plus `db/prod` merg cu un astfel de utilizator. Ce înseamnă pentru trigger-e:
-  - `session_replication_role` cere superuser, deci nu le ocolește;
-  - proprietarul tabelelor le poate opri (`ALTER TABLE … DISABLE TRIGGER`) sau înlocui funcțiile. Asta poate face oricine are parola bazei sau controlează aplicația (o vulnerabilitate de tip SQL injection, de exemplu).
-
-  Bariera completă e un al doilea rol `p21_app`, doar cu SELECT/INSERT/UPDATE/DELETE, cu migrările rulate de proprietar și `REVOKE TEMP`. Ea cere CREATEROLE, care se verifică după primul deploy cu interogarea din `docs/deploy.md`; până atunci rămâne pentru un plan următor. Condiția 2 e îndeplinită: `db/seed` nu rulează pe Render. Datele S1 intră în producție prin `db/prod` (D-045), la cererea userului.
+- **Status:** answered
+- **Answer:** Pe serverul propriu (D-053), Flyway rulează cu rolul proprietar `p21_owner` (fără superuser), iar aplicația se conectează cu un rol separat, `p21_app`, doar cu SELECT/INSERT/UPDATE/DELETE, plus `REVOKE TEMP` (Alexandru Cerghezan, 30.11.2026, planul „Deploy pe mașina virtuală Azure”). Rolurile le creează `deploy/db-init/10-roles.sh` la prima inițializare a bazei; drepturile le dă `db/prod/afterMigrate.sql` după fiecare migrare; `ProdRolesIT` verifică că `p21_app` nu poate opri trigger-ele, înlocui funcțiile, crea tabele (nici temporare), goli tabele sau atinge istoricul Flyway. Ambele condiții de deploy sunt îndeplinite. Decizia: D-054.
 - **Context:** Trigger-ele de immutabilitate (facturile emise, chitanțele, D-033) și de numerotare pot fi ocolite de un superuser cu `set session_replication_role = replica`, iar proprietarul tabelelor le poate dezactiva (`ALTER TABLE ... DISABLE TRIGGER`) sau înlocui (`CREATE OR REPLACE FUNCTION`). Local și în teste, aplicația se conectează cu `POSTGRES_USER`, care în imaginea Docker este superuser. În producție, aplicația trebuie să folosească un utilizator Postgres fără superuser și fără drept de proprietar pe tabele. Ce utilizator, cu ce drepturi (SELECT/INSERT/UPDATE/DELETE pe tabele, fără TRUNCATE), cine rulează migrările Flyway (un utilizator separat, proprietar al schemei?) și unde se creează (script de inițializare, migrare)?
 - **Condiții de deploy** (review-ul de securitate al PR #2, 25.11.2026; cerute de Alexandru Cerghezan):
   1. `REVOKE TEMP ON DATABASE <baza> FROM PUBLIC`: utilizatorul aplicației nu poate crea tabele temporare. Funcțiile au deja `search_path` fixat cu `pg_temp` ultimul, deci un tabel temporar numit `invoice` nu mai ocolește blocarea; revocarea e a doua barieră.
@@ -59,7 +55,7 @@
 - **Blocks:** Deploy-ul live (Q-021); garanția că factura emisă nu se modifică nici prin SQL direct în producție.
 - **Who answers:** Alexandru Cerghezan
 - **Source:** raportul de build „Schema bazei de date”, 25.11.2026 (observație); review-ul de securitate al PR #2, 25.11.2026 (punctele 1 și 8)
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-11-30
 
 ## Q-044 · Documentarea OpenAPI a API-ului
 - **Status:** answered
@@ -68,3 +64,10 @@
 - **Blocks:** D-002 (partea de OpenAPI).
 - **Who answers:** Alexandru Cerghezan
 - **Source:** planul „Autentificare și autorizare”, 25.11.2026
+
+## Q-049 · Copia backup-ului bazei în afara serverului
+- **Status:** open
+- **Context:** D-053 face backup zilnic cu `pg_dump` pe server (`/var/backups/p21`, ultimele 7). Backup-urile stau pe același disc ca baza: dacă se pierde disc-ul sau VM-ul, se pierd și ele, cu tot cu facturile emise. Unde se copiază (de ex. Azure Blob Storage, PC-ul owner-ului, alt furnizor), cât de des, cât timp se păstrează și dacă se criptează?
+- **Blocks:** Recuperarea datelor după pierderea serverului.
+- **Who answers:** Alexandru Cerghezan
+- **Source:** planul „Deploy pe mașina virtuală Azure”, 30.11.2026 (cerut de Alexandru Cerghezan)

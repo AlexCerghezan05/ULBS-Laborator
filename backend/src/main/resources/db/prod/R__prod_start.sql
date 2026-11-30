@@ -1,4 +1,4 @@
--- Pornirea în producție (D-044, D-046, D-051): rulează doar cu locația db/prod (render.yaml),
+-- Pornirea în producție (D-053, D-046, D-051): rulează doar cu locația db/prod (deploy/docker-compose.prod.yml),
 -- niciodată împreună cu db/seed. Ca R__seed.sql: migrare repetabilă, fiecare pas idempotent.
 --
 -- Datele reale anonimizate din S1–S5 (SAMPLES.md, D-047): firma, clienții, facturile Aa0056,
@@ -6,13 +6,13 @@
 -- externă Bolt (D-048). SmartBill a ajuns la Aa0068, deci contoarele Aa/2026 sunt 68 (facturi)
 -- și 21 (chitanțe), iar următoarele numere sunt Aa0069 și Aa 0022 (Q-047).
 --
--- Pe Render aplicația nu e superuser, ci proprietarul tabelelor (Q-038). Numerele din seria Aa și
+-- Migrările rulează ca proprietarul tabelelor, fără superuser (D-054). Numerele din seria Aa și
 -- contoarele sunt alese, nu alocate, deci trigger-ele care le-ar refuza (numerotarea și garda
 -- contorului) se opresc cu ALTER TABLE ... DISABLE TRIGGER doar în acest bloc. Flyway rulează
 -- migrarea într-o tranzacție: la orice eroare, oprirea trigger-elor se anulează odată cu restul.
 -- S5 intră după ce trigger-ele sunt repornite: seria EXTERN păstrează numărul de pe factură.
 --
--- Conturile vin din variabile secrete Render (placeholder-ele Flyway din application.properties),
+-- Conturile vin din .env de pe server (placeholder-ele Flyway din application.properties),
 -- doar ca hash BCrypt, niciodată parola. Admin e obligatoriu; Operator și Contabil sunt opționale
 -- (amândouă variabilele lipsă = contul nu se creează). Un cont existent nu se schimbă.
 do $prod$

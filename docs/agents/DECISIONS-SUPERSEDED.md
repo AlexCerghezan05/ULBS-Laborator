@@ -23,6 +23,7 @@
 
 ### [Platforma](decisions/platforma.md)
 - D-023 · Build și rulare: Maven, testele în profilul `test` din Compose, frontend în nginx · _superseded-by D-040_
+- D-044 · Deploy pe Render, planul gratuit, din render.yaml · _superseded-by D-053_
 
 ---
 

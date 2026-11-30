@@ -1,0 +1,10 @@
+# D-053: Caddy termină HTTPS-ul cu certificat automat (Let's Encrypt) pentru P21_DOMAIN și trimite
+# totul la nginx (frontend). Caddy pune X-Forwarded-Proto/Host/For și le înlocuiește pe cele
+# primite din internet. HSTS: browserul folosește doar HTTPS timp de un an.
+{$P21_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy frontend:80
+}

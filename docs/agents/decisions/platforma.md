@@ -100,7 +100,7 @@
 - **Confirmed:** 2026-11-25
 
 ## D-044 · Deploy pe Render, planul gratuit, din render.yaml
-- **Status:** approved
+- **Status:** superseded-by D-053
 - **Date:** 2026-11-26
 - **Rule:**
   - `render.yaml` (Blueprint, `frankfurt`): `p21-db` (Postgres 18 Free), `p21-backend` și `p21-frontend` (Docker web services Free, din `backend/Dockerfile` și `frontend/Dockerfile`).
@@ -113,3 +113,39 @@
 - **Evidence:** planul „Deploy pe Render, plan gratuit”, aprobat de Alexandru Cerghezan, 26.11.2026; documentația Render (free, blueprint-spec, postgresql), citită 26.11.2026; `render.yaml`; `ForwardedHeadersIT.java`; memoria măsurată: `docs/deploy.md`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-26
+
+## D-053 · Deploy pe mașina virtuală Azure: Caddy, imagini din ghcr.io, deploy manual
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:**
+  - Serverul: VM Azure, Ubuntu 24.04, Standard B2ts_v2 (2 vCPU, 1 GB RAM) + 2 GB swap, Spain Central; adresa `p21-facturare.spaincentral.cloudapp.azure.com`. Pe server: Docker Engine și pluginul compose (D-001), log-urile containerelor rotite (10 MB × 3), actualizări automate de securitate fără repornire automată.
+  - `deploy/docker-compose.prod.yml`: `caddy` → `frontend` (nginx, D-024) → `backend` → `db`. Doar Caddy publică porturi (80 și 443); baza și backend-ul nu sunt accesibile din internet. Caddy termină HTTPS-ul cu certificat automat pentru adresa DNS, trimite `X-Forwarded-*`, pune HSTS (un an) și scoate headerul `Server`.
+  - Imaginile nu se construiesc pe server. Job-ul `publish` din `ci.yml` le construiește după ce trec testele și ledger-lint, pe `main` sau pornit de mână, și le publică în ghcr.io (`ulbs-laborator-backend`, `ulbs-laborator-frontend`), cu tag doar pe SHA-ul commit-ului. Pachetele sunt publice; doar acest job are `packages: write`.
+  - Deploy-ul e manual, doar la go-ul owner-ului: `deploy/deploy.sh <sha>`. Rollback: același script, cu SHA-ul vechi.
+  - Secretele stau doar în `/opt/p21/.env` (600), scris de `deploy/make-env.sh`, rulat de owner: parolele bazei generate, conturile doar ca hash (D-046). Nu intră în repo și agentul nu le vede.
+  - Limitele de memorie și ale JVM-ului sunt măsurate (`docs/deploy.md`). Compose-ul local nu se schimbă.
+  - Backup zilnic cu `pg_dump`, la 03:00 ora României (`p21-backup.timer`), în `/var/backups/p21`; se păstrează ultimele 7.
+- **Why:** Cererea owner-ului: Render (planul gratuit) avea baza care expiră la 30 de zile, fără backup, servicii care adorm și 0,1 CPU. Pe 1 GB RAM Maven nu încape, deci imaginile vin gata construite.
+- **Rejected:** Build pe server; Render; acțiunile `docker/*` în CI (docker din runner ajunge, fără acțiuni de fixat pe SHA); tagul `latest`; pachete private cu token pe server; repornirea automată după actualizări.
+- **Evidence:** planul „Deploy pe mașina virtuală Azure”, aprobat de Alexandru Cerghezan, 30.11.2026, cu HSTS și rotirea log-urilor; `deploy/`; `docs/deploy.md` (memoria măsurată, 30.11.2026).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-054 · În producție migrările rulează ca proprietar, aplicația ca rol doar cu DML
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:**
+  - Rolurile le creează `deploy/db-init/10-roles.sh` la prima inițializare a bazei, ambele fără superuser, CREATEROLE sau CREATEDB:
+    - `p21_owner` e proprietarul bazei `p21` și rulează migrările Flyway (`SPRING_FLYWAY_USER`/`PASSWORD`);
+    - aplicația se conectează ca `p21_app` (`SPRING_DATASOURCE_*`).
+  - Drepturile lui `p21_app` le dă `db/prod/afterMigrate.sql` (callback Flyway, după fiecare migrare, ca proprietar; placeholder-ul `app_role` = `spring.datasource.username`):
+    - SELECT/INSERT/UPDATE/DELETE pe tabele și USAGE/SELECT pe secvențe;
+    - nimic pe `flyway_schema_history`;
+    - `REVOKE TEMP ON DATABASE` și `REVOKE CREATE ON SCHEMA public` de la PUBLIC.
+  - Callback-ul pică dacă rolul aplicației lipsește, nu există sau e proprietarul ori are drepturi de administrare.
+  - `p21_app` nu poate opri trigger-ele, înlocui funcțiile, crea tabele (nici temporare), goli tabele (TRUNCATE) sau seta `session_replication_role` (`ProdRolesIT`).
+- **Why:** Răspunsul owner-ului la Q-038: trigger-ele de imutabilitate și numerotare (D-033, D-005) trebuie să reziste și cu parola aplicației sau cu controlul aplicației (de ex. SQL injection). Proprietarul tabelelor le-ar putea opri.
+- **Rejected:** Aplicația ca proprietar al bazei (regula de pe Render, D-044); drepturile date doar din scriptul de inițializare (nu se testează în CI și nu acoperă tabelele din migrările noi).
+- **Evidence:** planul „Deploy pe mașina virtuală Azure”, aprobat de Alexandru Cerghezan, 30.11.2026; `backend/src/test/java/ro/ulbs/p21/db/ProdRolesIT.java`; `deploy/check.sql`, rulat pe stiva de producție locală, 30.11.2026.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

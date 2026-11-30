@@ -1,0 +1,9 @@
+# D-053: backup-ul bazei (deploy/backup.sh, instalat ca /usr/local/sbin/p21-backup).
+[Unit]
+Description=Backup zilnic al bazei P21 (pg_dump, ultimele 7)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/p21-backup

@@ -1,13 +1,11 @@
 # D-040: nginx servește build-ul Vite și trimite /api spre backend.
 # D-024: securitate de bază (fără versiune, headere de securitate, fără indexare).
-# D-044: șablon; imaginea nginx înlocuiește variabilele de mediu la pornire (envsubst):
-# - P21_BACKEND_URL: adresa backend-ului. Implicit (Dockerfile) http://backend:8080, ca în
-#   Compose; pe Render, adresa publică HTTPS a backend-ului (render.yaml).
-# - NGINX_LOCAL_RESOLVERS: DNS-ul din /etc/resolv.conf (127.0.0.11 în Docker), pus de imagine.
-# Variabilele nginx ($host, $scheme...) nu sunt de mediu, deci rămân neatinse.
+# Șablon: la pornire imaginea nginx pune NGINX_LOCAL_RESOLVERS (DNS-ul din /etc/resolv.conf,
+# 127.0.0.11 în Docker) și scrie /etc/nginx/conf.d/default.conf. Variabilele nginx ($host,
+# $scheme...) nu sunt de mediu, deci rămân neatinse.
 
-# Protocolul văzut de browser: cel trimis de proxy-ul din față (Render termină HTTPS-ul și
-# trimite X-Forwarded-Proto), altfel cel al cererii (local, http).
+# Protocolul văzut de browser: cel trimis de proxy-ul din față (în producție Caddy termină
+# HTTPS-ul și trimite X-Forwarded-Proto, D-053), altfel cel al cererii (local, http).
 map $http_x_forwarded_proto $p21_forwarded_proto {
     default $http_x_forwarded_proto;
     ""      $scheme;
@@ -24,28 +22,18 @@ server {
     add_header Referrer-Policy "no-referrer" always;
     add_header X-Robots-Tag "noindex, nofollow" always;
 
-    # Cu variabilă, nginx rezolvă din nou numele (backend-ul recreat în Docker, IP-urile Render).
+    # Cu variabilă, nginx rezolvă din nou numele când backend-ul e recreat în Docker.
     resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
-    set $backend ${P21_BACKEND_URL};
+    set $backend http://backend:8080;
 
     location /api/ {
         proxy_pass $backend;
-        # Render alege serviciul după Host, deci Host e al backend-ului; adresa văzută de browser
-        # (a frontend-ului) merge în X-Forwarded-Host. Cookie-urile n-au Domain (D-039), deci
-        # rămân pe adresa frontend-ului.
+        # Adresa văzută de browser merge în X-Forwarded-Host. Cookie-urile n-au Domain (D-039),
+        # deci rămân pe adresa aplicației.
         proxy_set_header Host $proxy_host;
         proxy_set_header X-Forwarded-Host $http_host;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $p21_forwarded_proto;
-        # HTTPS spre backend (Render): SNI și certificat verificat.
-        proxy_ssl_server_name on;
-        proxy_ssl_verify on;
-        proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
-        # Lanțul are certificatul serverului, un intermediar și rădăcina (implicit nginx: 1).
-        proxy_ssl_verify_depth 3;
-        # Pe planul gratuit backend-ul adoarme; trezirea plus pornirea Spring pe 0,1 CPU durează
-        # ~2,5 minute (măsurat, docs/deploy.md), iar cererea așteaptă.
-        proxy_read_timeout 300s;
     }
 
     # Fișierele Vite (cu hash): un fișier lipsă dă 404, nu index.html.

@@ -1,0 +1,85 @@
+# D-053: producția pe VM-ul Azure. Pe server, în /opt/p21, alături de .env (scris de make-env.sh)
+# și tag.env (scris de deploy.sh). Nu se folosește local; local rămâne docker-compose.yml.
+# Deploy: ./deploy.sh <sha>. Imaginile vin din ghcr.io, construite în CI (ci.yml → publish).
+#
+# Doar caddy publică porturi (80, 443). db, backend și frontend sunt doar în rețeaua Compose.
+# Limitele de memorie și ale JVM-ului sunt măsurate pentru 1 GB RAM + 2 GB swap: docs/deploy.md.
+name: p21
+
+services:
+  db:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: p21
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lipsește POSTGRES_PASSWORD în .env (make-env.sh)}
+      # D-054: folosite doar de db-init, la prima inițializare a volumului.
+      P21_OWNER_PASSWORD: ${P21_OWNER_PASSWORD:?Lipsește P21_OWNER_PASSWORD în .env}
+      P21_APP_PASSWORD: ${P21_APP_PASSWORD:?Lipsește P21_APP_PASSWORD în .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d p21"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    mem_limit: 256m
+
+  backend:
+    image: ghcr.io/alexcerghezan05/ulbs-laborator-backend:${P21_TAG:?Lipsește P21_TAG (tag.env, deploy.sh)}
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/p21
+      # D-054: aplicația ca p21_app (doar SELECT/INSERT/UPDATE/DELETE), migrările ca p21_owner.
+      SPRING_DATASOURCE_USERNAME: p21_app
+      SPRING_DATASOURCE_PASSWORD: ${P21_APP_PASSWORD}
+      SPRING_FLYWAY_USER: p21_owner
+      SPRING_FLYWAY_PASSWORD: ${P21_OWNER_PASSWORD}
+      # Migrările plus datele de producție (D-051) și drepturile (afterMigrate), fără db/seed.
+      SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/prod
+      # D-046: conturile, doar hash-uri BCrypt.
+      P21_ADMIN_USERNAME: ${P21_ADMIN_USERNAME:?Lipsește P21_ADMIN_USERNAME în .env}
+      P21_ADMIN_PASSWORD_HASH: ${P21_ADMIN_PASSWORD_HASH:?Lipsește P21_ADMIN_PASSWORD_HASH în .env}
+      P21_OPERATOR_USERNAME: ${P21_OPERATOR_USERNAME:-}
+      P21_OPERATOR_PASSWORD_HASH: ${P21_OPERATOR_PASSWORD_HASH:-}
+      P21_CONTABIL_USERNAME: ${P21_CONTABIL_USERNAME:-}
+      P21_CONTABIL_PASSWORD_HASH: ${P21_CONTABIL_PASSWORD_HASH:-}
+      JAVA_TOOL_OPTIONS: >-
+        -Xmx256m -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m
+        -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      SERVER_TOMCAT_THREADS_MAX: "20"
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 512m
+
+  frontend:
+    image: ghcr.io/alexcerghezan05/ulbs-laborator-frontend:${P21_TAG:?Lipsește P21_TAG (tag.env, deploy.sh)}
+    restart: unless-stopped
+    depends_on:
+      - backend
+    mem_limit: 64m
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      P21_DOMAIN: ${P21_DOMAIN:?Lipsește P21_DOMAIN în .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+    mem_limit: 64m
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

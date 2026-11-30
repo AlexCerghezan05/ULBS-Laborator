@@ -21,7 +21,8 @@ chitanțele, cursurile BNR și reminder-ele; regulile de integritate stau în ba
 | frontend | `frontend/` | UI React + TypeScript (Vite, react-router), servit de nginx; `/api/` trimis spre backend; rutele protejate cer `GET /api/me` (`src/auth.tsx`) | backend (prin nginx) |
 | db | `docker-compose.yml` → `db` | PostgreSQL 18, volumul `db-data` | — |
 | teste | `docker-compose.yml` → profilul `test` | `backend-test` rulează `mvn -B verify` pe `db-test` (tmpfs); `frontend-test` rulează `npm ci` și `vitest run` (D-040) | db-test |
-| CI | `.github/workflows/ci.yml` | la fiecare push: testele backend și frontend (aceleași comenzi) și ledger-lint | — |
+| CI | `.github/workflows/ci.yml` | la fiecare push: testele backend și frontend (aceleași comenzi) și ledger-lint; pe `main`, după ele, `publish` (imaginile în ghcr.io, D-053) | ghcr.io |
+| producție | `deploy/` | Compose-ul de pe VM-ul Azure: caddy (singurul cu porturi, 80/443), frontend, backend, db; scripturile de pregătire, deploy, backup (D-053) | ghcr.io, Let's Encrypt |
 
 ## Data flow
 Browser → nginx (`frontend`, port 8090 pe host) → `/api/*` → `backend:8080` → PostgreSQL (`db`).
@@ -38,32 +39,33 @@ fiecare pagină protejată cere `GET /api/me`; un 401 trimite la `/login?next=�
 | Facturi, storno, proforme | `invoice`, `invoice_line`, `invoice_vat_summary`, `invoice_legal_note` | `V5__invoices.sql`, `V10__line_gross_amounts.sql` | Linia păstrează prețul cu TVA și TVA-ul ei (D-052); Copii la emitere, inclusiv procentul și categoria TVA (D-027); trigger-ele blochează orice schimbare pe FACTURA/STORNO după tranzacția care le-a creat; storno pe același client și aceeași monedă; tranzacția de emitere: PATTERN-003 |
 | Încasări, chitanțe | `payment`, `receipt` | `V6__payments_receipts.sql` | D-028; chitanța doar pe numerar; chitanța și încasarea ei nemodificabile (D-033) |
 | Cursuri BNR, reminder-e | `bnr_rate`, `reminder_settings` (un rând), `reminder_log` | `V7__bnr_reminders.sql` | Valorile reminder-elor: Q-019 |
-| Seed local | firma și clienții S1–S5, 3 utilizatori de test, seriile `Aa` și `Bolt` (EXTERN), facturile S1–S5 | `db/seed/R__seed.sql` (repetabilă, idempotentă) | Încărcat doar prin `SPRING_FLYWAY_LOCATIONS` din Compose; S1–S4 își importă numerele și contorul 68 cu trigger-ele oprite (superuser), S5 trece prin trigger; nu rulează pe Render (D-044) |
-| Pornirea producției | firma și clienții S1–S5, seriile `Aa` (factură, chitanță) și `Bolt` (EXTERN), S1–S5, încasările și chitanțele Aa 0020 (S2) și Aa 0021 (S1), contoarele 68 și 21, conturile din variabile secrete | `db/prod/R__prod_start.sql` (repetabilă, idempotentă) | D-051, D-046; doar pe Render; rulează ca proprietar, fără superuser (trigger-ele oprite doar în tranzacția ei); PATTERN-008 |
+| Seed local | firma și clienții S1–S5, 3 utilizatori de test, seriile `Aa` și `Bolt` (EXTERN), facturile S1–S5 | `db/seed/R__seed.sql` (repetabilă, idempotentă) | Încărcat doar prin `SPRING_FLYWAY_LOCATIONS` din Compose; S1–S4 își importă numerele și contorul 68 cu trigger-ele oprite (superuser), S5 trece prin trigger; nu rulează în producție (D-053) |
+| Pornirea producției | firma și clienții S1–S5, seriile `Aa` (factură, chitanță) și `Bolt` (EXTERN), S1–S5, încasările și chitanțele Aa 0020 (S2) și Aa 0021 (S1), contoarele 68 și 21, conturile din `.env` de pe server | `db/prod/R__prod_start.sql` (repetabilă, idempotentă) | D-051, D-046; doar în producție; rulează ca proprietar, fără superuser (trigger-ele oprite doar în tranzacția ei); PATTERN-008 |
 | Sesiunile | memoria backend-ului (Tomcat), 30 de minute de inactivitate | Spring Security | D-039: o repornire a backend-ului închide toate sesiunile |
 | Încercările greșite de login | `app_user.failed_login_count`, `app_user.locked_until` | `V8__login_lockout.sql`, `LoginService` | D-036–D-038: pe cont; la a 5-a, blocare 15 minute și numărătoarea la 0 |
+| Drepturile aplicației în producție | `p21_app`: SELECT/INSERT/UPDATE/DELETE pe tabele, USAGE/SELECT pe secvențe, nimic pe `flyway_schema_history`; fără TEMP și fără CREATE pe `public` | `db/prod/afterMigrate.sql` (callback Flyway, după fiecare migrare), rolurile din `deploy/db-init/10-roles.sh` | D-054 |
 | Istoricul migrărilor | `flyway_schema_history` | Flyway | — |
 
 Banii și cantitățile sunt `numeric` fără scale fix, cu `CHECK (scale(x) <= n)` (D-031).
-Toate funcțiile au `search_path = pg_catalog, public, pg_temp`; TRUNCATE e refuzat pe tabelele cu documente și pe contor. Utilizatorul Postgres din producție: cel dat de Render, proprietarul bazei (Q-038, investigating).
+Toate funcțiile au `search_path = pg_catalog, public, pg_temp`; TRUNCATE e refuzat pe tabelele cu documente și pe contor. În producție migrările rulează ca `p21_owner` (proprietarul bazei, fără superuser), iar aplicația ca `p21_app`, care nu poate opri trigger-ele sau înlocui funcțiile (D-054).
 
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | `.env` (din `.env.example`, nu intră în git) | `db`, `db-test`, `backend`, `backend-test` | obligatorii: fără ele Compose se oprește |
 | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | `docker-compose.yml`, din variabilele de mai sus | backend | — |
-| `SPRING_FLYWAY_LOCATIONS` | `docker-compose.yml` (`x-seed-env`); `render.yaml` | backend, backend-test | local `db/migration` + `db/seed`; pe Render `db/migration` + `db/prod` |
+| `SPRING_FLYWAY_LOCATIONS` | `docker-compose.yml` (`x-seed-env`); `deploy/docker-compose.prod.yml` | backend, backend-test | local `db/migration` + `db/seed`; în producție `db/migration` + `db/prod` |
 | `P21_COOKIE_SECURE` | `docker-compose.yml` (`backend`: `false`) | backend (`server.servlet.session.cookie.secure`) | D-039: implicit `true`; `false` doar local, pe http://localhost |
 | `P21_SEED_PASSWORD_HASH` | `.env` (opțional) | seed-ul, ca placeholder Flyway `seed_password_hash` | hash BCrypt, între ghilimele simple; gol = conturi de test fără login |
-| `P21_ADMIN_USERNAME`, `P21_ADMIN_PASSWORD_HASH`; opționale `P21_OPERATOR_USERNAME`/`_PASSWORD_HASH`, `P21_CONTABIL_USERNAME`/`_PASSWORD_HASH` | Render, variabile secrete (`sync: false`) | `db/prod`, ca placeholder-e Flyway | D-046: doar hash BCrypt; Admin obligatoriu |
-| `DB_HOST`, `DB_PORT`, `DB_NAME` | `render.yaml` (`fromDatabase`) | `SPRING_DATASOURCE_URL` pe Render (`jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}`, rezolvat de Spring) | D-044 |
-| `JAVA_TOOL_OPTIONS`, `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE`, `SERVER_TOMCAT_THREADS_MAX` | `render.yaml` | backend | D-044: 512 MB pe planul gratuit; local nesetate |
-| `P21_BACKEND_URL` | `frontend/Dockerfile` (implicit `http://backend:8080`); Render, `sync: false` | `frontend/nginx.conf.template` | D-044: adresa publică HTTPS a backend-ului pe Render |
+| `P21_ADMIN_USERNAME`, `P21_ADMIN_PASSWORD_HASH`; opționale `P21_OPERATOR_USERNAME`/`_PASSWORD_HASH`, `P21_CONTABIL_USERNAME`/`_PASSWORD_HASH` | `/opt/p21/.env` pe server (600), scris de `deploy/make-env.sh` | `db/prod`, ca placeholder-e Flyway | D-046: doar hash BCrypt; Admin obligatoriu |
+| `POSTGRES_PASSWORD`, `P21_OWNER_PASSWORD`, `P21_APP_PASSWORD`, `P21_DOMAIN` | `/opt/p21/.env` pe server (`deploy/make-env.sh`) | `deploy/docker-compose.prod.yml`: `db`, `db-init`, backend (`SPRING_DATASOURCE_*` = `p21_app`, `SPRING_FLYWAY_USER`/`PASSWORD` = `p21_owner`), caddy | D-053, D-054 |
+| `P21_TAG` | `/opt/p21/tag.env` (`deploy/deploy.sh`) | imaginile din `deploy/docker-compose.prod.yml` | D-053: SHA-ul commit-ului publicat de CI |
+| `JAVA_TOOL_OPTIONS`, `SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE`, `SERVER_TOMCAT_THREADS_MAX` | `deploy/docker-compose.prod.yml` | backend | D-053: măsurate pentru 1 GB RAM (`docs/deploy.md`); local nesetate |
 <!-- names only, never values -->
 
 ## Build, deploy, runtime
 Comenzile: AGENTS.md §2 (D-040). Imaginile: `backend/Dockerfile` (Maven → JRE 21),
-`frontend/Dockerfile` (Node → nginx, cu șablonul `nginx.conf.template`). Deploy: Render, planul gratuit, din `render.yaml` (D-044); pașii, verificările și riscurile: `docs/deploy.md`.
+`frontend/Dockerfile` (Node → nginx, cu șablonul `nginx.conf.template`). Deploy: VM-ul Azure, din `deploy/` (D-053): CI publică imaginile în ghcr.io cu tag pe SHA, serverul le descarcă; Caddy (HTTPS) → nginx → backend → Postgres. Pașii, backup-ul, verificările și riscurile: `docs/deploy.md`.
 
 ## Boundaries
 - API-ul de autentificare și `GET /api/health`: C-001. Publice doar `/api/health`, `GET /api/csrf`, `POST /api/login`; restul cer sesiune, iar fiecare rută are `@PreAuthorize` cu un nivel din `Access` (D-012, PATTERN-004).
