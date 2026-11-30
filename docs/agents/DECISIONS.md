@@ -29,11 +29,8 @@
 - D-032 · Adresa are județul obligatoriu, în cod ISO
 
 ### [Facturare](decisions/facturare.md)
-- D-005 · Serii multiple configurabile, numerotare fără goluri
 - D-006 · Toate regimurile de TVA, configurabile; facturi de test separate
-- D-007 · Aritmetică decimală, rotunjire în trei variante configurabile
 - D-008 · Facturi în RON, EUR și USD cu ultimul curs BNR comunicat înaintea datei emiterii
-- D-013 · Discount ca procent pe linie
 - D-014 · Seria proformei aleasă la salvare
 - D-015 · Mențiunile legale sunt automate și needitabile
 - D-016 · Termenul de plată implicit egal cu data emiterii
@@ -41,13 +38,16 @@
 - D-018 · Fără ciorne de factură
 - D-020 · Cotele de TVA într-un tabel populat prin migrare
 - D-021 · Linia de factură din catalog, cu text liber permis
-- D-026 · O singură factură reală (S1); restul cazurilor cu facturi de test
 - D-027 · Factura copiază la emitere datele clientului, ale furnizorului, totalurile și mențiunile
 - D-028 · Încasarea e în moneda facturii
 - D-030 · Factura reține utilizatorul care a emis-o
 - D-031 · Precizia valorilor, fără rotunjire tăcută în baza de date
 - D-033 · Chitanța emisă și încasarea ei nu se modifică și nu se șterg
-- D-045 · Datele de pornire ale producției: S1, chitanța ei și contoarele 60 și 21
+- D-047 · Cinci facturi reale (S1–S5); restul cazurilor cu facturi de test
+- D-048 · Serii cu contor și serii externe
+- D-049 · Discount procentual pe linie și linie de reducere cu sumă fixă
+- D-050 · Aritmetică decimală; rotunjirea implicită pornind de la prețul cu TVA, pe linie
+- D-051 · Datele de pornire: S1–S5, chitanțele lor și contoarele 68 și 21
 
 ### [Platforma](decisions/platforma.md)
 - D-001 · Servers and databases run in Docker

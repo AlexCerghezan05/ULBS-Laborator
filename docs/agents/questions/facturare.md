@@ -11,12 +11,12 @@
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
 
 ## Q-007 · Regula de rotunjire
-- **Status:** open
+- **Status:** answered
+- **Answer:** Implicit GROSS, pe fiecare linie (D-050): netul = valoarea cu TVA a liniei / (1 + cotă), rotunjit la 2 zecimale, half-up, departe de zero; TVA = valoarea cu TVA − netul; pe cote se însumează. Reproduce S1–S5, inclusiv reducerea de pe S5 (−1,70 → −1,40 / −0,30). BR-CO-17 e fatală în EN 16931, dar acceptă o abatere strict sub ±1 RON față de bază × cotă (Alexandru Cerghezan, 30.11.2026). Decizia: D-050.
 - **Context:** Răspunsul a fost „nu rotunjesc TVA-ul”. Pe S1 netul pare calculat din prețul cu TVA (360 / 1.21). Se calculează TVA-ul pe fiecare linie sau pe total, și pornind de la prețul cu TVA sau fără?
 - **Blocks:** Calculul TVA și testele de rotunjire.
 - **Who answers:** Alexandru Cerghezan (răspunsul vine de la client, Aura Logistic SRL)
-- **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
-- **Confirmed:** 2026-11-25
+- **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md); facturile S2–S5, 30.11.2026
 
 ## Q-008 · Formatul numărului
 - **Status:** open
@@ -150,3 +150,11 @@
 - **Who answers:** Alexandru Cerghezan
 - **Source:** cererea lui Alexandru Cerghezan, 25.11.2026, după review-ul de securitate al PR #2
 - **Confirmed:** 2026-11-26
+
+## Q-047 · Ultimele numere emise în SmartBill la trecerea pe aplicație
+- **Status:** answered
+- **Answer:** Pe Render nu a rulat nimic. Contoarele de pornire Aa/2026 sunt 68 la facturi și 21 la chitanțe, deci primele numere din aplicație sunt Aa0069 și Aa 0022 (Alexandru Cerghezan, 30.11.2026). Schimbă D-045: propunere în așteptare.
+- **Context:** D-045 pune contoarele Aa/2026 la 60 (facturi) și 21 (chitanțe), după S1. Facturile primite pe 30.11.2026 arată că în SmartBill s-au emis deja cel puțin Aa0067 și Aa0068 (23.11.2026), deci prima factură din aplicație (Aa0061) ar dubla un număr existent. Ultima chitanță cunoscută rămâne Aa 0021, dar nu știm dacă au urmat altele (Aa0067 și Aa0068 nu erau încasate la emitere). Care sunt ultimul număr de factură și ultimul număr de chitanță din seria Aa în SmartBill în ziua în care clientul trece pe aplicație? A rulat deja `R__prod_start.sql` pe Render, cu contoarele 60 și 21?
+- **Blocks:** Contoarele din D-045 (`db/prod/R__prod_start.sql`); prima factură și prima chitanță reală emise în aplicație.
+- **Who answers:** Alexandru Cerghezan (numerele vin de la client, Aura Logistic SRL)
+- **Source:** facturile Aa0056, Aa0067, Aa0068 primite pe 30.11.2026 (SAMPLES.md)

@@ -13,6 +13,13 @@
 ### [Design](decisions/design.md)
 - D-011 · Design tokens și stil UI din DESIGN.md · _superseded-by D-025_
 
+### [Facturare](decisions/facturare.md)
+- D-005 · Serii multiple configurabile, numerotare fără goluri · _superseded-by D-048_
+- D-007 · Aritmetică decimală, rotunjire în trei variante configurabile · _superseded-by D-050_
+- D-013 · Discount ca procent pe linie · _superseded-by D-049_
+- D-026 · O singură factură reală (S1); restul cazurilor cu facturi de test · _superseded-by D-047_
+- D-045 · Datele de pornire ale producției: S1, chitanța ei și contoarele 60 și 21 · _superseded-by D-051_
+
 ### [Platforma](decisions/platforma.md)
 - D-023 · Build și rulare: Maven, testele în profilul `test` din Compose, frontend în nginx · _superseded-by D-040_
 

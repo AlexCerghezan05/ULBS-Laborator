@@ -26,7 +26,7 @@
 
 ### [Facturare](questions/facturare.md)
 - Q-006 · Proforme · _answered_
-- Q-007 · Regula de rotunjire
+- Q-007 · Regula de rotunjire · _answered_
 - Q-008 · Formatul numărului
 - Q-009 · Cursul BNR
 - Q-010 · Storno parțial
@@ -44,6 +44,7 @@
 - Q-034 · Motivul de scutire pentru XML
 - Q-037 · Numerele de factură în ordinea cronologică a datei emiterii
 - Q-039 · Contorul inițial al unei serii la deploy (continuarea din SmartBill) · _answered_
+- Q-047 · Ultimele numere emise în SmartBill la trecerea pe aplicație · _answered_
 
 ### [Incasari](questions/incasari.md)
 - Q-012 · Încasări în tranșe
@@ -65,4 +66,5 @@
 ### [Rapoarte](questions/rapoarte.md)
 - Q-014 · Raportul de încasări
 - Q-020 · Coloanele jurnalului de vânzări și ale raportului de TVA colectat
+- Q-046 · Facturile emise de platforme (Bolt) în rapoarte
 
