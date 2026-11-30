@@ -64,12 +64,19 @@ public final class InvoiceCalculator {
     }
 
     public static Result calculate(List<LineInput> inputs) {
-        List<LineResult> lines = new ArrayList<>();
+        return summarize(inputs, inputs.stream().map(InvoiceCalculator::line).toList());
+    }
+
+    /**
+     * Totalurile pe cote pentru linii deja calculate. Storno-ul (D-059) dă aici și liniile care iau
+     * exact restul nestornat, în loc să le recalculeze.
+     */
+    static Result summarize(List<LineInput> inputs, List<LineResult> lines) {
         Map<String, BigDecimal[]> byRate = new LinkedHashMap<>();
         Map<String, BigDecimal> percents = new LinkedHashMap<>();
-        for (LineInput in : inputs) {
-            LineResult r = line(in);
-            lines.add(r);
+        for (int i = 0; i < inputs.size(); i++) {
+            LineInput in = inputs.get(i);
+            LineResult r = lines.get(i);
             BigDecimal[] sums = byRate.computeIfAbsent(in.vatRateCode(), k -> new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
             sums[0] = sums[0].add(r.netAmount());
             sums[1] = sums[1].add(r.vatAmount());

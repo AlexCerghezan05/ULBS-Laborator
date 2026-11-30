@@ -11,9 +11,13 @@ import java.util.stream.Collectors;
 import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import ro.ulbs.p21.invoices.InvoiceDtos.DocumentRef;
 import ro.ulbs.p21.invoices.InvoiceDtos.ListItem;
 import ro.ulbs.p21.invoices.InvoiceDtos.Party;
+import ro.ulbs.p21.invoices.InvoiceDtos.PaymentRow;
 import ro.ulbs.p21.invoices.InvoiceDtos.SeriesOption;
+import ro.ulbs.p21.invoices.InvoiceDtos.StornoFormLine;
+import ro.ulbs.p21.invoices.InvoiceDtos.StornoRef;
 import ro.ulbs.p21.invoices.InvoiceDtos.View;
 import ro.ulbs.p21.invoices.InvoiceDtos.ViewLine;
 import ro.ulbs.p21.invoices.InvoiceDtos.ViewVat;
@@ -26,9 +30,39 @@ class InvoiceRepository {
     static final int PAGE_SIZE = 50;
 
     /** Seria și numărul, ca pe factură (Aa0060); după lățimea seriei, numărul nu se taie (Q-008). */
-    private static final String NUMBER = """
+    static final String NUMBER = """
             s.name || case when length(i.number::text) >= s.number_width then i.number::text
                            else lpad(i.number::text, s.number_width, '0') end""";
+
+    /** Numărul chitanței, cu spațiu între serie și număr (Aa 0021), ca pe chitanțele clientului. */
+    static final String RECEIPT_NUMBER = """
+            rs.name || ' ' || case when length(r.number::text) >= rs.number_width then r.number::text
+                                   else lpad(r.number::text, rs.number_width, '0') end""";
+
+    /**
+     * Sumele storno-urilor și ale încasărilor fiecărei facturi, pentru status și restul de plată
+     * (A1, D-058). Se adaugă după join-ul cu seria.
+     */
+    static final String AMOUNTS = """
+
+             left join lateral (select coalesce(sum(st.total), 0) as storno from invoice st where st.original_invoice_id = i.id) st on true
+             left join lateral (select coalesce(sum(p.amount), 0) as paid from payment p where p.invoice_id = i.id) pa on true
+            """;
+
+    /** Restul de plată: total + storno − încasări; null pe un storno. */
+    static final String REMAINING = "case when i.doc_type = 'FACTURA' then i.total + st.storno - pa.paid end";
+
+    /**
+     * Statusul (A1), cu prioritatea: stornată, plătită, restantă (termen depășit; parametrul e ziua
+     * de azi a firmei), parțial plătită, neîncasată; STORNO pe un storno.
+     */
+    static final String STATUS = """
+            case when i.doc_type = 'STORNO' then 'STORNO'
+                 when st.storno <> 0 and i.total + st.storno = 0 then 'STORNATA'
+                 when i.total + st.storno - pa.paid <= 0 then 'PLATITA'
+                 when i.due_date < ? then 'RESTANTA'
+                 when pa.paid > 0 then 'PARTIAL'
+                 else 'NEINCASATA' end""";
 
     record Company(String name, String cif, String regCom, String address, String city, String countyCode, String iban,
                    String bank, boolean vatPayer, boolean vatOnCollection, String roundingRule) {
@@ -43,7 +77,19 @@ class InvoiceRepository {
 
     /** O linie gata de scris: intrarea validată și rezultatul calculului (D-052). */
     record NewLine(Long productId, String name, String unit, BigDecimal quantity, BigDecimal unitPrice, BigDecimal discountPercent,
-                   String vatRateCode, BigDecimal netAmount, BigDecimal grossUnitPrice, BigDecimal vatAmount) {
+                   String vatRateCode, BigDecimal netAmount, BigDecimal grossUnitPrice, BigDecimal vatAmount, Long originalLineId) {
+    }
+
+    /** Factura de stornat, citită cu lock (D-059): stornoSum = Σ totalurilor storno-urilor ei (negative). */
+    record StornoTarget(long id, String docType, String numbering, String currency, BigDecimal total, BigDecimal stornoSum,
+                        String number, String clientName, String seriesName) {
+    }
+
+    /** O linie a facturii de stornat, cu ce s-a stornat deja din ea (cantitate, net și TVA, cu semn opus). */
+    record OriginalLine(long id, int position, Long productId, String name, String unit, BigDecimal quantity, BigDecimal unitPrice,
+                        BigDecimal grossUnitPrice, BigDecimal discountPercent, String vatRateCode, BigDecimal vatPercent,
+                        BigDecimal netAmount, BigDecimal vatAmount, BigDecimal stornoedQuantity, BigDecimal stornoedNet,
+                        BigDecimal stornoedVat) {
     }
 
     private final JdbcTemplate jdbc;
@@ -112,12 +158,12 @@ class InvoiceRepository {
         for (int i = 0; i < lines.size(); i++) {
             NewLine l = lines.get(i);
             rows.add(new Object[] {invoiceId, i + 1, l.productId(), l.name(), l.unit(), l.quantity(), l.unitPrice(),
-                    l.discountPercent(), l.vatRateCode(), l.netAmount(), l.grossUnitPrice(), l.vatAmount()});
+                    l.discountPercent(), l.vatRateCode(), l.netAmount(), l.grossUnitPrice(), l.vatAmount(), l.originalLineId()});
         }
         jdbc.batchUpdate("""
                 insert into invoice_line (invoice_id, position, product_id, name, unit, quantity, unit_price, discount_percent,
-                                          vat_rate_code, net_amount, gross_unit_price, vat_amount)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", rows);
+                                          vat_rate_code, net_amount, gross_unit_price, vat_amount, original_line_id)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", rows);
         for (InvoiceCalculator.VatGroup g : vat) {
             jdbc.update("insert into invoice_vat_summary (invoice_id, vat_rate_code, taxable_amount, vat_amount) values (?, ?, ?, ?)",
                     invoiceId, g.vatRateCode(), g.taxableAmount(), g.vatAmount());
@@ -132,8 +178,7 @@ class InvoiceRepository {
                 String.class, invoiceId);
     }
 
-    private static final String FILTER = """
-            from invoice i join series s on s.id = i.series_id
+    private static final String FILTER = "from invoice i join series s on s.id = i.series_id" + AMOUNTS + """
             where (cast(? as text) is null or lower(i.client_name) like ? or lower(coalesce(i.client_cif, '')) like ?)
               and (cast(? as date) is null or i.issue_date >= ?)
               and (cast(? as date) is null or i.issue_date <= ?)""";
@@ -154,9 +199,13 @@ class InvoiceRepository {
         Object[] all = java.util.Arrays.copyOf(args, args.length + 2);
         all[args.length] = PAGE_SIZE;
         all[args.length + 1] = (long) page * PAGE_SIZE;
-        return jdbc.query("select i.id, i.doc_type, " + NUMBER + " as number, i.issue_date, i.due_date, i.client_name, i.total, i.currency "
+        Object[] withToday = new Object[all.length + 1];
+        withToday[0] = Date.valueOf(InvoiceService.today());
+        System.arraycopy(all, 0, withToday, 1, all.length);
+        return jdbc.query("select i.id, i.doc_type, " + NUMBER + " as number, i.issue_date, i.due_date, i.client_name, i.total, i.currency, "
+                        + STATUS + " as status, " + REMAINING + " as remaining "
                         + FILTER + " order by i.issue_date desc, i.number desc, i.id desc limit ? offset ?",
-                new DataClassRowMapper<>(ListItem.class), all);
+                new DataClassRowMapper<>(ListItem.class), withToday);
     }
 
     /** Numărul de pe factură (BT-1): seria EXTERN are numărul platformei, fără numele seriei (A1). */
@@ -166,11 +215,17 @@ class InvoiceRepository {
                            else lpad(i.number::text, s.number_width, '0') end
                  else """ + "(" + NUMBER + ") end";
 
-    /** Factura emisă, pentru XML-ul e-Factura (D-009): copia de la emitere (D-027). Doar FACTURA (A4). */
+    /**
+     * Factura sau storno-ul emis, pentru XML-ul e-Factura (D-009): copia de la emitere (D-027). Storno-ul
+     * trimite la factura originală (BT-25, BT-26; D-059). Proforma nu are XML.
+     */
     Optional<EFacturaXml.Invoice> xmlInvoice(long id) {
         List<Map<String, Object>> rows = jdbc.queryForList("select i.*, " + NUMBER + " as display_number, "
-                + PRINTED_NUMBER + " as printed_number from invoice i join series s on s.id = i.series_id"
-                + " where i.id = ? and i.doc_type = 'FACTURA'", id);
+                + PRINTED_NUMBER + " as printed_number, o.issue_date as original_issue_date, "
+                + PRINTED_NUMBER.replace("i.", "o.").replace("s.", "os.") + " as original_number"
+                + " from invoice i join series s on s.id = i.series_id"
+                + " left join invoice o on o.id = i.original_invoice_id left join series os on os.id = o.series_id"
+                + " where i.id = ? and i.doc_type in ('FACTURA', 'STORNO')", id);
         if (rows.isEmpty()) {
             return Optional.empty();
         }
@@ -193,18 +248,21 @@ class InvoiceRepository {
         return Optional.of(new EFacturaXml.Invoice((String) r.get("printed_number"), (String) r.get("display_number"),
                 ((Date) r.get("issue_date")).toLocalDate(), ((Date) r.get("due_date")).toLocalDate(), (String) r.get("currency"),
                 supplier, client, lines, vat, (BigDecimal) r.get("net_total"), (BigDecimal) r.get("vat_total"),
-                (BigDecimal) r.get("total"), notes));
+                (BigDecimal) r.get("total"), notes, (String) r.get("original_number"),
+                r.get("original_issue_date") == null ? null : ((Date) r.get("original_issue_date")).toLocalDate()));
     }
 
-    /** Facturile din exportul în lot: aceleași filtre ca lista (C-002), cele mai vechi primele. */
+    /** Facturile și storno-urile din exportul în lot: aceleași filtre ca lista (C-002), cele mai vechi primele. */
     List<Long> xmlInvoiceIds(String q, LocalDate from, LocalDate to) {
-        return jdbc.queryForList("select i.id " + FILTER + " and i.doc_type = 'FACTURA' order by i.issue_date, i.number, i.id",
+        return jdbc.queryForList("select i.id " + FILTER + " and i.doc_type in ('FACTURA', 'STORNO') order by i.issue_date, i.number, i.id",
                 Long.class, filterArgs(q, from, to));
     }
 
     Optional<View> view(long id) {
-        List<Map<String, Object>> rows = jdbc.queryForList("select i.*, " + NUMBER + " as display_number, u.full_name as issued_by_name"
-                + " from invoice i join series s on s.id = i.series_id join app_user u on u.id = i.issued_by where i.id = ?", id);
+        List<Map<String, Object>> rows = jdbc.queryForList("select i.*, " + NUMBER + " as display_number, u.full_name as issued_by_name, "
+                + STATUS + " as status, " + REMAINING + " as remaining, s.numbering"
+                + " from invoice i join series s on s.id = i.series_id" + AMOUNTS
+                + " join app_user u on u.id = i.issued_by where i.id = ?", Date.valueOf(InvoiceService.today()), id);
         if (rows.isEmpty()) {
             return Optional.empty();
         }
@@ -225,9 +283,83 @@ class InvoiceRepository {
                 new DataClassRowMapper<>(ViewVat.class), id);
         List<String> notes = jdbc.queryForList("select text from invoice_legal_note where invoice_id = ? order by position",
                 String.class, id);
+        String status = (String) r.get("status");
+        boolean stornoAllowed = "FACTURA".equals(r.get("doc_type")) && "CONTOR".equals(r.get("numbering"))
+                && "RON".equals(r.get("currency")) && !"STORNATA".equals(status);
+        Long originalId = (Long) r.get("original_invoice_id");
+        DocumentRef original = originalId == null ? null : new DocumentRef(originalId, number(originalId));
         return Optional.of(new View(id, (String) r.get("doc_type"), (String) r.get("display_number"),
                 ((Date) r.get("issue_date")).toLocalDate(), ((Date) r.get("due_date")).toLocalDate(), (String) r.get("currency"),
                 client, supplier, lines, vat, (BigDecimal) r.get("net_total"), (BigDecimal) r.get("vat_total"),
-                (BigDecimal) r.get("total"), notes, (String) r.get("issued_by_name")));
+                (BigDecimal) r.get("total"), notes, (String) r.get("issued_by_name"), status, (BigDecimal) r.get("remaining"),
+                stornoAllowed, original, stornos(id), payments(id)));
+    }
+
+    List<StornoRef> stornos(long invoiceId) {
+        return jdbc.query("select i.id, " + NUMBER + " as number, i.issue_date, i.total from invoice i join series s on s.id = i.series_id"
+                        + " where i.original_invoice_id = ? order by i.issue_date, i.number, i.id",
+                new DataClassRowMapper<>(StornoRef.class), invoiceId);
+    }
+
+    List<PaymentRow> payments(long invoiceId) {
+        return jdbc.query("select p.id, p.paid_on, p.method, " + RECEIPT_NUMBER + " as receipt_number, p.amount from payment p"
+                        + " left join receipt r on r.payment_id = p.id left join series rs on rs.id = r.series_id"
+                        + " where p.invoice_id = ? order by p.paid_on, p.id",
+                new DataClassRowMapper<>(PaymentRow.class), invoiceId);
+    }
+
+    /**
+     * Factura de stornat, cu lock pe rând până la commit (D-059, PATTERN-006): storno-urile și
+     * încasările pe aceeași factură se fac una după alta. Lock-ul se ia înaintea celui pe contor.
+     */
+    Optional<StornoTarget> lockForStorno(long id) {
+        return jdbc.query("select i.id, i.doc_type, s.numbering, i.currency, i.total,"
+                        + " coalesce((select sum(x.total) from invoice x where x.original_invoice_id = i.id), 0) as storno_sum, "
+                        + NUMBER + " as number, i.client_name, s.name as series_name"
+                        + " from invoice i join series s on s.id = i.series_id where i.id = ? for update of i",
+                new DataClassRowMapper<>(StornoTarget.class), id).stream().findFirst();
+    }
+
+    List<OriginalLine> originalLines(long invoiceId) {
+        return jdbc.query("""
+                select l.id, l.position, l.product_id, l.name, l.unit, l.quantity, l.unit_price, l.gross_unit_price, l.discount_percent,
+                       l.vat_rate_code, l.vat_percent, l.net_amount, l.vat_amount,
+                       coalesce(sum(x.quantity), 0) as stornoed_quantity, coalesce(sum(x.net_amount), 0) as stornoed_net,
+                       coalesce(sum(x.vat_amount), 0) as stornoed_vat
+                from invoice_line l left join invoice_line x on x.original_line_id = l.id
+                where l.invoice_id = ? group by l.id order by l.position""", new DataClassRowMapper<>(OriginalLine.class), invoiceId);
+    }
+
+    List<StornoFormLine> stornoFormLines(long invoiceId) {
+        return originalLines(invoiceId).stream().map(l -> new StornoFormLine(l.id(), l.position(), l.name(), l.unit(), l.quantity(),
+                l.stornoedQuantity(), l.quantity().add(l.stornoedQuantity()), l.grossUnitPrice(), l.discountPercent(),
+                l.vatRateCode())).toList();
+    }
+
+    List<String> legalNotes(long invoiceId) {
+        return jdbc.queryForList("select text from invoice_legal_note where invoice_id = ? order by position", String.class, invoiceId);
+    }
+
+    /**
+     * Storno-ul, după tot calculul (PATTERN-003): în seria facturii, cu clientul și furnizorul copiate
+     * de pe ea (D-059), termenul = data emiterii. Doar în RON (stornoAllowed).
+     */
+    long insertStorno(long originalId, LocalDate issueDate, BigDecimal net, BigDecimal vat, BigDecimal total, long issuedBy) {
+        return jdbc.queryForObject("""
+                insert into invoice (doc_type, series_id, series_type, issue_date, due_date, original_invoice_id, original_doc_type,
+                                     client_id, client_type, client_name, client_cif, client_reg_com, client_cnp,
+                                     client_address, client_city, client_county_code,
+                                     supplier_name, supplier_cif, supplier_reg_com, supplier_address, supplier_city,
+                                     supplier_county_code, supplier_iban, supplier_bank, currency,
+                                     net_total, vat_total, total, net_total_ron, vat_total_ron, total_ron, issued_by)
+                select 'STORNO', series_id, 'FACTURA', ?, ?, id, 'FACTURA',
+                       client_id, client_type, client_name, client_cif, client_reg_com, client_cnp,
+                       client_address, client_city, client_county_code,
+                       supplier_name, supplier_cif, supplier_reg_com, supplier_address, supplier_city,
+                       supplier_county_code, supplier_iban, supplier_bank, 'RON',
+                       ?, ?, ?, ?, ?, ?, ?
+                from invoice where id = ? and doc_type = 'FACTURA' and currency = 'RON'
+                returning id""", Long.class,
+                Date.valueOf(issueDate), Date.valueOf(issueDate), net, vat, total, net, vat, total, issuedBy, originalId);
     }
 }

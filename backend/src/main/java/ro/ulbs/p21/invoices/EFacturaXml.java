@@ -45,10 +45,13 @@ final class EFacturaXml {
     record Vat(String vatCategoryCode, BigDecimal vatPercent, BigDecimal taxableAmount, BigDecimal vatAmount) {
     }
 
-    /** id = numărul de pe factură (BT-1); fileName = numărul din aplicație, unic între serii. */
+    /**
+     * id = numărul de pe factură (BT-1); fileName = numărul din aplicație, unic între serii.
+     * precedingId și precedingDate: pe un storno, factura stornată (BT-25, BT-26; D-059); altfel null.
+     */
     record Invoice(String id, String fileName, LocalDate issueDate, LocalDate dueDate, String currency, Party supplier,
                    Party client, List<Line> lines, List<Vat> vat, BigDecimal netTotal, BigDecimal vatTotal, BigDecimal total,
-                   List<String> notes) {
+                   List<String> notes, String precedingId, LocalDate precedingDate) {
     }
 
     private EFacturaXml() {
@@ -79,6 +82,12 @@ final class EFacturaXml {
                 cbc(root, "Note", note);
             }
             cbc(root, "DocumentCurrencyCode", inv.currency());
+            // D-059: storno-ul e o factură 380 cu cantități negative, cu trimitere la factura stornată.
+            if (inv.precedingId() != null) {
+                Element ref = cac(cac(root, "BillingReference"), "InvoiceDocumentReference");
+                cbc(ref, "ID", inv.precedingId());
+                cbc(ref, "IssueDate", inv.precedingDate().toString());
+            }
             party(cac(root, "AccountingSupplierParty"), inv.supplier(), true);
             party(cac(root, "AccountingCustomerParty"), inv.client(), false);
 
@@ -149,7 +158,8 @@ final class EFacturaXml {
         if (l.discountPercent().signum() > 0) {
             BigDecimal allowance = l.quantity().multiply(l.unitPrice()).setScale(2, java.math.RoundingMode.HALF_UP)
                     .subtract(l.netAmount());
-            if (allowance.signum() > 0) {
+            // Pe un storno cantitatea e negativă, deci și reducerea: Amount e negativ, ca valoarea liniei.
+            if (allowance.signum() != 0) {
                 Element ac = cac(line, "AllowanceCharge");
                 cbc(ac, "ChargeIndicator", "false");
                 cbc(ac, "AllowanceChargeReasonCode", "95");

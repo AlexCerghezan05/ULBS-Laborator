@@ -41,6 +41,8 @@ class ClientController {
     private static final Pattern CIF = Pattern.compile("^(RO)?[0-9]{2,10}$");
     private static final Pattern CNP = Pattern.compile("^[0-9]{13}$");
     private static final Pattern COUNTY = Pattern.compile("^RO-[A-Z]{1,2}$");
+    /** D-060 (Q-052): în București (RO-B) localitatea e sectorul, cum cere CIUS-RO (BR-RO-100). */
+    private static final Pattern SECTOR = Pattern.compile("^SECTOR[1-6]$");
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+$");
     private static final String COLUMNS =
             "id, client_type as type, name, cif, reg_com, cnp, address, city, county_code, email";
@@ -99,6 +101,12 @@ class ClientController {
         String county = body.countyCode() == null ? "" : body.countyCode().strip();
         if (!COUNTY.matcher(county).matches()) {
             throw ApiException.invalid("countyCode");
+        }
+        if ("RO-B".equals(county)) {
+            city = city.replaceAll("\\s", "").toUpperCase(Locale.ROOT);
+            if (!SECTOR.matcher(city).matches()) {
+                throw ApiException.invalid("city");
+            }
         }
         String email = Check.optionalText(body.email(), 254, "email");
         if (email != null && !EMAIL.matcher(email).matches()) {
