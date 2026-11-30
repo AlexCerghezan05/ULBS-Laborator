@@ -9,6 +9,7 @@
 | `S5.txt`, `S5.xml` | Bolt 88772 | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
 | `STORNO-S1.txt`, `STORNO-S1.xml` | storno total al Aa0060 (D-059) | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
 | `STORNO-TEST.txt`, `STORNO-TEST.xml` | storno parțial al unei facturi de test (discount, două cote, reducere) | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
+| `EUR-TEST.txt`, `EUR-TEST.xml` | factură de test în EUR, curs BNR 5.3434, TVA și în RON (D-008, D-062; `CurrencyInvoiceIT`) | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
 
 `S*.xml` sunt XML-urile generate de aplicație pentru facturile anonimizate din SAMPLES.md
 (aceleași date ca pe „Descarcă XML”). Artefactele locale, cu sursa și versiunea:

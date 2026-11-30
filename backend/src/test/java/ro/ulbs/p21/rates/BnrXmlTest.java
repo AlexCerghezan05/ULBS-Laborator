@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 /** XML-ul oficial BNR, salvat (fără rețea): doar EUR și USD, cu data din Cube (D-008). */
 class BnrXmlTest {
 
-    static byte[] saved() throws Exception {
+    static byte[] saved() throws java.io.IOException {
         try (InputStream in = BnrXmlTest.class.getResourceAsStream("/bnr/nbrfxrates10days-2026-11-27.xml")) {
             return in.readAllBytes();
         }

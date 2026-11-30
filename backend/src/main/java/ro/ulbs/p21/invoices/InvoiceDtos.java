@@ -10,8 +10,12 @@ final class InvoiceDtos {
     private InvoiceDtos() {
     }
 
-    /** Emitere sau previzualizare. dueDate lipsă = data emiterii (D-016); moneda e RON. */
-    record InvoiceRequest(Long seriesId, Long clientId, LocalDate issueDate, LocalDate dueDate, List<LineRequest> lines) {
+    /**
+     * Emitere sau previzualizare. dueDate lipsă = data emiterii (D-016); currency: RON (implicit), EUR
+     * sau USD, cu cursul BNR anterior datei emiterii (D-008).
+     */
+    record InvoiceRequest(Long seriesId, Long clientId, LocalDate issueDate, LocalDate dueDate, List<LineRequest> lines,
+                          String currency) {
     }
 
     /** Prețul e cu TVA (D-052); discount lipsă = 0 (D-049); productId lipsă = linie scrisă liber (D-021). */
@@ -28,8 +32,14 @@ final class InvoiceDtos {
     record PreviewVat(String vatRateCode, String label, BigDecimal percent, BigDecimal taxableAmount, BigDecimal vatAmount) {
     }
 
+    /** exchangeRate: null în RON; totalurile în RON după D-062 (în RON, aceleași). */
     record Preview(List<PreviewLine> lines, List<PreviewVat> vat, BigDecimal netTotal, BigDecimal vatTotal, BigDecimal total,
-                   List<String> legalNotes) {
+                   ro.ulbs.p21.rates.ExchangeRateService.Choice exchangeRate, BigDecimal netTotalRon, BigDecimal vatTotalRon,
+                   BigDecimal totalRon, List<String> legalNotes) {
+    }
+
+    /** Cursul copiat pe factură la emitere (D-008, D-027); fallback = „curs de rezervă”. */
+    record InvoiceRate(String currency, BigDecimal rate, LocalDate rateDate, boolean fallback) {
     }
 
     record SeriesOption(long id, String name) {
@@ -80,7 +90,8 @@ final class InvoiceDtos {
      */
     record View(long id, String docType, String number, LocalDate issueDate, LocalDate dueDate, String currency,
                 Party client, Party supplier, List<ViewLine> lines, List<ViewVat> vatSummary,
-                BigDecimal netTotal, BigDecimal vatTotal, BigDecimal total, List<String> legalNotes, String issuedBy,
+                BigDecimal netTotal, BigDecimal vatTotal, BigDecimal total, InvoiceRate exchangeRate, BigDecimal netTotalRon,
+                BigDecimal vatTotalRon, BigDecimal totalRon, List<String> legalNotes, String issuedBy,
                 String status, BigDecimal remaining, boolean stornoAllowed, DocumentRef originalInvoice,
                 List<StornoRef> stornos, List<PaymentRow> payments) {
     }
