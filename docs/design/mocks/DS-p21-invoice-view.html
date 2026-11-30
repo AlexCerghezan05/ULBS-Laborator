@@ -89,6 +89,8 @@ a { color:var(--color-accent); }
 .head { display:flex; flex-direction:column; gap:var(--space-1); }
 .crumbs { font-size:13px; line-height:18px; color:var(--color-text-muted); }
 .titlerow { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; }
+.titlerow .spacer { flex:1; }
+@container (max-width: 767px) { .titlerow .btn { flex:1 1 100%; justify-content:center; } }
 .label-tag { display:inline-flex; align-items:center; gap:var(--space-1); font-size:12px; line-height:16px; font-weight:500; border-radius:var(--radius-sm); padding:2px var(--space-2); }
 .label-tag.neutral { color:var(--color-neutral); background:var(--color-neutral-bg); }
 .label-tag.success { color:var(--color-success); background:var(--color-success-bg); }
@@ -297,7 +299,7 @@ table.view td.nm { overflow-wrap:anywhere; }
     <ul class="sm">
       <li><strong>Varianta simplă</strong>, read-only, în ordinea SmartBill (S1): furnizorul în stânga, clientul în dreapta, apoi liniile, totalurile și mențiunile. Toate datele sunt copia de la emitere (D-027).</li>
       <li>Liniile ca pe PDF-ul SmartBill: preț unitar fără TVA, valoarea fără TVA și TVA-ul liniei (D-052). Discountul apare sub denumire, doar când există.</li>
-      <li><strong>Fără acțiuni</strong> în acest pas: PDF, XML, storno și încasarea vin în pașii lor. Aceeași pagină pentru toate rolurile (D-012: Contabilul citește).</li>
+      <li><strong>„Descarcă XML”</strong> (buton secundar, în dreapta titlului): descarcă XML-ul e-Factura al facturii (<span class="num">Aa0060.xml</span>), pentru toate rolurile (D-012: Contabilul exportă XML). La eroare, un banner sub titlu. PDF, storno și încasarea vin în pașii lor.</li>
       <li>„Emisă de” e utilizatorul care a emis factura (D-030), ca „Întocmit de” pe PDF.</li>
       <li>Date: S1 și S5 din seed (SAMPLES.md, anonimizate).</li>
     </ul>
@@ -306,6 +308,7 @@ table.view td.nm { overflow-wrap:anywhere; }
 
 <script>
 const I = {
+  dl:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   err:'<svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.2" r=".9" fill="currentColor"/></svg>'
 };
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -326,6 +329,9 @@ const STATES = {
   long: { label:'Text lung, discount', no:'Aa0070', issue:'30.11.2026', due:'07.12.2026', client:CLIENT_LONG, by:'Ion Ionescu',
           lines:[{ name:'Inchiriere masina 7 zile, cu asigurare CASCO, scaun pentru copil, kilometraj nelimitat, predare si preluare la Aeroportul International Sibiu, in afara programului de lucru', um:'1', qty:'1', price:'297.52', disc:'10', net:'267.77', vat:'56.23' }],
           vat:[['21%','267.77','56.23']], net:'267.77', vatT:'56.23', total:'324.00', notes:[M319] },
+  xmlErr: { label:'Eroare la XML', xmlError:true, no:'Aa0060', issue:'10.11.2026', due:'10.11.2026', client:CLIENT_S1, by:'Ion Ionescu',
+          lines:[{ name:'Inchiriere masina 7 zile', um:'1', qty:'1', price:'297.52', net:'297.52', vat:'62.48' }],
+          vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[M319] },
   loading:  { label:'Încărcare', loading:true },
   notFound: { label:'Negăsită', notFound:true },
   error:    { label:'Eroare', error:true }
@@ -344,7 +350,9 @@ function invoice(s) {
     <td class="r num" data-label="Valoare">${l.net}</td>
     <td class="r num" data-label="TVA">${l.vat}</td></tr>`).join('');
   return `<div class="head"><a class="back" href="#">← Facturi</a>
-      <div class="titlerow"><h1>Factura <span class="num">${s.no}</span></h1><span class="label-tag success">Emisă</span></div></div>
+      <div class="titlerow"><h1>Factura <span class="num">${s.no}</span></h1><span class="label-tag success">Emisă</span><span class="spacer"></span>
+        <button class="btn" type="button">${I.dl} Descarcă XML</button></div>
+      ${s.xmlError ? `<div class="banner danger" role="alert">${I.err}<div><h2>XML-ul nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}</div>
     <div class="meta"><div><span>Data emiterii</span><strong class="num">${s.issue}</strong></div>
       <div><span>Termen de plată</span><strong class="num">${s.due}</strong></div><div><span>Monedă</span><strong>RON</strong></div></div>
     <div class="parties">${party('Furnizor', SUPPLIER)}${party('Client', s.client)}</div>

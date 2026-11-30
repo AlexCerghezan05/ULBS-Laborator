@@ -20,11 +20,11 @@ Originalele nu sunt în repo.
 
 | # | Factură | Data | Tip | Linii | Cote TVA | Monedă | Total | Fișier | XML valid |
 |---|---|---|---|---|---|---|---|---|---|
-| S1 | Aa0060 | 10.11.2026 | Factură + chitanță (numerar) | 1 | 21% | RON | 360.00 | `samples/factura_Aa0060_anonimizata.pdf` | ☐ |
-| S2 | Aa0056 | 09.11.2026 | Factură + chitanță Aa 0020 (numerar) | 1 | 21% | RON | 600.00 | `samples/factura_Aa0056_anonimizata.pdf` | ☐ |
-| S3 | Aa0067 | 23.11.2026 | Factură, neîncasată la emitere | 1 | 21% | RON | 600.00 | `samples/factura_Aa0067_anonimizata.pdf` | ☐ |
-| S4 | Aa0068 | 23.11.2026 | Factură, neîncasată la emitere | 1 | 21% | RON | 600.00 | `samples/factura_Aa0068_anonimizata.pdf` | ☐ |
-| S5 | Bolt 88772 | 28.11.2026 | Factură emisă prin platformă, persoană fizică, cu reducere | 2 | 21% | RON | 12.80 | `samples/factura_flota_88772_anonimizata.pdf` | ☐ |
+| S1 | Aa0060 | 10.11.2026 | Factură + chitanță (numerar) | 1 | 21% | RON | 360.00 | `samples/factura_Aa0060_anonimizata.pdf` | ☑ [S1.txt](docs/validation/S1.txt) |
+| S2 | Aa0056 | 09.11.2026 | Factură + chitanță Aa 0020 (numerar) | 1 | 21% | RON | 600.00 | `samples/factura_Aa0056_anonimizata.pdf` | ☑ [S2.txt](docs/validation/S2.txt) |
+| S3 | Aa0067 | 23.11.2026 | Factură, neîncasată la emitere | 1 | 21% | RON | 600.00 | `samples/factura_Aa0067_anonimizata.pdf` | ☑ [S3.txt](docs/validation/S3.txt) |
+| S4 | Aa0068 | 23.11.2026 | Factură, neîncasată la emitere | 1 | 21% | RON | 600.00 | `samples/factura_Aa0068_anonimizata.pdf` | ☑ [S4.txt](docs/validation/S4.txt) |
+| S5 | Bolt 88772 | 28.11.2026 | Factură emisă prin platformă, persoană fizică, cu reducere | 2 | 21% | RON | 12.80 | `samples/factura_flota_88772_anonimizata.pdf` | ☑ [S5.txt](docs/validation/S5.txt) |
 
 ## Facturi de test
 Cazurile pe care S1–S5 nu le acoperă se testează cu **facturi de test construite de noi**,
@@ -58,7 +58,7 @@ proforme, Q-006). Nu sunt facturi reale și nu apar în tabelul de mai sus.
 _De completat după ce aplicația generează PDF-ul._
 
 ### XML
-Clientul nu poate descărca XML-ul din SPV. Dovada validării: _raportul validatorului ANAF pentru XML-ul generat de aplicație, în `docs/validation/S1.txt`._
+Clientul nu poate descărca XML-ul din SPV. Dovada validării: `docs/validation/S1.txt` (validarea locală și răspunsul validatorului ANAF din 30.11.2026: valid).
 
 ## S2–S4 · Aa0056, Aa0067, Aa0068
 

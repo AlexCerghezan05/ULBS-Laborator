@@ -300,7 +300,7 @@ table.list a:hover { text-decoration:underline; }
       <li>Înlocuiește lista provizorie din DS-p21-app-shell; ecranul stă în cadrul aplicației (antet și meniu), care nu e desenat aici.</li>
       <li>Coloane: număr (serie + număr, link spre factură), data emiterii, termen de plată, client, total cu moneda. Cele mai noi primele (data emiterii, apoi numărul). 50 pe pagină.</li>
       <li>Filtre de bază: client (denumire sau CIF, căutare în text) și perioada după data emiterii (de la / până la). Se aplică la „Filtrează” și rămân în adresa paginii.</li>
-      <li><strong>Fără status</strong> în acest pas: „Plătită”, „Restantă” și „Stornată” vin cu încasările și storno-ul. Fără export XML în lot (D-009, pas separat).</li>
+      <li><strong>Fără status</strong> în acest pas: „Plătită”, „Restantă” și „Stornată” vin cu încasările și storno-ul. <strong>„Export XML”</strong> (lângă „Filtrează”, pentru toate rolurile, D-012): o arhivă ZIP cu XML-ul fiecărei facturi care respectă filtrele (client și perioadă); activ doar cu perioada aleasă (D-009).</li>
       <li>„Factură nouă” apare doar pentru Admin și Operator (D-012); Contabilul vede lista fără buton.</li>
       <li>Date: S1–S5 din seed (SAMPLES.md, anonimizate) și o factură nouă, Aa0069.</li>
     </ul>
@@ -309,6 +309,7 @@ table.list a:hover { text-decoration:underline; }
 
 <script>
 const I = {
+  dl:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   plus:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
   search:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>',
   err:'<svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.2" r=".9" fill="currentColor"/></svg>'
@@ -325,6 +326,8 @@ const ROWS = [
 const LONG = { no:'Aa0070', issue:'30.11.2026', due:'30.11.2026', client:'CLIENT EXEMPLU CU O DENUMIRE FOARTE LUNGA PENTRU VERIFICAREA AFISARII PE MAI MULTE RANDURI PERSOANA FIZICA AUTORIZATA', total:'12345.67' };
 const STATES = {
   list:     { label:'Listă (S1–S5)', rows:ROWS, role:'operator' },
+  exportOk: { label:'Export XML (perioadă)', rows:ROWS, role:'operator', from:'01.11.2026', to:'30.11.2026' },
+  exportErr:{ label:'Export XML eșuat', rows:ROWS, role:'operator', from:'01.11.2026', to:'30.11.2026', exportError:true },
   contabil: { label:'Contabil (citire)', rows:ROWS, role:'contabil' },
   filtered: { label:'Filtru client + perioadă', rows:[ROWS[4]], role:'operator', client:'CLIENT EXEMPLU PERSOANA', from:'01.11.2026', to:'15.11.2026' },
   none:     { label:'Fără rezultate', rows:[], role:'operator', client:'CLIENT EXEMPLU S.R.L.', from:'01.10.2026', to:'31.10.2026' },
@@ -343,8 +346,11 @@ function filters(s, dis) {
     <div class="field"><label for="f-from">De la</label><input id="f-from" type="date" class="input num" value="${iso(s.from)}" ${dis}></div>
     <div class="field"><label for="f-to">Până la</label><input id="f-to" type="date" class="input num" value="${iso(s.to)}" ${dis}></div>
     <button class="btn" type="button" ${dis}>Filtrează</button>
+    <button class="btn" type="button" ${dis || !(s.from && s.to) || !s.rows.length ? 'disabled aria-describedby="xml-hint"' : ''}>${I.dl} Export XML</button>
     ${s.client || s.from ? `<button class="btn quiet" type="button">Șterge filtrele</button>` : ''}
-  </form>`;
+  </form>
+  ${!(s.from && s.to) && !dis ? `<p class="hint" id="xml-hint">Pentru „Export XML” alegeți perioada (De la, Până la) și apăsați „Filtrează”: se descarcă o arhivă ZIP cu XML-ul fiecărei facturi din listă.</p>` : ''}
+  ${s.exportError ? `<div class="banner danger" role="alert">${I.err}<div><h2>Exportul XML nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}`;
 }
 const iso = d => d ? d.split('.').reverse().join('-') : '';
 function table(rows) {

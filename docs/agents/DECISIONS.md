@@ -27,6 +27,7 @@
 - D-019 · Persoana fizică se identifică prin CNP, opțional
 - D-022 · Email opțional la client; fără email, fără reminder
 - D-032 · Adresa are județul obligatoriu, în cod ISO
+- D-057 · XML-ul e-Factura: DOM din JDK, validat în CI cu UBL 2.1, CIUS-RO 1.0.9 și EN 16931 1.3.17
 
 ### [Facturare](decisions/facturare.md)
 - D-006 · Toate regimurile de TVA, configurabile; facturi de test separate

@@ -45,3 +45,11 @@
 - **Why:** Constrângerile din baza de date (PATTERN-002) rămân plasa de siguranță, dar eroarea lor nu spune ce câmp a greșit utilizatorul; formularul (DS-p21-invoice-form) arată eroarea lângă câmp.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/web/Check.java`, `ApiException.java`, `ApiExceptionHandler.java`; `invoices/InvoiceService.java`; `frontend/src/invoiceForm.ts` (`errorField`, `fieldMessage`).
 - **Source:** agent · confidence medium
+
+## PATTERN-010 · Fișierele se descarcă ca atașament: ResponseEntity<byte[]> + Content-Disposition; frontend-ul cu downloadFile
+- **Status:** candidate
+- **Date:** 2026-11-30
+- **How:** Ruta de descărcare e un GET cu `@PreAuthorize` (PATTERN-004), întoarce `ResponseEntity<byte[]>` cu tipul fișierului (`application/xml`, `application/zip`) și `Content-Disposition: attachment; filename="…"` construit cu `ContentDisposition.attachment()`; erorile rămân JSON `{"error":"COD"}` (PATTERN-005). Frontend-ul descarcă prin `downloadFile(path, numeDeRezervă)` din `api.ts`: `fetch` cu `Accept: */*` (altfel Spring răspunde 406 la un tip fix), blob, numele din header, apoi un `<a download>`; o eroare devine `ApiError`, iar pagina arată un banner sub titlu.
+- **Why:** Cookie-ul de sesiune merge singur pe GET, dar un link simplu nu poate arăta eroarea în pagină; un singur helper ține la fel XML-ul, ZIP-ul și viitoarele PDF/CSV/XLSX.
+- **Example:** `backend/src/main/java/ro/ulbs/p21/invoices/XmlExportController.java`; `frontend/src/api.ts` (`downloadFile`), `frontend/src/xmlExport.ts`, `pages/InvoiceViewPage.tsx`, `pages/InvoiceListPage.tsx`.
+- **Source:** agent · confidence medium

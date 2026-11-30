@@ -45,9 +45,11 @@
 - Q-037 · Numerele de factură în ordinea cronologică a datei emiterii · _answered_
 - Q-039 · Contorul inițial al unei serii la deploy (continuarea din SmartBill) · _answered_
 - Q-047 · Ultimele numere emise în SmartBill la trecerea pe aplicație · _answered_
-- Q-048 · U.M. pe factura Bolt (S5)
+- Q-048 · U.M. pe factura Bolt (S5) · _answered_
 - Q-050 · Regulile de rotunjire LINE și TOTAL la emitere
 - Q-051 · Factura unei firme neplătitoare de TVA
+- Q-052 · Localitatea clienților din București (SECTOR1–SECTOR6)
+- Q-053 · Denumirea liniei mai lungă de 100 de caractere în XML
 
 ### [Incasari](questions/incasari.md)
 - Q-012 · Încasări în tranșe
