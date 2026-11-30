@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utilizatori</title>
+<!-- DS-p21-users · status: draft (01.12.2026) · machetă, nu cod de producție.
+     Ecranul Utilizatori (doar Admin, D-066), dialogurile „Cont nou”, „Schimbați rolul”, „Dezactivați contul” și „Parola mea” (D-067),
+     plus antetul DS-p21-app-shell și login-ul DS-p21-login cu comutatorul de temă (D-068).
+     Planul „Gestionarea utilizatorilor (Admin) și comutatorul de temă”, aprobat 01.12.2026.
+     Datele vin din GET /api/users și GET /api/me (C-001). Doar tokens din docs/design/DESIGN.md (D-025).
+     Inter vine aici din Google Fonts; în aplicație e self-hosted. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens (DESIGN.md → Tokens) ---------- */
+:root {
+  --color-bg:#FAF6F1; --color-surface:#FFFFFF; --color-surface-muted:#F5EFE8;
+  --color-border:#E6DCD1; --color-border-strong:#958678;
+  --color-text:#2D2420; --color-text-muted:#6B5D53;
+  --color-accent:#6B4A3A; --color-accent-hover:#563A2D; --color-on-accent:#FFFFFF; --color-accent-subtle:#F3ECE6;
+  --color-success:#1E7A46; --color-success-bg:#E6F4EC;
+  --color-danger:#B42318; --color-danger-bg:#FDECEA;
+  --color-warning:#8A5A00; --color-warning-bg:#FFF4E0;
+  --color-neutral:#4B5563; --color-neutral-bg:#EEF0F2;
+  --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.12);
+
+  --font-ui: Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px;
+  --radius-sm:4px; --radius-md:6px; --border-width:1px; --opacity-disabled:0.55;
+  --duration-fast:120ms; --duration-base:200ms; --easing:ease-out;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg:#16120F; --color-surface:#1E1915; --color-surface-muted:#27211C;
+    --color-border:#3A312A; --color-border-strong:#796B60;
+    --color-text:#F0E9E2; --color-text-muted:#B3A69B;
+    --color-accent:#CFAE94; --color-accent-hover:#DEC3AD; --color-on-accent:#16120F; --color-accent-subtle:#2E241D;
+    --color-success:#5CC98A; --color-success-bg:#12291C;
+    --color-danger:#F28B82; --color-danger-bg:#3A1715;
+    --color-warning:#E8B04B; --color-warning-bg:#33270F;
+    --color-neutral:#B0B8C1; --color-neutral-bg:#232A31;
+    --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg:#16120F; --color-surface:#1E1915; --color-surface-muted:#27211C;
+  --color-border:#3A312A; --color-border-strong:#796B60;
+  --color-text:#F0E9E2; --color-text-muted:#B3A69B;
+  --color-accent:#CFAE94; --color-accent-hover:#DEC3AD; --color-on-accent:#16120F; --color-accent-subtle:#2E241D;
+  --color-success:#5CC98A; --color-success-bg:#12291C;
+  --color-danger:#F28B82; --color-danger-bg:#3A1715;
+  --color-warning:#E8B04B; --color-warning-bg:#33270F;
+  --color-neutral:#B0B8C1; --color-neutral-bg:#232A31;
+  --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) { :root { --duration-fast:0ms; --duration-base:0ms; } }
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { margin:0; }
+body { background:var(--color-bg); color:var(--color-text); font-family:var(--font-ui);
+  font-size:14px; line-height:20px; -webkit-font-smoothing:antialiased; }
+h1 { font-size:20px; line-height:28px; font-weight:600; margin:0; }
+h2 { font-size:16px; line-height:24px; font-weight:600; margin:0; }
+p { margin:0; }
+.muted { color:var(--color-text-muted); }
+.hint { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+.num { font-feature-settings:"tnum"; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+
+/* ---------- Mock chrome (nu face parte din ecran) ---------- */
+.mockbar { position:sticky; top:0; z-index:10; background:var(--color-surface); border-bottom:var(--border-width) solid var(--color-border);
+  padding:var(--space-2) var(--space-4); display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-4); align-items:center; }
+.mockbar .tag { font-size:12px; line-height:16px; font-weight:500; color:var(--color-neutral); background:var(--color-neutral-bg); border-radius:var(--radius-sm); padding:2px var(--space-2); }
+.mseg { display:inline-flex; flex-wrap:wrap; gap:var(--space-1); }
+.mseg button { font:inherit; font-size:13px; line-height:18px; min-height:28px; padding:var(--space-1) var(--space-2); border-radius:var(--radius-sm);
+  border:var(--border-width) solid var(--color-border); background:var(--color-surface); color:var(--color-text); cursor:pointer; }
+.mseg button[aria-pressed="true"] { background:var(--color-accent-subtle); border-color:var(--color-accent); font-weight:500; }
+.mocklabel { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); }
+.stage { padding:var(--space-5) var(--space-4) var(--space-7); }
+.frame { container-type:inline-size; margin:0 auto; max-width:1200px; border:var(--border-width) dashed var(--color-border); position:relative; }
+.frame.phone { max-width:360px; border-color:var(--color-border-strong); }
+
+/* ---------- Antet (DS-p21-app-shell) ---------- */
+.app { position:relative; min-height:640px; background:var(--color-bg); display:flex; flex-direction:column; }
+.header { background:var(--color-surface); border-bottom:var(--border-width) solid var(--color-border);
+  display:flex; align-items:center; gap:var(--space-4); padding:0 var(--space-5); min-height:48px; }
+.brand { display:flex; align-items:baseline; gap:var(--space-2); min-width:0; flex:0 1 auto; max-width:240px; }
+.btn-secondary.icon-only { width:32px; padding:0; }
+.brand .app-name { font-size:16px; line-height:24px; font-weight:600; flex:none; }
+.brand .company { font-size:13px; line-height:18px; color:var(--color-text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.nav { display:flex; gap:var(--space-1); flex:none; min-width:0; }
+.header .user { margin-left:auto; }
+.nav a { font-size:14px; line-height:20px; font-weight:500; color:var(--color-text-muted); text-decoration:none;
+  display:inline-flex; align-items:center; min-height:48px; padding:0 var(--space-2); border-bottom:2px solid transparent; }
+.nav a:hover { color:var(--color-text); }
+.nav a[aria-current="page"] { color:var(--color-text); border-bottom-color:var(--color-accent); }
+.user { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
+.who { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
+.who .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:160px; }
+.tag-role { flex:none; font-size:12px; line-height:16px; font-weight:500; color:var(--color-neutral); background:var(--color-neutral-bg);
+  border-radius:var(--radius-sm); padding:2px var(--space-2); }
+
+/* Comutatorul de temă (D-068): trei butoane cu pictogramă, un singur rând */
+.theme { display:inline-flex; flex:none; border:var(--border-width) solid var(--color-border-strong); border-radius:var(--radius-sm); overflow:hidden; }
+.theme button { font:inherit; width:32px; height:30px; display:inline-flex; align-items:center; justify-content:center; padding:0;
+  border:0; background:var(--color-surface); color:var(--color-text-muted); cursor:pointer; }
+.theme button + button { border-left:var(--border-width) solid var(--color-border); }
+.theme button:hover { background:var(--color-accent-subtle); color:var(--color-text); }
+.theme button[aria-checked="true"] { background:var(--color-accent-subtle); color:var(--color-accent); box-shadow:inset 0 -2px 0 var(--color-accent); }
+
+/* ---------- Butoane, câmpuri ---------- */
+.btn, .btn-secondary, .btn-quiet { font:inherit; font-size:14px; line-height:20px; font-weight:500; min-height:32px; padding:5px var(--space-3); border-radius:var(--radius-sm);
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--space-2); cursor:pointer; flex:none; white-space:nowrap; }
+.btn { border:var(--border-width) solid var(--color-accent); background:var(--color-accent); color:var(--color-on-accent); }
+.btn:hover { background:var(--color-accent-hover); border-color:var(--color-accent-hover); }
+.btn-secondary { border:var(--border-width) solid var(--color-border-strong); background:var(--color-surface); color:var(--color-text); }
+.btn-secondary:hover { background:var(--color-accent-subtle); }
+.btn-quiet { border:var(--border-width) solid transparent; background:transparent; color:var(--color-accent); padding:5px var(--space-2); }
+.btn-quiet:hover { background:var(--color-accent-subtle); }
+.btn-quiet.danger { color:var(--color-danger); }
+.btn-quiet.danger:hover { background:var(--color-danger-bg); }
+.btn-danger { font:inherit; font-size:14px; line-height:20px; font-weight:500; min-height:32px; padding:5px var(--space-3); border-radius:var(--radius-sm);
+  border:var(--border-width) solid var(--color-danger); background:var(--color-danger-bg); color:var(--color-danger); cursor:pointer; }
+button:disabled { opacity:var(--opacity-disabled); cursor:not-allowed; }
+.field { display:flex; flex-direction:column; gap:var(--space-1); }
+.field > label, .radios legend { font-size:13px; line-height:18px; font-weight:500; }
+.input { font:inherit; font-size:14px; line-height:20px; color:var(--color-text); background:var(--color-surface); width:100%;
+  border:var(--border-width) solid var(--color-border-strong); border-radius:var(--radius-sm); min-height:32px; padding:5px var(--space-2); }
+.input.has-error { border-color:var(--color-danger); }
+.ferr { display:flex; gap:var(--space-1); align-items:flex-start; font-size:13px; line-height:18px; color:var(--color-danger); }
+.ferr svg { flex:none; margin-top:1px; }
+.radios { border:0; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-4); }
+.radios legend { padding:0; margin-bottom:var(--space-1); }
+.radios label { display:inline-flex; align-items:center; gap:var(--space-1); min-height:32px; }
+
+/* ---------- Conținut ---------- */
+.content { padding:var(--space-5); display:flex; flex-direction:column; gap:var(--space-4); }
+.titlerow { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; }
+.spacer { flex:1; }
+.banner { display:flex; gap:var(--space-3); align-items:flex-start; border-radius:var(--radius-md); padding:var(--space-3) var(--space-4); border:var(--border-width) solid; }
+.banner > svg { flex:none; margin-top:2px; }
+.banner strong { display:block; font-weight:600; }
+.banner .actions { margin-top:var(--space-2); }
+.banner.danger { background:var(--color-danger-bg); border-color:var(--color-danger); }
+.banner.danger > svg { color:var(--color-danger); }
+.banner.success { background:var(--color-success-bg); border-color:var(--color-success); }
+.banner.success > svg { color:var(--color-success); }
+.card-list { background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); overflow:hidden; }
+table.list { width:100%; border-collapse:collapse; }
+table.list th { text-align:left; font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); background:var(--color-surface-muted);
+  padding:var(--space-2); border-bottom:var(--border-width) solid var(--color-border); white-space:nowrap; }
+table.list td { height:44px; padding:var(--space-2); border-bottom:var(--border-width) solid var(--color-border); vertical-align:middle; }
+table.list tbody tr:last-child td { border-bottom:0; }
+table.list tbody tr:hover { background:var(--color-surface-muted); }
+td.nm { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+td.un { max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+td.act { text-align:right; white-space:nowrap; }
+.you { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); margin-left:var(--space-1); }
+.label-tag { display:inline-flex; align-items:center; gap:var(--space-1); font-size:12px; line-height:16px; font-weight:500; border-radius:var(--radius-sm); padding:2px var(--space-2); white-space:nowrap; }
+.label-tag.success { color:var(--color-success); background:var(--color-success-bg); }
+.label-tag.neutral { color:var(--color-neutral); background:var(--color-neutral-bg); }
+.label-tag.warning { color:var(--color-warning); background:var(--color-warning-bg); }
+.self-note { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+
+/* Skeleton */
+.sk { background:var(--color-surface-muted); border-radius:var(--radius-sm); display:block; }
+.sk.row { width:100%; height:36px; }
+.sk-stack { display:flex; flex-direction:column; gap:var(--space-2); }
+
+/* ---------- Dialog (în machetă: afișat peste cadru) ---------- */
+.scrim { position:absolute; inset:0; background:rgb(0 0 0 / 0.4); display:flex; align-items:flex-start; justify-content:center; padding:var(--space-7) var(--space-4); z-index:3; }
+.dialog { width:100%; max-width:480px; background:var(--color-surface); color:var(--color-text); border:var(--border-width) solid var(--color-border);
+  border-radius:var(--radius-md); box-shadow:var(--shadow-overlay); padding:var(--space-5); display:flex; flex-direction:column; gap:var(--space-4); }
+.dialog form { display:flex; flex-direction:column; gap:var(--space-3); }
+.dialog .row { display:flex; gap:var(--space-2); justify-content:flex-end; flex-wrap:wrap; padding-top:var(--space-2); }
+
+/* ---------- Login (DS-p21-login) cu comutatorul ---------- */
+.login-screen { min-height:640px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:var(--space-7) var(--space-4); position:relative; }
+.login-theme { position:absolute; top:var(--space-4); right:var(--space-4); }
+.card { width:100%; max-width:360px; background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md);
+  padding:var(--space-6) var(--space-5); display:flex; flex-direction:column; gap:var(--space-4); }
+.card .btn { width:100%; }
+
+/* Notes */
+.notes { margin:var(--space-5) auto 0; max-width:1200px; background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); padding:var(--space-4); }
+.notes ul { margin:var(--space-2) 0 0; padding-left:var(--space-5); }
+.notes li { margin-bottom:var(--space-1); overflow-wrap:anywhere; }
+
+/* ---------- Telefon (sm, 360–767 px) ---------- */
+@container (max-width: 767px) {
+  .header { flex-wrap:wrap; padding:0 var(--space-4); gap:0 var(--space-3); }
+  .brand { flex-basis:100%; max-width:none; padding-top:var(--space-2); }
+  .nav a { min-height:44px; }
+  .user { flex-basis:100%; flex-wrap:wrap; justify-content:flex-start; padding:var(--space-2) 0; border-top:var(--border-width) solid var(--color-border); }
+  .who { flex-basis:100%; }
+  .who .name { max-width:220px; }
+  .btn, .btn-secondary, .btn-quiet, .btn-danger, .input { min-height:44px; }
+  .theme button { width:44px; height:42px; }
+  .btn-secondary.icon-only { width:44px; }
+  .nav { flex-wrap:wrap; }
+  .content { padding:var(--space-4); }
+  .titlerow .btn { width:100%; }
+  /* Tabelul devine o listă de carduri */
+  table.list thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  table.list, table.list tbody, table.list tr, table.list td { display:block; }
+  table.list tr { padding:var(--space-3) var(--space-4); border-bottom:var(--border-width) solid var(--color-border); }
+  table.list tbody tr:last-child { border-bottom:0; }
+  table.list td, table.list tbody tr:last-child td { height:auto; padding:var(--space-1) 0; border:0; max-width:none; }
+  table.list td[data-l]::before { content:attr(data-l) ": "; color:var(--color-text-muted); font-size:13px; }
+  td.nm { white-space:normal; overflow-wrap:anywhere; }
+  td.un { white-space:normal; overflow-wrap:anywhere; }
+  table.list td.act { text-align:left; white-space:normal; display:flex; flex-wrap:wrap; gap:var(--space-2); padding-top:var(--space-2); }
+  .scrim { padding:var(--space-4) var(--space-3); }
+  .dialog { padding:var(--space-4); }
+  .dialog .row > button { flex:1; }
+}
+</style>
+</head>
+<body>
+
+<div class="mockbar" role="region" aria-label="Comenzi machetă">
+  <span class="tag">Machetă · DS-p21-users · draft</span>
+  <span class="mocklabel" id="lbl-state">Stare</span>
+  <div class="mseg" id="seg-state" role="group" aria-labelledby="lbl-state"></div>
+  <span class="mocklabel" id="lbl-theme">Temă</span>
+  <div class="mseg" id="seg-theme" role="group" aria-labelledby="lbl-theme"></div>
+  <span class="mocklabel" id="lbl-size">Lățime</span>
+  <div class="mseg" id="seg-size" role="group" aria-labelledby="lbl-size"></div>
+</div>
+
+<div class="stage">
+  <div class="frame" id="frame"><div id="app"></div></div>
+
+  <section class="notes" aria-labelledby="notes-h">
+    <h2 id="notes-h">Note pentru confirmare (nu fac parte din ecran)</h2>
+    <ul>
+      <li><strong>Meniul</strong>: „Utilizatori” e ultima intrare, doar pentru Admin (D-012, D-066). Operatorul și Contabilul nu o văd; ruta le dă 403 pe server.</li>
+      <li><strong>Lista</strong> (<code>GET /api/users</code>): Nume, Utilizator, Rol, Stare, Ultima autentificare, acțiuni. Starea e scrisă, nu doar colorată: „Activ”, „Inactiv”, „Blocat până la 14:35” (D-036, D-065). Un cont nou are „Niciodată”. Contul propriu are „(dvs.)” și, în locul acțiunilor, „Contul propriu nu se modifică aici.” (409 <code>SELF_CHANGE</code>).</li>
+      <li><strong>Acțiuni pe rând</strong>: „Schimbați rolul” (dialog; rolul nou se aplică la următoarea autentificare, D-042); „Dezactivați” (cu confirmare, pentru că scoate utilizatorul imediat, D-041) sau „Reactivați” (direct); „Deblocați” doar pe un cont blocat. Rezultatul fiecărei acțiuni apare ca mesaj deasupra listei.</li>
+      <li><strong>Ultimul Admin</strong> (409 <code>LAST_ADMIN</code>): mesaj de eroare deasupra listei, lista rămâne neschimbată. Butoanele nu se ascund dinainte: decide serverul, sub lock (D-066).</li>
+      <li><strong>Cont nou</strong>: nume afișat, nume de utilizator (litere, cifre, „.”, „_”, „-”), rol, parola și confirmarea; sub parolă „Cel puțin 12 caractere.” (D-067). Erorile apar sub câmp, iar focusul merge pe primul câmp greșit; numele deja folosit (409) apare la „Nume de utilizator”. După creare apare mesajul de succes, iar parola nu se mai afișează nicăieri.</li>
+      <li><strong>Parola mea</strong> (orice rol, butonul cu cheie din antet, cu nume accesibil și tooltip „Parola mea”): parola actuală, cea nouă și confirmarea. Parola actuală greșită dă eroare pe primul câmp. După schimbare, dialogul se închide și deasupra paginii apare „Parola a fost schimbată.”; sesiunea rămâne deschisă.</li>
+      <li><strong>Comutatorul de temă</strong> (D-068): trei butoane cu pictogramă (soare, lună, monitor), în antet înainte de „Parola mea” și pe login în colțul din dreapta-sus. E un <code>radiogroup</code> „Temă”; fiecare buton are nume accesibil și tooltip („Temă luminoasă”, „Temă întunecată”, „Ca sistemul”), iar alegerea curentă are fundal și linie de accent. Se salvează în browser și se aplică înainte de prima afișare. <em>Încercați-l: comutatorul din ecran schimbă tema machetei.</em></li>
+      <li><strong>Telefon (360 px)</strong>: lista devine carduri, cu eticheta câmpului; butoanele și comutatorul au 44 px; în dialog, butoanele ocupă tot rândul.</li>
+      <li>Doar tokenii din DESIGN.md (D-025), fără culori noi. Dialogurile sunt <code>&lt;dialog&gt;</code> modale: focus pe primul câmp, închidere cu Esc.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const ic = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  sun: ic('<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/>'),
+  moon: ic('<path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/>'),
+  monitor: ic('<rect x="2" y="2.5" width="12" height="8.5" rx="1"/><path d="M6 14h4M8 11v3"/>'),
+  key: ic('<circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4L14 2M11.5 4.5l1.5 1.5"/>'),
+  logout: ic('<path d="M6 14H3.5A1.5 1.5 0 0 1 2 12.5v-9A1.5 1.5 0 0 1 3.5 2H6"/><path d="M10.5 11.5L14 8l-3.5-3.5"/><path d="M14 8H6"/>'),
+  plus: ic('<path d="M8 3v10M3 8h10"/>'),
+  err: ic('<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4"/><path d="M8 11.2v.1"/>', 20),
+  errs: ic('<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4"/><path d="M8 11.2v.1"/>', 14),
+  ok: ic('<circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l2 2 3.8-4"/>', 20),
+  lock: ic('<rect x="3" y="7" width="10" height="7" rx="1"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>', 12),
+};
+
+const STATES = {
+  list:'Listă', loading:'Încărcare', error:'Eroare', one:'Un singur cont', long:'Nume lungi',
+  created:'Cont creat', lastadmin:'Eroare: ultimul Admin', pwdone:'Parola schimbată',
+  newuser:'Dialog: cont nou', newerr:'Dialog: cont nou, erori', role:'Dialog: rol', deact:'Dialog: dezactivare',
+  mypw:'Dialog: parola mea', mypwerr:'Dialog: parola mea, eroare', login:'Login cu comutator',
+};
+
+const ROLES = { ADMIN:'Admin', OPERATOR:'Operator', CONTABIL:'Contabil' };
+const USERS = [
+  { n:'Administrator', u:'admin', r:'ADMIN', st:'active', last:'01.12.2026 09:12', self:true },
+  { n:'Contabil Test', u:'contabil', r:'CONTABIL', st:'active', last:'28.11.2026 16:40' },
+  { n:'Ion Ionescu', u:'ion.ionescu', r:'OPERATOR', st:'locked', until:'14:35', last:'30.11.2026 11:05' },
+  { n:'Maria Pop', u:'maria.pop', r:'OPERATOR', st:'inactive', last:'15.11.2026 08:30' },
+  { n:'Andrei Matei', u:'andrei.m', r:'OPERATOR', st:'active', last:null },
+];
+const LONGU = { n:'Alexandra-Maria Constantinescu-Dumitrescu', u:'alexandra.constantinescu-dumitrescu', r:'CONTABIL', st:'active', last:'29.11.2026 10:00' };
+
+function themeSwitch(cur) {
+  const b = (k, label, icon) => `<button type="button" role="radio" aria-checked="${k === cur}" aria-label="${label}" title="${label}" data-theme="${k}">${icon}</button>`;
+  return `<div class="theme" role="radiogroup" aria-label="Temă">${b('light','Temă luminoasă',I.sun)}${b('dark','Temă întunecată',I.moon)}${b('system','Ca sistemul',I.monitor)}</div>`;
+}
+
+function header() {
+  return `<header class="header">
+    <div class="brand"><span class="app-name">Facturare</span><span class="company" title="FURNIZOR EXEMPLU S.R.L.">FURNIZOR EXEMPLU S.R.L.</span></div>
+    <nav class="nav" aria-label="Meniu principal">
+      <a href="#">Facturi</a><a href="#">Încasări</a><a href="#">Sold clienți</a><a href="#">Cursuri BNR</a><a href="#">Rapoarte</a><a href="#" aria-current="page">Utilizatori</a>
+    </nav>
+    <div class="user">
+      <div class="who"><span class="name" title="Administrator">Administrator</span><span class="tag-role">Admin</span></div>
+      ${themeSwitch(theme)}
+      <button type="button" class="btn-secondary icon-only" aria-label="Parola mea" title="Parola mea">${I.key}</button>
+      <button type="button" class="btn-secondary">${I.logout}Ieșire</button>
+    </div>
+  </header>`;
+}
+
+function status(u) {
+  if (u.st === 'inactive') return '<span class="label-tag neutral">Inactiv</span>';
+  if (u.st === 'locked') return `<span class="label-tag warning">${I.lock}Blocat până la ${u.until}</span>`;
+  return '<span class="label-tag success">Activ</span>';
+}
+function actions(u) {
+  if (u.self) return '<span class="self-note">Contul propriu nu se modifică aici.</span>';
+  const a = ['<button type="button" class="btn-quiet">Schimbați rolul</button>'];
+  if (u.st === 'locked') a.push('<button type="button" class="btn-quiet">Deblocați</button>');
+  a.push(u.st === 'inactive' ? '<button type="button" class="btn-quiet">Reactivați</button>' : '<button type="button" class="btn-quiet danger">Dezactivați</button>');
+  return a.join('');
+}
+function table(users) {
+  return `<div class="card-list"><table class="list">
+    <caption class="sr-only">Conturile aplicației</caption>
+    <thead><tr><th scope="col">Nume</th><th scope="col">Utilizator</th><th scope="col">Rol</th><th scope="col">Stare</th><th scope="col">Ultima autentificare</th><th scope="col"><span class="sr-only">Acțiuni</span></th></tr></thead>
+    <tbody>${users.map(u => `<tr>
+      <td class="nm" title="${u.n}">${u.n}${u.self ? '<span class="you">(dvs.)</span>' : ''}</td>
+      <td class="un" data-l="Utilizator" title="${u.u}">${u.u}</td>
+      <td data-l="Rol">${ROLES[u.r]}</td>
+      <td data-l="Stare">${status(u)}</td>
+      <td class="num" data-l="Ultima autentificare">${u.last ?? '<span class="muted">Niciodată</span>'}</td>
+      <td class="act">${actions(u)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function banner(kind, title, text) {
+  return `<div class="banner ${kind}" role="${kind === 'danger' ? 'alert' : 'status'}">${kind === 'danger' ? I.err : I.ok}<div><p><strong>${title}</strong>${text}</p></div></div>`;
+}
+
+function page(key) {
+  const busy = key === 'loading' || key === 'error';
+  const title = `<div class="titlerow"><h1>Utilizatori</h1><span class="spacer"></span>${busy ? '' : `<button type="button" class="btn">${I.plus}Cont nou</button>`}</div>`;
+  if (key === 'loading') return `${title}<p class="muted" role="status">Se încarcă…</p><div class="sk-stack" aria-hidden="true"><span class="sk row"></span><span class="sk row"></span><span class="sk row"></span></div>`;
+  if (key === 'error') return `${title}<div class="banner danger" role="alert">${I.err}<div><p><strong>Nu am putut încărca lista de utilizatori.</strong>Serverul nu răspunde. Verificați conexiunea, apoi încercați din nou.</p><div class="actions"><button type="button" class="btn-secondary">Reîncercați</button></div></div></div>`;
+  let users = USERS, top = '';
+  if (key === 'one') users = [USERS[0]];
+  if (key === 'long') users = [USERS[0], LONGU, ...USERS.slice(1, 3)];
+  if (key === 'created') { users = [...USERS, { n:'Elena Vasile', u:'elena.v', r:'CONTABIL', st:'active', last:null }];
+    top = banner('success', 'Contul „elena.v” a fost creat.', 'Comunicați parola inițială utilizatorului; ea nu se mai afișează.'); }
+  if (key === 'lastadmin') top = banner('danger', 'Modificarea nu s-a făcut.', 'Aplicația trebuie să aibă cel puțin un Admin activ.');
+  if (key === 'pwdone') top = banner('success', 'Parola a fost schimbată.', 'Folosiți parola nouă la următoarea autentificare.');
+  const hint = key === 'one' ? '<p class="hint">Sunteți singurul utilizator. Creați conturi pentru Operatori și Contabil cu „Cont nou”.</p>' : '';
+  return `${title}${top}${table(users)}${hint}`;
+}
+
+function fld(id, label, type, val, err, hint) {
+  const desc = err ? ` aria-invalid="true" aria-describedby="${id}-e"` : hint ? ` aria-describedby="${id}-h"` : '';
+  const below = err ? `<p class="ferr" id="${id}-e">${I.errs}<span>${err}</span></p>` : hint ? `<p class="hint" id="${id}-h">${hint}</p>` : '';
+  return `<div class="field"><label for="${id}">${label}</label>
+    <input class="input${err ? ' has-error' : ''}" id="${id}" type="${type}" value="${val}"${desc} autocomplete="${type === 'password' ? 'new-password' : 'off'}">${below}</div>`;
+}
+function roleRadios(cur, name) {
+  return `<fieldset class="radios"><legend>Rol</legend>${Object.entries(ROLES).map(([k, l]) =>
+    `<label><input type="radio" name="${name}" value="${k}"${k === cur ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset>`;
+}
+
+function dialog(key) {
+  if (key === 'newuser' || key === 'newerr') {
+    const e = key === 'newerr';
+    return `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h"><h2 id="dlg-h">Cont nou</h2>
+      <form>${fld('nu-name', 'Nume afișat', 'text', e ? 'Elena Vasile' : '', '', '')}
+      ${fld('nu-user', 'Nume de utilizator', 'text', e ? 'admin' : '', e ? 'Numele de utilizator „admin” există deja. Alegeți altul.' : '', 'Litere, cifre, „.”, „_” sau „-”, fără spații.')}
+      ${roleRadios(e ? 'CONTABIL' : 'OPERATOR', 'nu-role')}
+      ${fld('nu-pw', 'Parola inițială', 'password', e ? 'scurta' : '', e ? 'Parola are cel puțin 12 caractere.' : '', 'Cel puțin 12 caractere.')}
+      ${fld('nu-pw2', 'Confirmați parola', 'password', e ? 'scurta2' : '', e ? 'Parolele nu coincid.' : '', '')}
+      <div class="row"><button type="button" class="btn-secondary">Renunțați</button><button type="submit" class="btn">Creați contul</button></div></form></div>`;
+  }
+  if (key === 'role') {
+    return `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h"><h2 id="dlg-h">Schimbați rolul: Ion Ionescu</h2>
+      <form>${roleRadios('OPERATOR', 'r-role')}
+      <p class="hint">Rolul nou se aplică la următoarea autentificare a utilizatorului.</p>
+      <div class="row"><button type="button" class="btn-secondary">Renunțați</button><button type="submit" class="btn">Salvați rolul</button></div></form></div>`;
+  }
+  if (key === 'deact') {
+    return `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-h" aria-describedby="dlg-d"><h2 id="dlg-h">Dezactivați contul „andrei.m”?</h2>
+      <p id="dlg-d">Andrei Matei nu se mai poate autentifica și iese imediat din aplicație. Facturile emise de el rămân neschimbate. Contul se poate reactiva oricând.</p>
+      <div class="row"><button type="button" class="btn-secondary">Renunțați</button><button type="button" class="btn-danger">Dezactivați</button></div></div>`;
+  }
+  if (key === 'mypw' || key === 'mypwerr') {
+    const e = key === 'mypwerr';
+    return `<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h"><h2 id="dlg-h">Parola mea</h2>
+      <form>${fld('pw-cur', 'Parola actuală', 'password', e ? 'gresita' : '', e ? 'Parola actuală nu este corectă.' : '', '')}
+      ${fld('pw-new', 'Parola nouă', 'password', '', '', 'Cel puțin 12 caractere.')}
+      ${fld('pw-new2', 'Confirmați parola nouă', 'password', '', '', '')}
+      <div class="row"><button type="button" class="btn-secondary">Renunțați</button><button type="submit" class="btn">Schimbați parola</button></div></form></div>`;
+  }
+  return '';
+}
+
+function login() {
+  return `<div class="login-screen">
+    <div class="login-theme">${themeSwitch(theme)}</div>
+    <main class="card" aria-labelledby="lg-h">
+      <h1 id="lg-h">Autentificare</h1>
+      ${fld('lg-u', 'Nume de utilizator', 'text', '', '', '')}
+      ${fld('lg-p', 'Parolă', 'password', '', '', '')}
+      <button type="button" class="btn">Intrați în cont</button>
+    </main></div>`;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (current === 'login') { app.innerHTML = `<div class="app">${login()}</div>`; bindTheme(); return; }
+  const dlg = dialog(current);
+  app.innerHTML = `<div class="app">${header()}<main class="content" id="main">${page(current)}</main>${dlg ? `<div class="scrim">${dlg}</div>` : ''}</div>`;
+  bindTheme();
+}
+
+/* Comutatorul din ecran schimbă tema machetei, ca în aplicație. */
+function bindTheme() {
+  document.querySelectorAll('.theme button').forEach(b => { b.onclick = () => setTheme(b.dataset.theme); });
+}
+function setTheme(t) {
+  theme = t;
+  if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('#seg-theme button').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === t));
+  render();
+}
+
+function seg(id, items, cur, onPick) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === cur}">${l}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); onPick(b.dataset.k); };
+}
+const params = new URLSearchParams(location.search);
+let current = STATES[params.get('state')] ? params.get('state') : 'list';
+let theme = ['light', 'dark'].includes(params.get('theme')) ? params.get('theme') : 'system';
+const size = params.get('size') === 'phone' ? 'phone' : 'desktop';
+const applySize = z => document.getElementById('frame').classList.toggle('phone', z === 'phone');
+seg('seg-state', Object.entries(STATES), current, k => { current = k; render(); });
+seg('seg-theme', [['system', 'Ca sistemul'], ['light', 'Luminos'], ['dark', 'Întunecat']], theme, setTheme);
+seg('seg-size', [['desktop', 'Desktop'], ['phone', 'Telefon 360 px']], size, applySize);
+applySize(size); setTheme(theme);
+</script>
+</body>
+</html>

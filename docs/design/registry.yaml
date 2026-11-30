@@ -51,12 +51,12 @@ designs:
 
   - id: DS-p21-users
     kind: screen
-    summary: Lista utilizatorilor și formularul de utilizator, cu rolul (D-012).
+    summary: Lista conturilor (nume, utilizator, rol, stare, ultima autentificare), contul nou, rolul, dezactivarea și deblocarea (D-066, D-065); include antetul cu comutatorul de temă și „Parola mea” (D-067, D-068) și login-ul cu comutatorul.
     roles: Admin (editează)
     source: none yet
     screenshots: []
-    design_ref: none
-    status: planned
+    design_ref: mocks/DS-p21-users.html
+    status: draft
 
   - id: DS-p21-clients
     kind: screen

@@ -10,6 +10,9 @@
 ## Index
 - D-004 · Roluri: Admin, Operator, Contabil · _superseded-by D-012_
 
+### [Autentificare](decisions/autentificare.md)
+- D-037 · Încercările greșite se numără pe cont; blocarea expiră singură · _superseded-by D-065_
+
 ### [Design](decisions/design.md)
 - D-011 · Design tokens și stil UI din DESIGN.md · _superseded-by D-025_
 
