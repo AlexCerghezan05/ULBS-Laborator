@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lista facturilor</title>
-<!-- DS-p21-invoice-list · status: approved (30.11.2026) · machetă, nu cod de producție.
+<!-- DS-p21-invoice-list · status: approved (30.11.2026, cu status și rest de plată) · machetă, nu cod de producție.
      Doar tokens din docs/design/DESIGN.md (D-025); stilul de bază copiat din DS-p21-invoice-form. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -93,6 +93,10 @@ a { color:var(--color-accent); }
 .label-tag.neutral { color:var(--color-neutral); background:var(--color-neutral-bg); }
 .label-tag.success { color:var(--color-success); background:var(--color-success-bg); }
 .label-tag.warning { color:var(--color-warning); background:var(--color-warning-bg); }
+.label-tag.danger { color:var(--color-danger); background:var(--color-danger-bg); }
+.label-tag.plain { color:var(--color-text-muted); background:var(--color-surface-muted); }
+.label-tag.accent { color:var(--color-accent); background:var(--color-accent-subtle); }
+table.list td.st { white-space:nowrap; }
 
 /* Fields */
 .fields { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:var(--space-4); }
@@ -300,7 +304,7 @@ table.list a:hover { text-decoration:underline; }
       <li>Înlocuiește lista provizorie din DS-p21-app-shell; ecranul stă în cadrul aplicației (antet și meniu), care nu e desenat aici.</li>
       <li>Coloane: număr (serie + număr, link spre factură), data emiterii, termen de plată, client, total cu moneda. Cele mai noi primele (data emiterii, apoi numărul). 50 pe pagină.</li>
       <li>Filtre de bază: client (denumire sau CIF, căutare în text) și perioada după data emiterii (de la / până la). Se aplică la „Filtrează” și rămân în adresa paginii.</li>
-      <li><strong>Fără status</strong> în acest pas: „Plătită”, „Restantă” și „Stornată” vin cu încasările și storno-ul. <strong>„Export XML”</strong> (lângă „Filtrează”, pentru toate rolurile, D-012): o arhivă ZIP cu XML-ul fiecărei facturi care respectă filtrele (client și perioadă); activ doar cu perioada aleasă (D-009).</li>
+      <li><strong>Status</strong> (30.11.2026) ca etichetă cu text: „Plătită”, „Parțial plătită”, „Restantă” (termenul de plată depășit și rest de plată), „Stornată” (stornată integral), „Neîncasată” (fără încasări, termen nedepășit; A1). Storno-urile apar în listă cu eticheta „Storno” și totalul negativ. <strong>„Rest de plată”</strong>: total + storno − încasări; „—” la storno. <strong>„Export XML”</strong> (lângă „Filtrează”, pentru toate rolurile, D-012): o arhivă ZIP cu XML-ul fiecărei facturi și al fiecărui storno care respectă filtrele; activ doar cu perioada aleasă (D-009).</li>
       <li>„Factură nouă” apare doar pentru Admin și Operator (D-012); Contabilul vede lista fără buton.</li>
       <li>Date: S1–S5 din seed (SAMPLES.md, anonimizate) și o factură nouă, Aa0069.</li>
     </ul>
@@ -316,20 +320,21 @@ const I = {
 };
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const ROWS = [
-  { no:'Aa0069', issue:'30.11.2026', due:'30.11.2026', client:'CLIENT EXEMPLU S.R.L.', total:'360.00' },
-  { no:'Bolt88772', issue:'28.11.2026', due:'28.11.2026', client:'Pasager Exemplu', total:'12.80' },
-  { no:'Aa0068', issue:'23.11.2026', due:'23.11.2026', client:'CLIENT EXEMPLU PATRU PERSOANA FIZICA AUTORIZATA', total:'600.00' },
-  { no:'Aa0067', issue:'23.11.2026', due:'23.11.2026', client:'CLIENT EXEMPLU TREI PERSOANA FIZICA AUTORIZATA', total:'600.00' },
-  { no:'Aa0060', issue:'10.11.2026', due:'10.11.2026', client:'CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA', total:'360.00' },
-  { no:'Aa0056', issue:'09.11.2026', due:'09.11.2026', client:'CLIENT EXEMPLU DOI PERSOANA FIZICA AUTORIZATA', total:'600.00' }
+  { no:'Aa0071', issue:'30.11.2026', due:'30.11.2026', client:'CLIENT EXEMPLU S.R.L.', total:'-120.00', st:'STORNO', rest:'—' },
+  { no:'Aa0069', issue:'30.11.2026', due:'30.11.2026', client:'CLIENT EXEMPLU S.R.L.', total:'360.00', st:'PARTIAL', rest:'90.00' },
+  { no:'Bolt88772', issue:'28.11.2026', due:'28.11.2026', client:'Pasager Exemplu', total:'12.80', st:'RESTANTA', rest:'12.80' },
+  { no:'Aa0068', issue:'23.11.2026', due:'23.11.2026', client:'CLIENT EXEMPLU PATRU PERSOANA FIZICA AUTORIZATA', total:'600.00', st:'RESTANTA', rest:'600.00' },
+  { no:'Aa0067', issue:'23.11.2026', due:'23.11.2026', client:'CLIENT EXEMPLU TREI PERSOANA FIZICA AUTORIZATA', total:'600.00', st:'STORNATA', rest:'0.00' },
+  { no:'Aa0060', issue:'10.11.2026', due:'10.11.2026', client:'CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA', total:'360.00', st:'PLATITA', rest:'0.00' },
+  { no:'Aa0056', issue:'09.11.2026', due:'09.11.2026', client:'CLIENT EXEMPLU DOI PERSOANA FIZICA AUTORIZATA', total:'600.00', st:'PLATITA', rest:'0.00' }
 ];
-const LONG = { no:'Aa0070', issue:'30.11.2026', due:'30.11.2026', client:'CLIENT EXEMPLU CU O DENUMIRE FOARTE LUNGA PENTRU VERIFICAREA AFISARII PE MAI MULTE RANDURI PERSOANA FIZICA AUTORIZATA', total:'12345.67' };
+const LONG = { no:'Aa0070', issue:'30.11.2026', due:'30.11.2026', client:'CLIENT EXEMPLU CU O DENUMIRE FOARTE LUNGA PENTRU VERIFICAREA AFISARII PE MAI MULTE RANDURI PERSOANA FIZICA AUTORIZATA', total:'12345.67', st:'NEINCASATA', rest:'12345.67' };
 const STATES = {
   list:     { label:'Listă (S1–S5)', rows:ROWS, role:'operator' },
   exportOk: { label:'Export XML (perioadă)', rows:ROWS, role:'operator', from:'01.11.2026', to:'30.11.2026' },
   exportErr:{ label:'Export XML eșuat', rows:ROWS, role:'operator', from:'01.11.2026', to:'30.11.2026', exportError:true },
   contabil: { label:'Contabil (citire)', rows:ROWS, role:'contabil' },
-  filtered: { label:'Filtru client + perioadă', rows:[ROWS[4]], role:'operator', client:'CLIENT EXEMPLU PERSOANA', from:'01.11.2026', to:'15.11.2026' },
+  filtered: { label:'Filtru client + perioadă', rows:[ROWS[5]], role:'operator', client:'CLIENT EXEMPLU PERSOANA', from:'01.11.2026', to:'15.11.2026' },
   none:     { label:'Fără rezultate', rows:[], role:'operator', client:'CLIENT EXEMPLU S.R.L.', from:'01.10.2026', to:'31.10.2026' },
   empty:    { label:'Nicio factură', rows:[], role:'operator', first:true },
   loading:  { label:'Încărcare', loading:true, role:'operator' },
@@ -352,16 +357,21 @@ function filters(s, dis) {
   ${!(s.from && s.to) && !dis ? `<p class="hint" id="xml-hint">Pentru „Export XML” alegeți perioada (De la, Până la) și apăsați „Filtrează”: se descarcă o arhivă ZIP cu XML-ul fiecărei facturi din listă.</p>` : ''}
   ${s.exportError ? `<div class="banner danger" role="alert">${I.err}<div><h2>Exportul XML nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}`;
 }
+const STATUS = { PLATITA:['success','Plătită'], PARTIAL:['warning','Parțial plătită'], RESTANTA:['danger','Restantă'],
+  STORNATA:['neutral','Stornată'], NEINCASATA:['plain','Neîncasată'], STORNO:['accent','Storno'] };
+const tag = k => `<span class="label-tag ${STATUS[k][0]}">${STATUS[k][1]}</span>`;
 const iso = d => d ? d.split('.').reverse().join('-') : '';
 function table(rows) {
   return `<table class="list"><caption class="sr-only">Facturi emise</caption>
-    <thead><tr><th>Număr</th><th>Data emiterii</th><th>Termen de plată</th><th>Client</th><th class="r">Total</th></tr></thead>
+    <thead><tr><th>Număr</th><th>Data emiterii</th><th>Termen de plată</th><th>Client</th><th class="r">Total</th><th class="r">Rest de plată</th><th>Status</th></tr></thead>
     <tbody>${rows.map(r => `<tr>
       <td><a class="num" href="#">${r.no}</a></td>
       <td class="num d" data-label="Emisă">${r.issue}</td>
       <td class="num d" data-label="Termen">${r.due}</td>
       <td class="cl" title="${esc(r.client)}">${esc(r.client)}</td>
-      <td class="r num">${r.total} Lei</td></tr>`).join('')}</tbody></table>`;
+      <td class="r num">${r.total} Lei</td>
+      <td class="r num d" data-label="Rest:">${r.rest}</td>
+      <td class="st">${tag(r.st)}</td></tr>`).join('')}</tbody></table>`;
 }
 let current;
 function render(key) {

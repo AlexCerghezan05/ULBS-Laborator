@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Factura emisă</title>
-<!-- DS-p21-invoice-view · status: approved (30.11.2026) · machetă, nu cod de producție.
+<!-- DS-p21-invoice-view · status: approved (30.11.2026, cu status, storno și încasări) · (30.11.2026) · machetă, nu cod de producție.
      Doar tokens din docs/design/DESIGN.md (D-025); stilul de bază copiat din DS-p21-invoice-form. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -95,6 +95,11 @@ a { color:var(--color-accent); }
 .label-tag.neutral { color:var(--color-neutral); background:var(--color-neutral-bg); }
 .label-tag.success { color:var(--color-success); background:var(--color-success-bg); }
 .label-tag.warning { color:var(--color-warning); background:var(--color-warning-bg); }
+.label-tag.danger { color:var(--color-danger); background:var(--color-danger-bg); }
+.label-tag.plain { color:var(--color-text-muted); background:var(--color-surface-muted); }
+.label-tag.accent { color:var(--color-accent); background:var(--color-accent-subtle); }
+.rest { display:flex; justify-content:space-between; gap:var(--space-3); max-width:360px; margin-left:auto; padding-top:var(--space-2); font-weight:600; }
+.links { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:var(--space-1); }
 
 /* Fields */
 .fields { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:var(--space-4); }
@@ -300,6 +305,7 @@ table.view td.nm { overflow-wrap:anywhere; }
       <li><strong>Varianta simplă</strong>, read-only, în ordinea SmartBill (S1): furnizorul în stânga, clientul în dreapta, apoi liniile, totalurile și mențiunile. Toate datele sunt copia de la emitere (D-027).</li>
       <li>Liniile ca pe PDF-ul SmartBill: preț unitar fără TVA, valoarea fără TVA și TVA-ul liniei (D-052). Discountul apare sub denumire, doar când există.</li>
       <li><strong>„Descarcă XML”</strong> (buton secundar, în dreapta titlului): descarcă XML-ul e-Factura al facturii (<span class="num">Aa0060.xml</span>), pentru toate rolurile (D-012: Contabilul exportă XML). La eroare, un banner sub titlu. PDF, storno și încasarea vin în pașii lor.</li>
+      <li><strong>Modificare 30.11.2026</strong>: eticheta din titlu arată statusul (Plătită, Parțial plătită, Restantă, Stornată, Neîncasată; „Storno” pe un storno). Butoane: „Descarcă XML” (toate rolurile), „Stornează” (Admin, Operator; nu la seria Bolt, nu la un storno, nu la o factură stornată integral; deschide DS-p21-storno-form), „Înregistrează încasare” (principal, Admin și Operator, doar cu rest de plată; dialogul e în DS-p21-payments). Sub totaluri: „Încasări” (data, mod, chitanță, sumă) și „Rest de plată”, apoi „Storno-uri” cu legăturile spre ele. Pe un storno: „Stornează factura …” cu legătura spre originală, fără încasări.</li>
       <li>„Emisă de” e utilizatorul care a emis factura (D-030), ca „Întocmit de” pe PDF.</li>
       <li>Date: S1 și S5 din seed (SAMPLES.md, anonimizate).</li>
     </ul>
@@ -317,21 +323,31 @@ const CLIENT_S1 = { name:'CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA', rows:[['CI
 const CLIENT_S5 = { name:'Pasager Exemplu', rows:[['CNP','—'],['Adresă','Bucuresti, SECTOR1, Județ: București']] };
 const CLIENT_LONG = { name:'CLIENT EXEMPLU CU O DENUMIRE FOARTE LUNGA PENTRU VERIFICAREA AFISARII PE MAI MULTE RANDURI PERSOANA FIZICA AUTORIZATA',
   rows:[['CIF','76543210'],['Adresă','Str. Fictiva cu Nume Foarte Lung de Strada, Nr.2, Bl. A12, Sc.1, Et.P, Ap.2, Localitatea Exemplu, Comuna Exemplu, Județ: Sibiu']] };
+const STATUS = { PLATITA:['success','Plătită'], PARTIAL:['warning','Parțial plătită'], RESTANTA:['danger','Restantă'],
+  STORNATA:['neutral','Stornată'], NEINCASATA:['plain','Neîncasată'], STORNO:['accent','Storno'] };
+const tag = k => `<span class="label-tag ${STATUS[k][0]}">${STATUS[k][1]}</span>`;
 const M319 = 'Factura este valabila fara semnatura si stampila, conform art. 319 alin. 29 din legea 227/2015.';
+const T69 = { no:'Aa0069', issue:'28.11.2026', due:'05.12.2026', client:{ name:'CLIENT EXEMPLU S.R.L.', rows:[['CIF','RO23456783'],['Reg. com.','J32/456/2019'],['Adresă','Str. Exemplu, Nr.3, Sibiu, Județ: Sibiu']] }, by:'Ion Ionescu',
+  lines:[{ name:'Inchiriere masina 1 zi', um:'buc', qty:'3', price:'99.17', net:'297.52', vat:'62.48' }],
+  vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[] };
 const STATES = {
+  partial: { label:'Parțial plătită, cu storno', ...T69, notes:[M319], status:'PARTIAL', pays:[['30.11.2026','Numerar','Aa 0022','50.00'],['30.11.2026','Transfer','—','100.00']], stornos:[['Aa0071','30.11.2026','-120.00']], rest:'90.00' },
+  stornoDoc: { label:'Storno', ...T69, no:'Aa0071', issue:'30.11.2026', due:'30.11.2026', status:'STORNO', original:'Aa0069',
+    lines:[{ name:'Inchiriere masina 1 zi', um:'buc', qty:'-1', price:'99.17', net:'-99.17', vat:'-20.83' }], vat:[['21%','-99.17','-20.83']], net:'-99.17', vatT:'-20.83', total:'-120.00', notes:[M319] },
+  contabil: { label:'Contabil (citire)', ...T69, notes:[M319], status:'PARTIAL', role:'contabil', pays:[['30.11.2026','Numerar','Aa 0022','50.00'],['30.11.2026','Transfer','—','100.00']], stornos:[['Aa0071','30.11.2026','-120.00']], rest:'90.00' },
   s1:   { label:'Factură (S1)', no:'Aa0060', issue:'10.11.2026', due:'10.11.2026', client:CLIENT_S1, by:'Ion Ionescu',
           lines:[{ name:'Inchiriere masina 7 zile', um:'1', qty:'1', price:'297.52', net:'297.52', vat:'62.48' }],
-          vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[M319] },
+          vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[M319], status:'PLATITA', pays:[['10.11.2026','Numerar','Aa 0021','360.00']], rest:'0.00' },
   s5:   { label:'Cu reducere (S5)', no:'Bolt88772', issue:'28.11.2026', due:'28.11.2026', client:CLIENT_S5, by:'Ion Ionescu',
           lines:[{ name:'Tarif de călătorie', um:'buc', qty:'1', price:'11.98', net:'11.98', vat:'2.52' },
                  { name:'Reducere', um:'buc', qty:'-1', price:'1.40', net:'-1.40', vat:'-0.30' }],
-          vat:[['21%','10.58','2.22']], net:'10.58', vatT:'2.22', total:'12.80', notes:[] },
+          vat:[['21%','10.58','2.22']], net:'10.58', vatT:'2.22', total:'12.80', notes:[], status:'RESTANTA', bolt:true, rest:'12.80' },
   long: { label:'Text lung, discount', no:'Aa0070', issue:'30.11.2026', due:'07.12.2026', client:CLIENT_LONG, by:'Ion Ionescu',
           lines:[{ name:'Inchiriere masina 7 zile, cu asigurare CASCO, scaun pentru copil, kilometraj nelimitat, predare si preluare la Aeroportul International Sibiu, in afara programului de lucru', um:'1', qty:'1', price:'297.52', disc:'10', net:'267.77', vat:'56.23' }],
-          vat:[['21%','267.77','56.23']], net:'267.77', vatT:'56.23', total:'324.00', notes:[M319] },
+          vat:[['21%','267.77','56.23']], net:'267.77', vatT:'56.23', total:'324.00', notes:[M319], status:'NEINCASATA', rest:'324.00' },
   xmlErr: { label:'Eroare la XML', xmlError:true, no:'Aa0060', issue:'10.11.2026', due:'10.11.2026', client:CLIENT_S1, by:'Ion Ionescu',
           lines:[{ name:'Inchiriere masina 7 zile', um:'1', qty:'1', price:'297.52', net:'297.52', vat:'62.48' }],
-          vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[M319] },
+          vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[M319], status:'PLATITA', pays:[['10.11.2026','Numerar','Aa 0021','360.00']], rest:'0.00' },
   loading:  { label:'Încărcare', loading:true },
   notFound: { label:'Negăsită', notFound:true },
   error:    { label:'Eroare', error:true }
@@ -350,8 +366,11 @@ function invoice(s) {
     <td class="r num" data-label="Valoare">${l.net}</td>
     <td class="r num" data-label="TVA">${l.vat}</td></tr>`).join('');
   return `<div class="head"><a class="back" href="#">← Facturi</a>
-      <div class="titlerow"><h1>Factura <span class="num">${s.no}</span></h1><span class="label-tag success">Emisă</span><span class="spacer"></span>
-        <button class="btn" type="button">${I.dl} Descarcă XML</button></div>
+      <div class="titlerow"><h1>${s.status === 'STORNO' ? 'Storno' : 'Factura'} <span class="num">${s.no}</span></h1>${tag(s.status)}<span class="spacer"></span>
+        <button class="btn" type="button">${I.dl} Descarcă XML</button>
+        ${s.role !== 'contabil' && !s.bolt && s.status !== 'STORNO' && s.status !== 'STORNATA' ? '<button class="btn" type="button">Stornează</button>' : ''}
+        ${s.role !== 'contabil' && s.status !== 'STORNO' && s.rest !== '0.00' ? '<button class="btn primary" type="button">Înregistrează încasare</button>' : ''}</div>
+      ${s.original ? `<p class="sm" style="margin:0">Stornează factura <a class="num" href="#">${s.original}</a></p>` : ''}
       ${s.xmlError ? `<div class="banner danger" role="alert">${I.err}<div><h2>XML-ul nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}</div>
     <div class="meta"><div><span>Data emiterii</span><strong class="num">${s.issue}</strong></div>
       <div><span>Termen de plată</span><strong class="num">${s.due}</strong></div><div><span>Monedă</span><strong>RON</strong></div></div>
@@ -365,6 +384,12 @@ function invoice(s) {
       <div class="row grand"><span class="lbl">Total plată</span><span class="val num">${s.total} <span class="cur">Lei</span></span></div></div>
       ${s.notes.length ? `<div class="mentions sm muted" aria-label="Mențiuni legale">${s.notes.map(m => `<p>${esc(m)}</p>`).join('')}</div>` : ''}
     </section>
+    ${s.status === 'STORNO' ? '' : `<section aria-labelledby="h-pay"><h2 id="h-pay">Încasări</h2>
+      ${s.pays && s.pays.length ? `<table class="view"><thead><tr><th>Data</th><th>Mod</th><th>Chitanță</th><th class="r">Sumă (Lei)</th></tr></thead>
+        <tbody>${s.pays.map(p => `<tr><td class="num" data-label="Data">${p[0]}</td><td data-label="Mod">${p[1]}</td><td class="num" data-label="Chitanță">${p[2]}</td><td class="r num" data-label="Sumă">${p[3]}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="muted" style="margin:0">Nicio încasare înregistrată.</p>'}
+      <div class="rest"><span>Rest de plată</span><span class="num">${s.rest} Lei</span></div></section>`}
+    ${s.stornos ? `<section aria-labelledby="h-st"><h2 id="h-st">Storno-uri</h2><ul class="links">${s.stornos.map(x => `<li><a class="num" href="#">${x[0]}</a> <span class="muted num">· ${x[1]} · ${x[2]} Lei</span></li>`).join('')}</ul></section>` : ''}
     <p class="issued-by">Emisă de ${esc(s.by)}</p>`;
 }
 let current;
@@ -384,7 +409,7 @@ function seg(id, items, cur, onPick) {
     el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); onPick(b.dataset.k); };
 }
 const params = new URLSearchParams(location.search);
-let state = STATES[params.get('state')] ? params.get('state') : 's1';
+let state = STATES[params.get('state')] ? params.get('state') : 'partial';
 let theme = ['light','dark'].includes(params.get('theme')) ? params.get('theme') : 'system';
 let size = params.get('size') === 'phone' ? 'phone' : 'desktop';
 const applyTheme = t => { t === 'system' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.setAttribute('data-theme', t); };

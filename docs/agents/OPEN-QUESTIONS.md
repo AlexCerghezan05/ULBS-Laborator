@@ -29,7 +29,7 @@
 - Q-007 · Regula de rotunjire · _answered_
 - Q-008 · Formatul numărului
 - Q-009 · Cursul BNR
-- Q-010 · Storno parțial
+- Q-010 · Storno parțial · _answered_
 - Q-011 · Ce înseamnă o „bucată”
 - Q-015 · U.M. „1” vs „buc” · _answered_
 - Q-023 · Forma discountului · _answered_
@@ -48,15 +48,15 @@
 - Q-048 · U.M. pe factura Bolt (S5) · _answered_
 - Q-050 · Regulile de rotunjire LINE și TOTAL la emitere
 - Q-051 · Factura unei firme neplătitoare de TVA
-- Q-052 · Localitatea clienților din București (SECTOR1–SECTOR6)
-- Q-053 · Denumirea liniei mai lungă de 100 de caractere în XML
+- Q-052 · Localitatea clienților din București (SECTOR1–SECTOR6) · _answered_
+- Q-053 · Denumirea liniei mai lungă de 100 de caractere în XML · _answered_
 
 ### [Incasari](questions/incasari.md)
-- Q-012 · Încasări în tranșe
+- Q-012 · Încasări în tranșe · _answered_
 - Q-016 · Chitanțele în aplicație · _answered_
 - Q-019 · Reminder-e de plată
 - Q-032 · Emailul clientului pentru reminder-e · _answered_
-- Q-036 · Încasări peste totalul facturii
+- Q-036 · Încasări peste totalul facturii · _answered_
 
 ### [Proiect](questions/proiect.md)
 - Q-001 · What will this repo hold, and in which stack? · _answered_

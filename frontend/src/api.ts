@@ -111,8 +111,12 @@ export type Preview = {
   netTotal: number; vatTotal: number; total: number; legalNotes: string[];
 };
 
+/** Statusul din listă și de pe pagina facturii (A1); STORNO pe un storno. */
+export type InvoiceStatus = 'PLATITA' | 'PARTIAL' | 'RESTANTA' | 'STORNATA' | 'NEINCASATA' | 'STORNO';
+
 export type InvoiceListItem = {
   id: number; docType: string; number: string; issueDate: string; dueDate: string; clientName: string; total: number; currency: string;
+  status: InvoiceStatus; remaining: number | null;
 };
 export type InvoicePage = { items: InvoiceListItem[]; total: number; page: number; pageSize: number };
 
@@ -129,6 +133,34 @@ export type InvoiceView = {
   }[];
   vatSummary: { vatRateCode: string; vatPercent: number; taxableAmount: number; vatAmount: number }[];
   netTotal: number; vatTotal: number; total: number; legalNotes: string[]; issuedBy: string;
+  status: InvoiceStatus; remaining: number | null; stornoAllowed: boolean;
+  originalInvoice: { id: number; number: string } | null;
+  stornos: StornoRef[];
+  payments: { id: number; paidOn: string; method: PaymentMethod; receiptNumber: string | null; amount: number }[];
+};
+
+export type StornoRef = { id: number; number: string; issueDate: string; total: number };
+export type PaymentMethod = 'NUMERAR' | 'TRANSFER';
+
+/** Linia facturii de stornat (D-059): remaining are semnul liniei; remainingNet/Vat = ce a rămas din valoare. */
+export type StornoFormLine = {
+  lineId: number; position: number; name: string; unit: string; quantity: number; stornoed: number; remaining: number;
+  grossUnitPrice: number; discountPercent: number; vatRateCode: string; vatPercent: number; remainingNet: number; remainingVat: number;
+};
+export type StornoForm = {
+  invoiceId: number; number: string; clientName: string; seriesName: string; today: string;
+  lines: StornoFormLine[]; stornos: StornoRef[];
+};
+export type StornoRequest = { issueDate: string; lines: { lineId: number; quantity: string }[] };
+
+export type PaymentRequest = { paidOn: string; amount: string; method: PaymentMethod };
+export type PaymentListItem = {
+  id: number; paidOn: string; invoiceId: number; invoiceNumber: string; clientName: string; method: PaymentMethod;
+  receiptNumber: string | null; amount: number; currency: string;
+};
+export type ClientBalance = {
+  clientId: number; name: string; cif: string | null; currency: string;
+  invoiced: number; storno: number; paid: number; balance: number; overdue: number;
 };
 
 /** Erorile 422 și 409 au în ApiError.detail câmpul („field”) sau cota („vatRateCode”). */
@@ -148,6 +180,13 @@ export const issueInvoice = (r: InvoiceRequest) => send<{ id: number; number: st
 export const listInvoices = (f: { q?: string; from?: string; to?: string; page?: number }) =>
   send<InvoicePage>('GET', `/api/invoices?${qs(f)}`);
 export const getInvoice = (id: string) => send<InvoiceView>('GET', `/api/invoices/${encodeURIComponent(id)}`);
+export const getStornoForm = (id: string) => send<StornoForm>('GET', `/api/invoices/${encodeURIComponent(id)}/storno-form`);
+export const issueStorno = (id: string, r: StornoRequest) =>
+  send<{ id: number; number: string }>('POST', `/api/invoices/${encodeURIComponent(id)}/storno`, r);
+export const registerPayment = (id: number, r: PaymentRequest) =>
+  send<{ id: number; receiptNumber: string | null }>('POST', `/api/invoices/${id}/payments`, r);
+export const listPayments = (f: { q?: string; from?: string; to?: string }) => send<PaymentListItem[]>('GET', `/api/payments?${qs(f)}`);
+export const listBalances = (q?: string) => send<ClientBalance[]>('GET', `/api/clients/balances?${qs({ q })}`);
 
 /**
  * Descarcă un fișier de la /api (XML-ul e-Factura sau arhiva ZIP, C-002) și îl salvează în browser

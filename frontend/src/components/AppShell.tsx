@@ -35,6 +35,8 @@ function Nav() {
   return (
     <nav className="nav" aria-label="Meniu principal">
       <NavLink to="/facturi">Facturi</NavLink>
+      <NavLink to="/incasari">Încasări</NavLink>
+      <NavLink to="/sold-clienti">Sold clienți</NavLink>
     </nav>
   );
 }

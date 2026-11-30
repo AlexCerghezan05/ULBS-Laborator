@@ -114,6 +114,18 @@ class InvoiceIssueIT {
                 String.class, inv.get("id"))).containsExactly(ART_319);
     }
 
+    /** D-060 (Q-053): denumirea liniei are cel mult 100 de caractere (BR-RO-L100), la emitere și la previzualizare. */
+    @Test
+    void aLineNameLongerThan100CharactersIsRejected() throws Exception {
+        String name100 = "N".repeat(100);
+        String long101 = s1Line().replace("Inchiriere masina 7 zile", name100 + "X");
+        expectError(body(series, client, today(), null, List.of(long101)), 422, "{\"error\":\"VALIDATION\",\"field\":\"lines[0].name\"}");
+        fx.preview(session, body(series, client, today(), null, List.of(long101)))
+                .andExpect(status().is(422)).andExpect(content().json("{\"error\":\"VALIDATION\",\"field\":\"lines[0].name\"}", true));
+        fx.issue(session, body(series, client, today(), null, List.of(s1Line().replace("Inchiriere masina 7 zile", name100))))
+                .andExpect(status().isCreated());
+    }
+
     @Test
     void consecutiveIssuesGetConsecutiveNumbers() throws Exception {
         fx.issue(session, body(series, client, today(), null, List.of(s1Line()))).andExpect(status().isCreated());

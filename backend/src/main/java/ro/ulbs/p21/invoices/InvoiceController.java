@@ -25,6 +25,8 @@ import ro.ulbs.p21.invoices.InvoiceDtos.InvoiceRequest;
 import ro.ulbs.p21.invoices.InvoiceDtos.Issued;
 import ro.ulbs.p21.invoices.InvoiceDtos.Page;
 import ro.ulbs.p21.invoices.InvoiceDtos.Preview;
+import ro.ulbs.p21.invoices.InvoiceDtos.StornoForm;
+import ro.ulbs.p21.invoices.InvoiceDtos.StornoRequest;
 import ro.ulbs.p21.invoices.InvoiceDtos.View;
 import ro.ulbs.p21.web.ApiException;
 
@@ -114,7 +116,7 @@ class InvoiceController {
     @ApiResponse(responseCode = "200", description = "O pagină de facturi.", content = @Content(mediaType = "application/json",
             examples = @ExampleObject(name = "OK", value = """
                     {"items":[{"id":1,"docType":"FACTURA","number":"Aa0060","issueDate":"2026-11-10","dueDate":"2026-11-10",\
-                    "clientName":"CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA","total":360.00,"currency":"RON"}],\
+                    "clientName":"CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA","total":360.00,"currency":"RON","status":"PLATITA","remaining":0.00}],\
                     "total":1,"page":0,"pageSize":50}""")))
     @ApiResponse(responseCode = "422", description = "Un filtru e greșit; field e numele lui.", content = @Content(mediaType = "application/json",
             schema = @Schema(ref = ERR), examples = @ExampleObject(name = "VALIDATION", value = "{\"error\":\"VALIDATION\",\"field\":\"from\"}")))
@@ -129,7 +131,47 @@ class InvoiceController {
         return new Page(repo.page(query, from, to, page), repo.count(query, from, to), page, InvoiceRepository.PAGE_SIZE);
     }
 
-    @Operation(summary = "Factura emisă", description = "Datele copiate la emitere (D-027), liniile, TVA-ul pe cote, mențiunile și emitentul (D-030).")
+    @Operation(summary = "Datele formularului de storno",
+            description = "Liniile facturii cu cantitatea stornată deja și cea rămasă, și storno-urile anterioare (D-059).")
+    @ApiResponse(responseCode = "200", description = "Formularul.", content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = StornoForm.class)))
+    @ApiResponse(responseCode = "404", description = "Nu există o factură cu acest id.", content = @Content(mediaType = "application/json",
+            schema = @Schema(ref = ERR), examples = @ExampleObject(name = "NOT_FOUND", value = "{\"error\":\"NOT_FOUND\"}")))
+    @ApiResponse(responseCode = "422", description = "Documentul nu se poate storna: storno, serie EXTERN (D-048) sau altă monedă decât RON.",
+            content = @Content(mediaType = "application/json", schema = @Schema(ref = ERR),
+                    examples = @ExampleObject(name = "STORNO_NOT_ALLOWED", value = "{\"error\":\"STORNO_NOT_ALLOWED\"}")))
+    @PreAuthorize(Access.WRITE)
+    @GetMapping("/api/invoices/{id}/storno-form")
+    StornoForm stornoForm(@PathVariable long id) {
+        return service.stornoForm(id);
+    }
+
+    @Operation(summary = "Emite un storno total sau parțial",
+            description = "Pe fiecare linie, cantitatea de stornat (pozitivă; 0 = linia nu se stornează), cel mult cât a rămas nestornat. "
+                    + "Storno-ul ia următorul număr din seria facturii, are cantitățile cu semn opus și e legat de factură (D-059).")
+    @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(examples = @ExampleObject(name = "Total S1",
+            value = "{\"issueDate\":\"2026-11-30\",\"lines\":[{\"lineId\":1,\"quantity\":\"1\"}]}")))
+    @ApiResponse(responseCode = "201", description = "Storno-ul emis; Location: /api/invoices/{id}.", content = @Content(mediaType = "application/json",
+            schema = @Schema(implementation = Issued.class), examples = @ExampleObject(name = "OK", value = "{\"id\":8,\"number\":\"Aa0070\"}")))
+    @ApiResponse(responseCode = "404", description = "Nu există o factură cu acest id.", content = @Content(mediaType = "application/json",
+            schema = @Schema(ref = ERR), examples = @ExampleObject(name = "NOT_FOUND", value = "{\"error\":\"NOT_FOUND\"}")))
+    @ApiResponse(responseCode = "422", description = "Storno-ul nu se emite; nu se consumă niciun număr.", content = @Content(mediaType = "application/json",
+            schema = @Schema(ref = ERR), examples = {
+                    @ExampleObject(name = "VALIDATION", value = "{\"error\":\"VALIDATION\",\"field\":\"lines[0].quantity\"}"),
+                    @ExampleObject(name = "STORNO_EXCEEDS_REMAINING", value = "{\"error\":\"STORNO_EXCEEDS_REMAINING\",\"field\":\"lines[0].quantity\"}"),
+                    @ExampleObject(name = "STORNO_TOTAL_POSITIVE", value = "{\"error\":\"STORNO_TOTAL_POSITIVE\"}"),
+                    @ExampleObject(name = "STORNO_NOT_ALLOWED", value = "{\"error\":\"STORNO_NOT_ALLOWED\"}"),
+                    @ExampleObject(name = "ISSUE_DATE_IN_FUTURE", value = "{\"error\":\"ISSUE_DATE_IN_FUTURE\"}"),
+                    @ExampleObject(name = "ISSUE_DATE_BEFORE_LAST", value = "{\"error\":\"ISSUE_DATE_BEFORE_LAST\"}")}))
+    @PreAuthorize(Access.WRITE)
+    @PostMapping("/api/invoices/{id}/storno")
+    ResponseEntity<Issued> storno(@PathVariable long id, @RequestBody StornoRequest body, @AuthenticationPrincipal AppPrincipal principal) {
+        Issued issued = service.storno(id, body, principal.id());
+        return ResponseEntity.created(URI.create("/api/invoices/" + issued.id())).body(issued);
+    }
+
+    @Operation(summary = "Factura emisă", description = "Datele copiate la emitere (D-027), liniile, TVA-ul pe cote, mențiunile și emitentul (D-030); "
+            + "statusul, restul de plată, încasările și storno-urile; pe un storno, factura originală.")
     @ApiResponse(responseCode = "200", description = "Factura.", content = @Content(mediaType = "application/json",
             schema = @Schema(implementation = View.class)))
     @ApiResponse(responseCode = "404", description = "Nu există o factură cu acest id.", content = @Content(mediaType = "application/json",

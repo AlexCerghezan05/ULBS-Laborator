@@ -7,6 +7,8 @@
 | `S3.txt`, `S3.xml` | Aa0067 | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
 | `S4.txt`, `S4.xml` | Aa0068 | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
 | `S5.txt`, `S5.xml` | Bolt 88772 | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
+| `STORNO-S1.txt`, `STORNO-S1.xml` | storno total al Aa0060 (D-059) | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
+| `STORNO-TEST.txt`, `STORNO-TEST.xml` | storno parțial al unei facturi de test (discount, două cote, reducere) | VALID, 0 erori, 0 avertismente | `{"stare":"ok"}` |
 
 `S*.xml` sunt XML-urile generate de aplicație pentru facturile anonimizate din SAMPLES.md
 (aceleași date ca pe „Descarcă XML”). Artefactele locale, cu sursa și versiunea:

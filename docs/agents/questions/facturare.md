@@ -33,12 +33,13 @@
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
 
 ## Q-010 · Storno parțial
-- **Status:** open
+- **Status:** answered
+- **Answer:** Storno total sau parțial pe o factură emisă: se aleg liniile și cantitățile, cu cantități negative, în aceeași serie, legat de originală, fără să depășească ce a rămas nestornat (Alexandru Cerghezan, 30.11.2026, planul „Storno, încasări și sold”). Decizia: D-059.
 - **Context:** Clientul a făcut doar storno total. Cum ar arăta un storno parțial pentru el (fișa îl cere)?
 - **Blocks:** Storno parțial.
 - **Who answers:** Alexandru Cerghezan (răspunsul vine de la client, Aura Logistic SRL)
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## Q-011 · Ce înseamnă o „bucată”
 - **Status:** open
@@ -183,15 +184,20 @@
 - **Source:** planul „Emiterea facturilor, cap-coadă (RON)”, 30.11.2026
 
 ## Q-052 · Localitatea clienților din București (SECTOR1–SECTOR6)
-- **Status:** open
+- **Status:** answered
+- **Answer:** Se validează la crearea clientului: cu județul RO-B, localitatea e SECTOR1–SECTOR6, aleasă dintr-o listă (Alexandru Cerghezan, 30.11.2026, planul „Storno, încasări și sold”). Decizia: D-060.
 - **Context:** CIUS-RO (BR-RO-100, fatală) cere ca, pentru județul `RO-B`, localitatea din XML să fie `SECTOR1` … `SECTOR6`. Clientul S5 are deja `SECTOR1`, dar formularul „Client nou” (și firma) acceptă orice text la localitate, de ex. „București”, iar XML-ul acelei facturi ar fi respins de ANAF. Se validează localitatea la crearea clientului (listă cu sectoarele când județul e `RO-B`), se transformă la export sau rămâne responsabilitatea utilizatorului?
 - **Blocks:** XML valid pentru clienții noi din București.
 - **Who answers:** Alexandru Cerghezan
 - **Source:** planul „Export e-Factura”, 30.11.2026 (A9)
+- **Confirmed:** 2026-11-30
 
 ## Q-053 · Denumirea liniei mai lungă de 100 de caractere în XML
-- **Status:** open
+- **Status:** answered
+- **Answer:** Denumirea liniei are cel mult 100 de caractere, validat la emitere și în formular (Alexandru Cerghezan, 30.11.2026, planul „Storno, încasări și sold”). Decizia: D-060.
 - **Context:** CIUS-RO (BR-RO-L100, fatală) acceptă cel mult 100 de caractere la numele articolului (BT-153), dar `invoice_line.name` are până la 300 și formularul nu limitează textul. O factură cu o linie mai lungă (de ex. starea „text lung” din DS-p21-invoice-form) se emite, dar XML-ul ei e respins de ANAF. Se limitează denumirea la 100 de caractere la emitere, se mută restul în descrierea articolului (BT-154) la export, sau altceva?
 - **Blocks:** XML valid pentru liniile cu denumire lungă.
 - **Who answers:** Alexandru Cerghezan
 - **Source:** build-ul „Export e-Factura”, 30.11.2026 (schematron-ul CIUS-RO 1.0.9)
+- **Confirmed:** 2026-11-30
+

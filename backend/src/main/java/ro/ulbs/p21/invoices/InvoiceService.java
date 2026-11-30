@@ -17,6 +17,9 @@ import ro.ulbs.p21.invoices.InvoiceDtos.LineRequest;
 import ro.ulbs.p21.invoices.InvoiceDtos.Preview;
 import ro.ulbs.p21.invoices.InvoiceDtos.PreviewLine;
 import ro.ulbs.p21.invoices.InvoiceDtos.PreviewVat;
+import ro.ulbs.p21.invoices.InvoiceDtos.StornoForm;
+import ro.ulbs.p21.invoices.InvoiceDtos.StornoLineRequest;
+import ro.ulbs.p21.invoices.InvoiceDtos.StornoRequest;
 import ro.ulbs.p21.invoices.InvoiceRepository.Company;
 import ro.ulbs.p21.invoices.InvoiceRepository.NewLine;
 import ro.ulbs.p21.invoices.InvoiceRepository.VatRate;
@@ -38,8 +41,11 @@ class InvoiceService {
     static final String DEFAULT_UNIT = "buc";
     /** Poziția liniei e smallint; o limită clară înainte de baza de date. */
     private static final int MAX_LINES = 1000;
+    static final int MAX_LINE_NAME = 100;
     /** SQLSTATE ridicat de trigger-ul de numerotare (V11) pentru o dată înaintea ultimei facturi. */
     private static final String ISSUE_DATE_BEFORE_LAST = "P0P21";
+    /** SQLSTATE ridicat de V12 când storno-ul trece de ce a rămas nestornat (D-059). */
+    private static final String STORNO_LIMIT = "P0P23";
     private static final BigDecimal HUNDRED = new BigDecimal("100");
 
     private final InvoiceRepository repo;
@@ -84,7 +90,8 @@ class InvoiceService {
             if (l.productId() != null && !repo.productExists(l.productId())) {
                 throw ApiException.invalid(f + "productId");
             }
-            String name = Check.text(l.name(), 300, f + "name");
+            // D-060 (Q-053): CIUS-RO acceptă cel mult 100 de caractere la numele articolului (BR-RO-L100).
+            String name = Check.text(l.name(), MAX_LINE_NAME, f + "name");
             String unit = Check.text(l.unit(), 16, f + "unit");
             BigDecimal qty = Check.decimal(l.quantity(), 4, f + "quantity");
             if (qty.signum() == 0) {
@@ -124,7 +131,7 @@ class InvoiceService {
             LineRequest l = valid.get(i);
             InvoiceCalculator.LineResult r = result.lines().get(i);
             newLines.add(new NewLine(l.productId(), l.name(), l.unit(), l.quantity(), r.unitPrice(), l.discountPercent(),
-                    l.vatRateCode(), r.netAmount(), l.grossUnitPrice(), r.vatAmount()));
+                    l.vatRateCode(), r.netAmount(), l.grossUnitPrice(), r.vatAmount(), null));
         }
         List<String> categories = valid.stream().map(l -> rates.get(l.vatRateCode()).categoryCode()).toList();
         return new Calculated(newLines, result, LegalNotes.of(company.vatOnCollection(), categories), rates);
@@ -178,5 +185,123 @@ class InvoiceService {
         }
         repo.insertChildren(id, c.lines(), c.result().vat(), c.notes());
         return new Issued(id, repo.number(id));
+    }
+
+    /** Factura de stornat, cu lock (D-059): doar o FACTURA în RON dintr-o serie CONTOR (D-048). */
+    private InvoiceRepository.StornoTarget stornoTarget(long id) {
+        InvoiceRepository.StornoTarget t = repo.lockForStorno(id)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND"));
+        if (!"FACTURA".equals(t.docType()) || !"CONTOR".equals(t.numbering()) || !"RON".equals(t.currency())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "STORNO_NOT_ALLOWED");
+        }
+        return t;
+    }
+
+    /** Liniile cu ce a rămas nestornat (DS-p21-storno-form); lock-ul e scurt, cât citirea. */
+    @Transactional
+    public StornoForm stornoForm(long id) {
+        InvoiceRepository.StornoTarget t = stornoTarget(id);
+        return new StornoForm(t.id(), t.number(), t.clientName(), t.seriesName(), today(), repo.stornoFormLines(id), repo.stornos(id));
+    }
+
+    /**
+     * Storno total sau parțial (D-059), după PATTERN-003: lock pe factura originală, tot calculul,
+     * apoi storno-ul în seria ei și liniile legate de liniile originale. Cantitățile sunt negative
+     * (pozitive pe linia de reducere); o linie stornată pe tot restul ia exact restul sumelor.
+     */
+    @Transactional
+    public Issued storno(long id, StornoRequest request, long userId) {
+        InvoiceRepository.StornoTarget target = stornoTarget(id);
+        company();
+        LocalDate issueDate = request.issueDate();
+        if (issueDate == null) {
+            throw ApiException.invalid("issueDate");
+        }
+        if (issueDate.isAfter(today())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "ISSUE_DATE_IN_FUTURE");
+        }
+        if (request.lines() == null || request.lines().isEmpty()) {
+            throw ApiException.invalid("lines");
+        }
+        Map<Long, InvoiceRepository.OriginalLine> originals = new java.util.LinkedHashMap<>();
+        for (InvoiceRepository.OriginalLine l : repo.originalLines(id)) {
+            originals.put(l.id(), l);
+        }
+        Map<Long, BigDecimal> chosen = new java.util.HashMap<>();
+        for (int i = 0; i < request.lines().size(); i++) {
+            StornoLineRequest l = request.lines().get(i);
+            String f = "lines[" + i + "].";
+            if (l == null || l.lineId() == null || !originals.containsKey(l.lineId()) || chosen.containsKey(l.lineId())) {
+                throw ApiException.invalid(f + "lineId");
+            }
+            BigDecimal qty = Check.decimal(l.quantity(), 4, f + "quantity");
+            if (qty.signum() < 0) {
+                throw ApiException.invalid(f + "quantity");
+            }
+            InvoiceRepository.OriginalLine o = originals.get(l.lineId());
+            if (qty.compareTo(o.quantity().add(o.stornoedQuantity()).abs()) > 0) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "STORNO_EXCEEDS_REMAINING", "field", f + "quantity");
+            }
+            chosen.put(l.lineId(), qty);
+        }
+
+        List<InvoiceRepository.OriginalLine> lines = originals.values().stream()
+                .filter(o -> chosen.get(o.id()) != null && chosen.get(o.id()).signum() > 0).toList();
+        if (lines.isEmpty()) {
+            throw ApiException.invalid("lines");
+        }
+        List<InvoiceCalculator.LineInput> inputs = new ArrayList<>();
+        List<InvoiceCalculator.LineResult> results = new ArrayList<>();
+        for (InvoiceRepository.OriginalLine o : lines) {
+            BigDecimal remaining = o.quantity().add(o.stornoedQuantity());
+            BigDecimal qty = chosen.get(o.id()).multiply(BigDecimal.valueOf(-o.quantity().signum()));
+            InvoiceCalculator.LineInput in = new InvoiceCalculator.LineInput(qty, o.grossUnitPrice(), o.discountPercent(),
+                    o.vatRateCode(), o.vatPercent());
+            inputs.add(in);
+            if (qty.negate().compareTo(remaining) == 0) {
+                // Tot restul: exact ce n-a fost încă stornat din net și TVA, fără o nouă rotunjire.
+                BigDecimal net = o.netAmount().add(o.stornoedNet()).negate();
+                BigDecimal vat = o.vatAmount().add(o.stornoedVat()).negate();
+                results.add(new InvoiceCalculator.LineResult(net.add(vat), net, vat, o.unitPrice()));
+            } else {
+                results.add(InvoiceCalculator.line(in));
+            }
+        }
+        InvoiceCalculator.Result result = InvoiceCalculator.summarize(inputs, results);
+        if (result.total().signum() > 0) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "STORNO_TOTAL_POSITIVE");
+        }
+        if (target.total().add(target.stornoSum()).add(result.total()).signum() < 0) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "STORNO_EXCEEDS_REMAINING");
+        }
+        for (InvoiceCalculator.VatGroup g : result.vat()) {
+            if (!g.withinTolerance()) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "VAT_ROUNDING_TOLERANCE", "vatRateCode", g.vatRateCode());
+            }
+        }
+
+        long stornoId;
+        try {
+            stornoId = repo.insertStorno(id, issueDate, result.netTotal(), result.vatTotal(), result.total(), userId);
+        } catch (DataAccessException e) {
+            if (e.getMostSpecificCause() instanceof SQLException sql) {
+                if (ISSUE_DATE_BEFORE_LAST.equals(sql.getSQLState())) {
+                    throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "ISSUE_DATE_BEFORE_LAST");
+                }
+                if (STORNO_LIMIT.equals(sql.getSQLState())) {
+                    throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "STORNO_EXCEEDS_REMAINING");
+                }
+            }
+            throw e;
+        }
+        List<NewLine> newLines = new ArrayList<>();
+        for (int i = 0; i < lines.size(); i++) {
+            InvoiceRepository.OriginalLine o = lines.get(i);
+            InvoiceCalculator.LineResult r = results.get(i);
+            newLines.add(new NewLine(o.productId(), o.name(), o.unit(), inputs.get(i).quantity(), r.unitPrice(), o.discountPercent(),
+                    o.vatRateCode(), r.netAmount(), o.grossUnitPrice(), r.vatAmount(), o.id()));
+        }
+        repo.insertChildren(stornoId, newLines, result.vat(), repo.legalNotes(id));
+        return new Issued(stornoId, repo.number(stornoId));
     }
 }

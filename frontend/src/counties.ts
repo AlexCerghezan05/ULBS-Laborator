@@ -14,3 +14,13 @@ export const COUNTIES: [code: string, name: string][] = [
 export function countyName(code: string): string {
   return COUNTIES.find(([c]) => c === code)?.[1] ?? code;
 }
+
+/** D-060 (Q-052): în București (RO-B) localitatea e sectorul, SECTOR1–SECTOR6 (CIUS-RO, BR-RO-100). */
+export const BUCHAREST = 'RO-B';
+export const SECTORS = ['SECTOR1', 'SECTOR2', 'SECTOR3', 'SECTOR4', 'SECTOR5', 'SECTOR6'];
+
+/** Localitatea e validă pentru județ: orice text nevid, iar în București doar un sector. */
+export function cityValid(countyCode: string, city: string): boolean {
+  if (!city.trim()) return false;
+  return countyCode !== BUCHAREST || SECTORS.includes(city);
+}

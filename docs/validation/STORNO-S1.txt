@@ -1,0 +1,9 @@
+Storno total al facturii Aa0060 (S1) · XML generat de aplicație
+Validare locală: UBL 2.1 XSD (OASIS) · CIUS-RO 1.0.9 (ANAF) · EN 16931 1.3.17 (CEN)
+Rezultat: VALID (0 erori fatale, 0 avertismente)
+
+[UBL 2.1 XSD] fără erori și fără avertismente
+
+[CIUS-RO 1.0.9] fără erori și fără avertismente
+
+[EN 16931 1.3.17] fără erori și fără avertismente

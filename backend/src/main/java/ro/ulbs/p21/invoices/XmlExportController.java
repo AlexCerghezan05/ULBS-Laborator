@@ -28,8 +28,8 @@ import ro.ulbs.p21.web.ApiException;
 
 /**
  * Exportul e-Factura (D-009, C-002): XML-ul unei facturi și arhiva ZIP pentru filtrele listei.
- * Citire pentru Admin, Operator și Contabil (D-012). Doar facturile (FACTURA); storno-ul și
- * proforma vin cu pașii lor.
+ * Citire pentru Admin, Operator și Contabil (D-012). Facturile și storno-urile (D-059); proforma
+ * nu are XML.
  */
 @RestController
 class XmlExportController {

@@ -205,3 +205,28 @@ tr.more td { padding-top: 0; }
   .form-actions .pf-none { flex: 1 1 100%; flex-direction: column; text-align: center; }
   .dialog .two { grid-template-columns: 1fr; }
 }
+
+/* ---------- Storno, încasări, sold (DS-p21-storno-form, -payments, -client-balance; status în listă și pe factură) ---------- */
+.label-tag.warning { color: var(--color-warning); background: var(--color-warning-bg); }
+.label-tag.danger { color: var(--color-danger); background: var(--color-danger-bg); }
+.label-tag.neutral { color: var(--color-neutral); background: var(--color-neutral-bg); }
+.label-tag.plain { color: var(--color-text-muted); background: var(--color-surface-muted); }
+.label-tag.accent { color: var(--color-accent); background: var(--color-accent-subtle); }
+.page a.btn-secondary { color: var(--color-text); text-decoration: none; }
+.titlerow .section-h { margin: 0; }
+.client-line { margin: 0; overflow-wrap: anywhere; }
+.form-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-end; }
+.form-row .field { width: 200px; }
+table.view td.qin { width: 120px; }
+table.view td.qin .input { text-align: right; }
+table.list td.st { white-space: nowrap; }
+table.list tfoot td { font-weight: 600; background: var(--color-surface-muted); border-bottom: 0; }
+.rest { display: flex; justify-content: space-between; gap: var(--space-3); max-width: 360px; margin-left: auto; padding-top: var(--space-2); font-weight: 600; }
+.links { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); }
+.dialog .hint { margin: 0; }
+@container (max-width: 767px) {
+  .form-row .field { width: 100%; }
+  table.view td.qin { width: 100%; }
+  table.view td.qin .input { text-align: left; }
+  .form-actions .btn, .form-actions .btn-secondary { flex: 1 1 100%; justify-content: center; }
+}

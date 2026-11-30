@@ -34,9 +34,11 @@ insert into client (client_type, name, address, city, county_code)
 select 'PF', 'Pasager Exemplu', 'Bucuresti', 'SECTOR1', 'RO-B'
 where not exists (select 1 from client where client_type = 'PF' and name = 'Pasager Exemplu');
 
--- Seria Aa (D-005) și seria externă Bolt (D-048). Fără serie de proformă (D-017).
+-- Seria Aa (D-005), seria de chitanțe Aa (ca în producție, D-051; chitanța la numerar, D-033) și
+-- seria externă Bolt (D-048). Fără serie de proformă (D-017).
 insert into series (name, doc_type, number_width, numbering) values
     ('Aa', 'FACTURA', 4, 'CONTOR'),
+    ('Aa', 'CHITANTA', 4, 'CONTOR'),
     ('Bolt', 'FACTURA', 5, 'EXTERN')
 on conflict (name, doc_type) do nothing;
 

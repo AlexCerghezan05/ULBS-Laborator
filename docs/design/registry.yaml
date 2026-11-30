@@ -78,7 +78,7 @@ designs:
 
   - id: DS-p21-invoice-list
     kind: screen
-    summary: Lista facturilor cu filtre (status, client, perioadă, restante), status ca etichetă, export XML în lot (D-009). Implementat pe 30.11.2026 - lista cu filtrele de bază (client, perioadă), 50 pe pagină; „Export XML” (ZIP pentru filtrele aplicate, doar cu perioadă) din 30.11.2026; statusul și restantele vin cu pașii lor.
+    summary: Lista facturilor cu filtre (status, client, perioadă, restante), status ca etichetă, export XML în lot (D-009). Implementat pe 30.11.2026 - lista cu filtrele de bază (client, perioadă), 50 pe pagină; „Export XML” (ZIP pentru filtrele aplicate, doar cu perioadă, cu storno-urile); coloanele „Rest de plată” și „Status” (Plătită, Parțial plătită, Restantă, Stornată, Neîncasată; Storno pe un storno). Filtrul pe status și restante nu e încă.
     roles: Admin, Operator (tot); Contabil (citire și export)
     source: frontend/src/pages/InvoiceListPage.tsx
     screenshots: [screens/DS-p21-invoice-list.light.png, screens/DS-p21-invoice-list.dark.png]
@@ -96,7 +96,7 @@ designs:
 
   - id: DS-p21-invoice-view
     kind: screen
-    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only; „Descarcă XML” (D-009) din 30.11.2026; PDF, storno și încasarea vin cu pașii lor.
+    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only; „Descarcă XML” (D-009); statusul în titlu, „Stornează” (DS-p21-storno-form) și „Înregistrează încasare” (dialogul din DS-p21-payments), încasările cu restul de plată și storno-urile legate; pe un storno, legătura spre factura originală. PDF-ul, proforma și reminder-ul vin cu pașii lor.
     roles: Admin, Operator (toate acțiunile); Contabil (citire, PDF, XML)
     source: frontend/src/pages/InvoiceViewPage.tsx
     screenshots: [screens/DS-p21-invoice-view.light.png, screens/DS-p21-invoice-view.dark.png]
@@ -105,30 +105,30 @@ designs:
 
   - id: DS-p21-storno-form
     kind: screen
-    summary: Storno total sau parțial al unei facturi, legat de originală, pe seria facturii (D-005).
+    summary: Storno total sau parțial al unei facturi, legat de originală, pe seria facturii (D-048, D-059) - pe fiecare linie cantitatea de stornat, implicit tot ce a rămas, cel mult cât a rămas; valorile și totalul storno; data emiterii (D-056). Stări - încărcare, eroare, peste rămas, total pozitiv, emitere eșuată, text lung.
     roles: Admin, Operator
-    source: none yet
-    screenshots: []
-    design_ref: none
-    status: planned
+    source: frontend/src/pages/StornoFormPage.tsx, frontend/src/stornoForm.ts
+    screenshots: [screens/DS-p21-storno-form.light.png, screens/DS-p21-storno-form.dark.png]
+    design_ref: mocks/DS-p21-storno-form.html
+    status: implemented
 
   - id: DS-p21-payments
     kind: screen
-    summary: Lista încasărilor și formularul de încasare (parțială, multiplă, numerar sau transfer); chitanța pentru numerar.
+    summary: Lista încasărilor (filtre client și perioadă, total) și dialogul „Înregistrează încasare” de pe pagina facturii (parțială, multiplă, numerar sau transfer, cel mult restul de plată, D-058); chitanța pentru numerar (D-033).
     roles: Admin, Operator (editează); Contabil (citire)
-    source: none yet
-    screenshots: []
-    design_ref: none
-    status: planned
+    source: frontend/src/pages/PaymentsPage.tsx, frontend/src/components/PaymentDialog.tsx, frontend/src/paymentForm.ts
+    screenshots: [screens/DS-p21-payments.light.png, screens/DS-p21-payments.dark.png]
+    design_ref: mocks/DS-p21-payments.html
+    status: implemented
 
   - id: DS-p21-client-balance
     kind: screen
-    summary: Soldul per client - facturi, încasări, storno-uri, restante.
+    summary: Soldul per client - facturat, storno, încasat, sold (negativ = de restituit) și partea restantă; denumirea deschide lista facturilor clientului.
     roles: Admin, Operator; Contabil (citire)
-    source: none yet
-    screenshots: []
-    design_ref: none
-    status: planned
+    source: frontend/src/pages/ClientBalancePage.tsx
+    screenshots: [screens/DS-p21-client-balance.light.png, screens/DS-p21-client-balance.dark.png]
+    design_ref: mocks/DS-p21-client-balance.html
+    status: implemented
 
   - id: DS-p21-reports
     kind: screen
