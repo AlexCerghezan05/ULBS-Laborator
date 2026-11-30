@@ -4,11 +4,13 @@ import { downloadFile, listInvoices, type InvoicePage } from '../api';
 import { canWrite, useMe } from '../components/AppShell';
 import { date, money } from '../format';
 import { DownloadIcon, ErrorIcon, PlusIcon, SearchIcon } from '../icons';
+import { STATUS } from '../status';
 import { canExportXml, xmlExportPath } from '../xmlExport';
 
 // DS-p21-invoice-list (mocks/DS-p21-invoice-list.html): facturile, cele mai noi primele, 50 pe
 // pagină, cu filtrele de bază (client, perioadă) în adresa paginii. „Export XML” (D-009): arhiva ZIP
-// pentru filtrele aplicate, doar cu perioada aleasă. Fără status în acest pas.
+// pentru filtrele aplicate, doar cu perioada aleasă. Statusul (A1) ca etichetă cu text și restul de
+// plată; storno-urile apar cu eticheta „Storno” și totalul negativ.
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: InvoicePage };
 
@@ -161,7 +163,7 @@ export default function InvoiceListPage() {
         <table className="list">
           <caption className="sr-only">Facturi emise</caption>
           <thead>
-            <tr><th scope="col">Număr</th><th scope="col">Data emiterii</th><th scope="col">Termen de plată</th><th scope="col">Client</th><th scope="col" className="r">Total</th></tr>
+            <tr><th scope="col">Număr</th><th scope="col">Data emiterii</th><th scope="col">Termen de plată</th><th scope="col">Client</th><th scope="col" className="r">Total</th><th scope="col" className="r">Rest de plată</th><th scope="col">Status</th></tr>
           </thead>
           <tbody>
             {items.map((i) => (
@@ -171,6 +173,8 @@ export default function InvoiceListPage() {
                 <td className="num d" data-label="Termen">{date(i.dueDate)}</td>
                 <td className="cl" title={i.clientName}>{i.clientName}</td>
                 <td className="r num">{money(i.total)} {i.currency === 'RON' ? 'Lei' : i.currency}</td>
+                <td className="r num d" data-label="Rest:">{i.remaining === null ? '—' : money(i.remaining)}</td>
+                <td className="st"><span className={`label-tag ${STATUS[i.status].tone}`}>{STATUS[i.status].label}</span></td>
               </tr>
             ))}
           </tbody>

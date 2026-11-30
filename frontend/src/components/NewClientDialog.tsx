@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, createClient, type Client, type ClientType } from '../api';
-import { COUNTIES } from '../counties';
+import { BUCHAREST, COUNTIES, SECTORS, cityValid } from '../counties';
 import { ChevronIcon, ErrorIcon } from '../icons';
 
 // Dialogul „Client nou” din DS-p21-invoice-form (starea „Client nou (dialog)”). Clienți doar din
 // România (D-010); persoana fizică are CNP opțional, fără CIF (D-019); email opțional (D-022);
-// județul în cod ISO (D-032). Serverul verifică din nou tot (POST /api/clients, C-002).
+// județul în cod ISO (D-032); în București, localitatea e sectorul (D-060). Serverul verifică din nou
+// tot (POST /api/clients, C-002).
 
 const TYPES: [ClientType, string][] = [['PJ', 'Persoană juridică'], ['PFA', 'PFA'], ['PF', 'Persoană fizică']];
 
@@ -16,6 +17,7 @@ const MSG: Record<string, string> = {
   cnp: 'CNP-ul are 13 cifre. Lăsați câmpul gol dacă nu îl aveți.',
   address: 'Scrieți adresa.',
   city: 'Scrieți orașul.',
+  sector: 'Alegeți sectorul: în București, e-Factura cere sectorul ca localitate.',
   countyCode: 'Alegeți județul.',
   email: 'Introduceți un email valid sau lăsați câmpul gol.',
 };
@@ -45,7 +47,7 @@ export default function NewClientDialog({ open, onClose, onCreated }: Props) {
     if (company && !/^(RO)?[0-9]{2,10}$/.test(v.cif.replace(/\s/g, '').toUpperCase())) e.cif = MSG.cif;
     if (!company && v.cnp.trim() && !/^[0-9]{13}$/.test(v.cnp.trim())) e.cnp = MSG.cnp;
     if (!v.address.trim()) e.address = MSG.address;
-    if (!v.city.trim()) e.city = MSG.city;
+    if (!cityValid(v.countyCode, v.city)) e.city = v.countyCode === BUCHAREST ? MSG.sector : MSG.city;
     if (!v.countyCode) e.countyCode = MSG.countyCode;
     if (v.email.trim() && !/^[^@\s]+@[^@\s]+$/.test(v.email.trim())) e.email = MSG.email;
     return e;
@@ -72,7 +74,8 @@ export default function NewClientDialog({ open, onClose, onCreated }: Props) {
       setErrors({});
     } catch (err) {
       const field = err instanceof ApiError && err.code === 'VALIDATION' ? err.detail?.field : undefined;
-      if (field && MSG[field]) setErrors({ [field]: MSG[field] });
+      if (field === 'city' && v.countyCode === BUCHAREST) setErrors({ city: MSG.sector });
+      else if (field && MSG[field]) setErrors({ [field]: MSG[field] });
       else setFailure(err instanceof ApiError && err.status === 403
         ? 'Contul dumneavoastră nu poate adăuga clienți.'
         : 'Clientul nu a fost salvat: serverul nu a răspuns. Încercați din nou.');
@@ -115,7 +118,21 @@ export default function NewClientDialog({ open, onClose, onCreated }: Props) {
         ) : field('cnp', 'CNP', { optional: true, num: true, hint: 'Fără CNP, e-Factura primește 13 zerouri.' })}
         {field('address', 'Adresă')}
         <div className="two">
-          {field('city', 'Oraș')}
+          {v.countyCode === BUCHAREST ? (
+            <div className="field">
+              <label htmlFor="nc-city">Sector</label>
+              <div className="sel-wrap">
+                <select id="nc-city" className={`input${errors.city ? ' has-error' : ''}`} value={SECTORS.includes(v.city) ? v.city : ''}
+                  onChange={(e) => setV({ ...v, city: e.target.value })}
+                  aria-invalid={errors.city ? true : undefined} aria-describedby={errors.city ? 'nc-city-err' : undefined}>
+                  <option value="">Alegeți…</option>
+                  {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+                <ChevronIcon />
+              </div>
+              {errors.city && <div className="err" id="nc-city-err"><ErrorIcon size={16} /><span>{errors.city}</span></div>}
+            </div>
+          ) : field('city', 'Oraș')}
           <div className="field">
             <label htmlFor="nc-countyCode">Județ</label>
             <div className="sel-wrap">

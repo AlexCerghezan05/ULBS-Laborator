@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiError, downloadFile, getInvoice, type InvoiceView, type Party } from '../api';
+import { ApiError, downloadFile, getInvoice, type InvoiceView, type Party, type PaymentMethod } from '../api';
+import { canWrite, useMe } from '../components/AppShell';
+import PaymentDialog from '../components/PaymentDialog';
 import { countyName } from '../counties';
-import { date, money, price } from '../format';
-import { DownloadIcon, ErrorIcon } from '../icons';
+import { date, money, price, todayIso } from '../format';
+import { DownloadIcon, ErrorIcon, CheckCircleIcon } from '../icons';
+import { STATUS } from '../status';
 import { invoiceXmlPath } from '../xmlExport';
 
 // DS-p21-invoice-view (mocks/DS-p21-invoice-view.html), varianta simplă: factura emisă, read-only,
 // în ordinea SmartBill; datele sunt copia de la emitere (D-027). „Descarcă XML” (D-009) pentru toate
-// rolurile (D-012); PDF-ul, storno-ul și încasarea vin în pașii lor.
+// rolurile (D-012). Statusul, „Stornează” (DS-p21-storno-form) și „Înregistrează încasare”
+// (dialogul din DS-p21-payments) pentru Admin și Operator; încasările, restul de plată și
+// storno-urile sub totaluri; pe un storno, legătura spre factura originală (D-059). PDF-ul vine în pasul lui.
 
 type Load = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; inv: InvoiceView };
 
@@ -33,6 +38,9 @@ export default function InvoiceViewPage() {
   const { id = '' } = useParams();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [xml, setXml] = useState<'idle' | 'busy' | 'error'>('idle');
+  const me = useMe();
+  const [paying, setPaying] = useState(false);
+  const [saved, setSaved] = useState<{ amount: number; method: PaymentMethod; receiptNumber: string | null } | null>(null);
 
   const fetchInvoice = useCallback(() => {
     setLoad({ kind: 'loading' });
@@ -43,7 +51,7 @@ export default function InvoiceViewPage() {
 
   useEffect(fetchInvoice, [fetchInvoice]);
   useEffect(() => {
-    if (load.kind === 'ready') document.title = `Factura ${load.inv.number} · Facturare`;
+    if (load.kind === 'ready') document.title = `${load.inv.docType === 'STORNO' ? 'Storno' : 'Factura'} ${load.inv.number} · Facturare`;
   }, [load]);
 
   const back = <Link className="back" to="/facturi">← Facturi</Link>;
@@ -87,14 +95,33 @@ export default function InvoiceViewPage() {
       .catch(() => setXml('error'));
   }
   const cur = inv.currency === 'RON' ? 'Lei' : inv.currency;
+  const storno = inv.docType === 'STORNO';
+  const writer = canWrite(me);
+  const canPay = writer && !storno && inv.remaining !== null && inv.remaining > 0;
+  const status = STATUS[inv.status];
+  const today = todayIso();
   return (
     <div className="page">
       <div className="head">
         {back}
-        <div className="titlerow"><h1>Factura <span className="num">{inv.number}</span></h1><span className="label-tag success">Emisă</span>
+        <div className="titlerow"><h1>{storno ? 'Storno' : 'Factura'} <span className="num">{inv.number}</span></h1>
+          <span className={`label-tag ${status.tone}`}>{status.label}</span>
           <span className="spacer" />
           <button type="button" className="btn-secondary" disabled={xml === 'busy'} onClick={downloadXml}><DownloadIcon /> Descarcă XML</button>
+          {writer && inv.stornoAllowed && <Link className="btn-secondary" to={`/facturi/${inv.id}/storno`}>Stornează</Link>}
+          {canPay && <button type="button" className="btn btn-inline" onClick={() => { setSaved(null); setPaying(true); }}>Înregistrează încasare</button>}
         </div>
+        {inv.originalInvoice && (
+          <p className="sm client-line">Stornează factura <Link className="num" to={`/facturi/${inv.originalInvoice.id}`}>{inv.originalInvoice.number}</Link></p>
+        )}
+        {saved && (
+          <div className="banner success" role="status">
+            <CheckCircleIcon />
+            <div><p><strong>Încasare înregistrată.</strong> {money(saved.amount)} {cur}, {saved.method === 'NUMERAR' ? 'numerar' : 'transfer bancar'}.
+              {saved.receiptNumber && <> Chitanța <span className="num">{saved.receiptNumber}</span>.</>}
+              {inv.status === 'PLATITA' && ' Factura e plătită.'}</p></div>
+          </div>
+        )}
         {xml === 'error' && (
           <div className="banner danger" role="alert">
             <ErrorIcon />
@@ -151,7 +178,45 @@ export default function InvoiceViewPage() {
           <div className="mentions muted" aria-label="Mențiuni legale">{inv.legalNotes.map((n) => <p key={n}>{n}</p>)}</div>
         )}
       </section>
+      {!storno && (
+        <section aria-labelledby="h-pay">
+          <h2 id="h-pay" className="section-h">Încasări</h2>
+          {inv.payments.length > 0 ? (
+            <table className="view">
+              <thead><tr><th scope="col">Data</th><th scope="col">Mod</th><th scope="col">Chitanță</th><th scope="col" className="r">Sumă ({cur})</th></tr></thead>
+              <tbody>
+                {inv.payments.map((p) => (
+                  <tr key={p.id}>
+                    <td className="num" data-label="Data">{date(p.paidOn)}</td>
+                    <td data-label="Mod">{p.method === 'NUMERAR' ? 'Numerar' : 'Transfer'}</td>
+                    <td className="num" data-label="Chitanță">{p.receiptNumber ?? '—'}</td>
+                    <td className="r num" data-label="Sumă">{money(p.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="muted">Nicio încasare înregistrată.</p>}
+          <div className="rest"><span>{(inv.remaining ?? 0) < 0 ? 'De restituit' : 'Rest de plată'}</span>
+            <span className="num">{money(Math.abs(inv.remaining ?? 0))} {cur}</span></div>
+        </section>
+      )}
+      {inv.stornos.length > 0 && (
+        <section aria-labelledby="h-st">
+          <h2 id="h-st" className="section-h">Storno-uri</h2>
+          <ul className="links">
+            {inv.stornos.map((s) => (
+              <li key={s.id}><Link className="num" to={`/facturi/${s.id}`}>{s.number}</Link> <span className="muted num">· {date(s.issueDate)} · {money(s.total)} {cur}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="issued-by">Emisă de {inv.issuedBy}</p>
+      {canPay && (
+        <PaymentDialog open={paying} invoiceId={inv.id} number={inv.number} total={inv.total}
+          ctx={{ remaining: inv.remaining ?? 0, issueDate: inv.issueDate, today }}
+          onClose={() => setPaying(false)}
+          onSaved={(r) => { setPaying(false); setSaved(r); getInvoice(id).then((next) => setLoad({ kind: 'ready', inv: next })).catch(() => setLoad({ kind: 'error' })); }} />
+      )}
     </div>
   );
 }

@@ -333,7 +333,7 @@ class InvoiceRepository {
     List<StornoFormLine> stornoFormLines(long invoiceId) {
         return originalLines(invoiceId).stream().map(l -> new StornoFormLine(l.id(), l.position(), l.name(), l.unit(), l.quantity(),
                 l.stornoedQuantity(), l.quantity().add(l.stornoedQuantity()), l.grossUnitPrice(), l.discountPercent(),
-                l.vatRateCode())).toList();
+                l.vatRateCode(), l.vatPercent(), l.netAmount().add(l.stornoedNet()), l.vatAmount().add(l.stornoedVat()))).toList();
     }
 
     List<String> legalNotes(long invoiceId) {

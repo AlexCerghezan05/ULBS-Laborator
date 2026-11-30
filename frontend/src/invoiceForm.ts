@@ -26,6 +26,9 @@ export type FormState = {
 /** Erorile, după câmp: client, issueDate, dueDate, lines, lines[0].quantity … (aceleași nume ca în C-002). */
 export type Errors = Record<string, string>;
 
+/** D-060 (Q-053): CIUS-RO acceptă cel mult 100 de caractere la numele articolului (BR-RO-L100). */
+export const MAX_LINE_NAME = 100;
+
 export const MSG = {
   client: 'Alegeți clientul. Căutați după denumire sau CIF.',
   issueDate: 'Alegeți data emiterii.',
@@ -34,6 +37,7 @@ export const MSG = {
   dueBefore: (issue: string) => `Termenul de plată este înaintea datei emiterii. Alegeți ${date(issue)} sau o dată ulterioară.`,
   noLines: 'Adăugați cel puțin o linie.',
   name: 'Scrieți denumirea produsului sau serviciului.',
+  nameLong: `Denumirea are cel mult ${MAX_LINE_NAME} de caractere: e-Factura nu acceptă mai mult. Scurtați textul.`,
   unit: 'Completați U.M. (de exemplu, buc).',
   quantity: 'Introduceți o cantitate diferită de 0. O reducere are cantitatea negativă.',
   quantityDecimals: 'Cantitatea are cel mult 4 zecimale.',
@@ -53,6 +57,7 @@ export function emptyLine(defaultUnit: string, vatRateCode: string): FormLine {
 function checkLine(l: FormLine, i: number, errors: Errors) {
   const f = `lines[${i}].`;
   if (!l.name.trim()) errors[f + 'name'] = MSG.name;
+  else if (l.name.trim().length > MAX_LINE_NAME) errors[f + 'name'] = MSG.nameLong;
   if (!l.unit.trim()) errors[f + 'unit'] = MSG.unit;
   const q = decimal(l.quantity);
   if (q === null || Number(q) === 0) errors[f + 'quantity'] = MSG.quantity;
@@ -116,12 +121,13 @@ export function fieldMessage(field: string, form: FormState): string {
   if (field === 'issueDate') return MSG.issueDate;
   if (field === 'seriesId') return MSG.series;
   if (field === 'lines') return MSG.noLines;
-  const m = /^lines\[\d+\]\.(\w+)$/.exec(field);
+  const m = /^lines\[(\d+)\]\.(\w+)$/.exec(field);
+  if (m && m[2] === 'name' && (form.lines[Number(m[1])]?.name.trim().length ?? 0) > MAX_LINE_NAME) return MSG.nameLong;
   const byLineField: Record<string, string> = {
     name: MSG.name, unit: MSG.unit, quantity: MSG.quantity, grossUnitPrice: MSG.price,
     discountPercent: MSG.discount, vatRateCode: MSG.vatRate, productId: MSG.name,
   };
-  return (m && byLineField[m[1]]) || 'Verificați datele facturii.';
+  return (m && byLineField[m[2]]) || 'Verificați datele facturii.';
 }
 
 /** Câmpul din formular pentru o eroare a serverului (pentru erorile care țin de un câmp). */

@@ -33,3 +33,8 @@ export function decimalPlaces(normalized: string): number {
   const i = normalized.indexOf('.');
   return i < 0 ? 0 : normalized.slice(i + 1).replace(/0+$/, '').length;
 }
+
+/** Data de azi a firmei (Europe/Bucharest), AAAA-LL-ZZ, ca pe server (D-056). */
+export function todayIso(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest' }).format(now);
+}

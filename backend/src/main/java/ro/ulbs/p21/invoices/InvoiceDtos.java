@@ -92,9 +92,13 @@ final class InvoiceDtos {
     record StornoRequest(LocalDate issueDate, List<StornoLineRequest> lines) {
     }
 
-    /** stornoed: Σ cantităților stornate (semn opus); remaining = quantity + stornoed. */
+    /**
+     * stornoed: Σ cantităților stornate (semn opus); remaining = quantity + stornoed; remainingNet și
+     * remainingVat: ce a rămas nestornat din valoarea liniei (un storno pe tot restul le ia exact).
+     */
     record StornoFormLine(long lineId, int position, String name, String unit, BigDecimal quantity, BigDecimal stornoed,
-                          BigDecimal remaining, BigDecimal grossUnitPrice, BigDecimal discountPercent, String vatRateCode) {
+                          BigDecimal remaining, BigDecimal grossUnitPrice, BigDecimal discountPercent, String vatRateCode,
+                          BigDecimal vatPercent, BigDecimal remainingNet, BigDecimal remainingVat) {
     }
 
     record StornoForm(long invoiceId, String number, String clientName, String seriesName, LocalDate today,
