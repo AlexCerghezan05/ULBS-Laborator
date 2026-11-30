@@ -2,22 +2,43 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { Link, Navigate } from 'react-router';
 import {
   ApiError, getInvoiceForm, issueInvoice, previewInvoice, searchClients, searchProducts,
-  type Client, type FormData, type Preview, type Product,
+  type Client, type Currency, type ExchangeRate, type FormData, type Preview, type Product,
 } from '../api';
 import Combobox from '../components/Combobox';
 import NewClientDialog from '../components/NewClientDialog';
 import { canWrite, useMe } from '../components/AppShell';
 import { countyName } from '../counties';
-import { money } from '../format';
-import { ChevronIcon, CheckCircleIcon, ErrorIcon, PlusIcon, SearchIcon, TrashIcon } from '../icons';
+import { currencyLabel, date, money, rate } from '../format';
+import { ChevronIcon, CheckCircleIcon, ErrorIcon, PlusIcon, SearchIcon, TrashIcon, WarnIcon } from '../icons';
 import {
   completeLines, emptyLine, errorField, errorMessage, toRequest, validate,
   type Errors, type FormLine, type FormState,
 } from '../invoiceForm';
 
 // DS-p21-invoice-form (mocks/DS-p21-invoice-form.html), varianta simplă, într-o coloană. Prețul
-// se scrie cu TVA (D-052); totalurile le calculează serverul (previzualizare). În acest pas: doar
-// RON, doar seriile cu contor, fără proformă (butonul în starea D-017).
+// se scrie cu TVA (D-052); totalurile le calculează serverul (previzualizare). Moneda RON, EUR sau
+// USD: cursul BNR și echivalentul în RON vin din previzualizare (D-008, D-061, D-062). Doar seriile
+// cu contor, fără proformă (butonul în starea D-017).
+
+const CURRENCIES: Currency[] = ['RON', 'EUR', 'USD'];
+
+/** Cursul sub câmpurile documentului, ca în machetă; „curs de rezervă” când lipsește cel așteptat. */
+function RateNote({ r }: { r: ExchangeRate }) {
+  if (r.fallback) {
+    return (
+      <div className="rate warn" role="status">
+        <WarnIcon />
+        <div><strong>Curs de rezervă: 1 {r.currency} = <span className="num">{rate(r.rate)}</span> Lei</strong>{' '}
+          <span className="muted">(BNR, <span className="num">{date(r.rateDate)}</span>).
+            {r.expectedDate && <> Cursul din ziua bancară precedentă (<span className="num">{date(r.expectedDate)}</span>) lipsește;</>} factura va purta mențiunea.</span></div>
+      </div>
+    );
+  }
+  return (
+    <div className="rate"><span className="muted">Curs BNR din <span className="num">{date(r.rateDate)}</span>:</span>{' '}
+      <strong className="num">1 {r.currency} = {rate(r.rate)} Lei</strong></div>
+  );
+}
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: FormData };
 
@@ -79,6 +100,7 @@ function initialForm(data: FormData): FormState {
     seriesId: data.series[0]?.id ?? null,
     issueDate: data.today,
     dueDate: data.today,
+    currency: 'RON',
     client: null,
     lines: [emptyLine(data.defaultUnit, data.vatRates[0]?.code ?? '')],
   };
@@ -104,7 +126,8 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
 
   // Previzualizarea totalurilor din liniile complete, după o pauză scurtă (D-052, calculul pe server).
   const complete = useMemo(() => completeLines(form), [form]);
-  const previewKey = JSON.stringify(toRequest(form, complete).lines);
+  // Moneda și data emiterii aleg cursul, deci schimbă și ele previzualizarea.
+  const previewKey = JSON.stringify([toRequest(form, complete).lines, form.currency, form.issueDate]);
   useEffect(() => {
     if (ro) return;
     if (complete.length === 0) { setPreview(null); setPreviewError(null); return; }
@@ -181,7 +204,7 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
     setIssued(null);
   }
 
-  const fieldIds: Record<string, string> = { client: 'f-client', issueDate: 'f-issue', dueDate: 'f-due', seriesId: 'f-serie', lines: 'add-line' };
+  const fieldIds: Record<string, string> = { client: 'f-client', issueDate: 'f-issue', dueDate: 'f-due', seriesId: 'f-serie', currency: 'f-cur', lines: 'add-line' };
   const anchor = (field: string) => {
     if (fieldIds[field]) return fieldIds[field];
     const m = /^lines\[(\d+)\]\.(\w+)$/.exec(field);
@@ -195,7 +218,7 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
       const names: Record<string, string> = { name: 'produs / serviciu', unit: 'U.M.', quantity: 'cantitate', grossUnitPrice: 'preț cu TVA', discountPercent: 'discount', vatRateCode: 'cotă TVA' };
       return `Linia ${Number(m[1]) + 1}, ${names[m[2]] ?? m[2]}`;
     }
-    return ({ client: 'Client', issueDate: 'Data emiterii', dueDate: 'Termen de plată', seriesId: 'Serie', lines: 'Linii' } as Record<string, string>)[field] ?? '';
+    return ({ client: 'Client', issueDate: 'Data emiterii', dueDate: 'Termen de plată', seriesId: 'Serie', currency: 'Monedă', lines: 'Linii' } as Record<string, string>)[field] ?? '';
   };
 
   function goToField(field: string) {
@@ -206,6 +229,9 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
   }
 
   const shownTotals = preview?.result;
+  const cur = currencyLabel(form.currency);
+  // Cursul arătat e cel al ultimei previzualizări, doar dacă e în moneda aleasă acum.
+  const shownRate = shownTotals?.exchangeRate?.currency === form.currency ? shownTotals.exchangeRate : null;
   const lineValue = (key: number) => {
     const i = preview?.keys.indexOf(key) ?? -1;
     return i >= 0 ? money(preview!.result.lines[i].grossAmount) : '';
@@ -284,10 +310,18 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
             <FieldError id="e-due" text={errors.dueDate} />
           </div>
           <div className="field">
-            <span className="flabel">Monedă</span>
-            <div className="static strong">RON</div>
+            <label htmlFor="f-cur">Monedă</label>
+            <div className="sel-wrap">
+              <select id="f-cur" className="input" value={form.currency} disabled={ro}
+                onChange={(e) => update({ currency: e.target.value as Currency })}>
+                {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <ChevronIcon />
+            </div>
+            <FieldError id="e-cur" text={errors.currency} />
           </div>
         </div>
+        {form.currency !== 'RON' && shownRate && <RateNote r={shownRate} />}
       </section>
 
       <section className="client" aria-labelledby="h-cli">
@@ -321,8 +355,8 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
             <colgroup><col /><col className="c-q" /><col className="c-p" /><col className="c-t" /><col className="c-v" /><col className="c-a" /></colgroup>
             <thead>
               <tr>
-                <th scope="col">Produs / serviciu</th><th scope="col" className="r">Cant.</th><th scope="col" className="r">Preț cu TVA (Lei)</th>
-                <th scope="col">Cotă TVA</th><th scope="col" className="r">Valoare cu TVA (Lei)</th><th scope="col"><span className="sr-only">Acțiuni</span></th>
+                <th scope="col">Produs / serviciu</th><th scope="col" className="r">Cant.</th><th scope="col" className="r">Preț cu TVA ({cur})</th>
+                <th scope="col">Cotă TVA</th><th scope="col" className="r">Valoare cu TVA ({cur})</th><th scope="col"><span className="sr-only">Acțiuni</span></th>
               </tr>
             </thead>
             {form.lines.map((l, i) => {
@@ -357,7 +391,7 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
                         onChange={(e) => updateLine(l.key, { quantity: e.target.value })} />
                       <FieldError id={`l-${l.key}-quantity-err`} text={err('quantity')} />
                     </td>
-                    <td className="r" data-label="Preț cu TVA (Lei)">
+                    <td className="r" data-label={`Preț cu TVA (${cur})`}>
                       <input className={`input num${err('grossUnitPrice') ? ' has-error' : ''}`} inputMode="decimal" value={l.price}
                         aria-label={`Preț unitar cu TVA, linia ${n}`} {...inputProps('grossUnitPrice', `l-${l.key}-grossUnitPrice`)}
                         onChange={(e) => updateLine(l.key, { price: e.target.value })} />
@@ -372,7 +406,7 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
                         <ChevronIcon />
                       </div>
                     </td>
-                    <td className="r ro num" data-label="Valoare cu TVA (Lei)">{lineValue(l.key)}</td>
+                    <td className="r ro num" data-label={`Valoare cu TVA (${cur})`}>{lineValue(l.key)}</td>
                     <td className="c-act">
                       {!ro && (
                         <>
@@ -432,7 +466,13 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
               <span className="num">{money(v.vatAmount)}</span>
             </div>
           )) : <div className="row"><span>TVA</span><span className="num">0.00</span></div>}
-          <div className="row grand"><span className="lbl">Total plată</span><span className="val num">{money(shownTotals?.total ?? 0)} <span className="cur">Lei</span></span></div>
+          <div className="row grand"><span className="lbl">Total plată</span><span className="val num">{money(shownTotals?.total ?? 0)} <span className="cur">{cur}</span></span></div>
+          {form.currency !== 'RON' && shownRate && shownTotals && (
+            <div className="equiv">
+              <span><span className="muted">Echivalent în RON:</span> <strong className="num">{money(shownTotals.totalRon)} Lei</strong></span>
+              {shownRate.fallback && <span className="label-tag warning"><WarnIcon size={12} /> Curs de rezervă</span>}
+            </div>
+          )}
           {previewError && <div className="err totals-err"><ErrorIcon size={16} /><span>{previewError}</span></div>}
         </div>
         {shownTotals && shownTotals.legalNotes.length > 0 && (

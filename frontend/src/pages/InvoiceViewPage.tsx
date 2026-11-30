@@ -4,8 +4,8 @@ import { ApiError, downloadFile, getInvoice, type InvoiceView, type Party, type 
 import { canWrite, useMe } from '../components/AppShell';
 import PaymentDialog from '../components/PaymentDialog';
 import { countyName } from '../counties';
-import { date, money, price, todayIso } from '../format';
-import { DownloadIcon, ErrorIcon, CheckCircleIcon } from '../icons';
+import { date, money, price, rate, todayIso } from '../format';
+import { DownloadIcon, ErrorIcon, CheckCircleIcon, WarnIcon } from '../icons';
 import { STATUS } from '../status';
 import { invoiceXmlPath } from '../xmlExport';
 
@@ -13,7 +13,8 @@ import { invoiceXmlPath } from '../xmlExport';
 // în ordinea SmartBill; datele sunt copia de la emitere (D-027). „Descarcă XML” (D-009) pentru toate
 // rolurile (D-012). Statusul, „Stornează” (DS-p21-storno-form) și „Înregistrează încasare”
 // (dialogul din DS-p21-payments) pentru Admin și Operator; încasările, restul de plată și
-// storno-urile sub totaluri; pe un storno, legătura spre factura originală (D-059). PDF-ul vine în pasul lui.
+// storno-urile sub totaluri; pe un storno, legătura spre factura originală (D-059). La EUR/USD: cursul
+// BNR folosit și „Echivalent în Lei” (D-008, D-062). PDF-ul vine în pasul lui.
 
 type Load = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; inv: InvoiceView };
 
@@ -133,6 +134,11 @@ export default function InvoiceViewPage() {
         <div><span>Data emiterii</span><strong className="num">{date(inv.issueDate)}</strong></div>
         <div><span>Termen de plată</span><strong className="num">{date(inv.dueDate)}</strong></div>
         <div><span>Monedă</span><strong>{inv.currency}</strong></div>
+        {inv.exchangeRate && (
+          <div><span>Curs BNR din <span className="num">{date(inv.exchangeRate.rateDate)}</span></span>
+            <strong className="num">1 {inv.currency} = {rate(inv.exchangeRate.rate)} Lei</strong>
+            {inv.exchangeRate.fallback && <span className="label-tag warning"><WarnIcon size={12} /> Curs de rezervă</span>}</div>
+        )}
       </div>
       <div className="parties">
         <PartyBlock title="Furnizor" p={inv.supplier} />
@@ -173,6 +179,14 @@ export default function InvoiceViewPage() {
             </div>
           ))}
           <div className="row grand"><span className="lbl">Total plată</span><span className="val num">{money(inv.total)} <span className="cur">{cur}</span></span></div>
+          {inv.exchangeRate && (
+            <>
+              <h3 className="sm muted equiv-h">Echivalent în Lei</h3>
+              <div className="row"><span>Valoare fără TVA</span><span className="num">{money(inv.netTotalRon)} Lei</span></div>
+              <div className="row"><span>TVA</span><span className="num">{money(inv.vatTotalRon)} Lei</span></div>
+              <div className="row"><span>Total</span><span className="num">{money(inv.totalRon)} Lei</span></div>
+            </>
+          )}
         </div>
         {inv.legalNotes.length > 0 && (
           <div className="mentions muted" aria-label="Mențiuni legale">{inv.legalNotes.map((n) => <p key={n}>{n}</p>)}</div>

@@ -109,3 +109,14 @@ export function DownloadIcon() {
     </svg>
   );
 }
+
+/** Avertizarea de la „Curs de rezervă” (mocks/DS-p21-invoice-form.html). */
+export function WarnIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M8 1.8l6.5 11.4H1.5L8 1.8z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M8 6.2v3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="8" cy="11.4" r=".8" fill="currentColor" />
+    </svg>
+  );
+}

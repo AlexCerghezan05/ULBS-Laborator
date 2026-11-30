@@ -1,6 +1,6 @@
 // Starea, validarea și textele formularului de factură (DS-p21-invoice-form, C-002). Funcții pure,
 // testate cu Vitest; calculul sumelor îl face serverul (POST /api/invoices/preview, D-052).
-import { ApiError, type Client, type InvoiceRequest } from './api';
+import { ApiError, type Client, type Currency, type InvoiceRequest } from './api';
 import { date, decimal, decimalPlaces } from './format';
 
 export type FormLine = {
@@ -19,6 +19,8 @@ export type FormState = {
   seriesId: number | null;
   issueDate: string;
   dueDate: string;
+  /** D-008: la EUR/USD, cursul BNR din ziua bancară precedentă emiterii. */
+  currency: Currency;
   client: Client | null;
   lines: FormLine[];
 };
@@ -46,6 +48,9 @@ export const MSG = {
   reductionDiscount: 'O linie de reducere (cantitate negativă) are discount 0%.',
   vatRate: 'Alegeți cota de TVA.',
   series: 'Alegeți seria.',
+  currency: 'Alegeți moneda: RON, EUR sau USD.',
+  rateMissing: (currency: string) =>
+    `Nu există niciun curs BNR pentru ${currency} înainte de data emiterii. Importați cursurile în „Cursuri BNR” sau alegeți RON.`,
 };
 
 let nextKey = 1;
@@ -111,6 +116,8 @@ export function toRequest(form: FormState, lines: FormLine[] = form.lines): Invo
     issueDate: form.issueDate,
     dueDate: form.dueDate || null,
     lines: lines.map(lineRequest),
+    // RON e implicit pe server (C-002).
+    ...(form.currency !== 'RON' ? { currency: form.currency } : {}),
   };
 }
 
@@ -120,6 +127,7 @@ export function fieldMessage(field: string, form: FormState): string {
   if (field === 'dueDate') return MSG.dueBefore(form.issueDate);
   if (field === 'issueDate') return MSG.issueDate;
   if (field === 'seriesId') return MSG.series;
+  if (field === 'currency') return MSG.currency;
   if (field === 'lines') return MSG.noLines;
   const m = /^lines\[(\d+)\]\.(\w+)$/.exec(field);
   if (m && m[2] === 'name' && (form.lines[Number(m[1])]?.name.trim().length ?? 0) > MAX_LINE_NAME) return MSG.nameLong;
@@ -163,6 +171,8 @@ export function errorMessage(e: unknown, form: FormState, today: string, vatLabe
       return 'Datele firmei nu sunt completate, deci factura nu se poate emite.';
     case 'FORBIDDEN':
       return 'Contul dumneavoastră nu poate emite facturi.';
+    case 'EXCHANGE_RATE_MISSING':
+      return MSG.rateMissing(form.currency);
     default:
       return 'Factura nu a putut fi emisă. Încercați din nou.';
   }

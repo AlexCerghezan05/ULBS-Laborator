@@ -12,6 +12,7 @@ function form(overrides: Partial<FormState> = {}): FormState {
     seriesId: 1,
     issueDate: '2026-11-30',
     dueDate: '2026-11-30',
+    currency: 'RON',
     client,
     lines: [{ ...emptyLine('buc', 'S21'), name: 'Inchiriere masina 7 zile', price: '360,00' }],
     ...overrides,
@@ -106,5 +107,23 @@ describe('server errors', () => {
       expect(errorMessage(new ApiError(422, code), form(), '2026-11-30', label)).not.toMatch(/Încercați din nou\.$/);
     }
     expect(errorMessage(new TypeError('fetch'), form(), '2026-11-30', label)).toContain('Serverul nu a răspuns');
+  });
+});
+
+describe('currency (D-008)', () => {
+  const label = (code: string) => code;
+
+  it('sends EUR and USD, and leaves RON to the server default', () => {
+    expect(toRequest(form({ currency: 'EUR' })).currency).toBe('EUR');
+    expect(toRequest(form({ currency: 'USD' })).currency).toBe('USD');
+    expect('currency' in toRequest(form())).toBe(false);
+  });
+
+  it('explains a missing BNR rate and an unknown currency', () => {
+    expect(errorMessage(new ApiError(409, 'EXCHANGE_RATE_MISSING'), form({ currency: 'EUR' }), '2026-11-30', label))
+      .toBe(MSG.rateMissing('EUR'));
+    expect(MSG.rateMissing('EUR')).toContain('Cursuri BNR');
+    expect(errorMessage(new ApiError(422, 'VALIDATION', { error: 'VALIDATION', field: 'currency' }), form(), '2026-11-30', label))
+      .toBe(MSG.currency);
   });
 });
