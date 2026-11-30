@@ -61,8 +61,9 @@
 - Q-021 · Unde rulează deploy-ul live HTTPS · _answered_
 - Q-022 · Cum facem screenshot-urile aplicației
 - Q-035 · CSP complet pentru aplicație
-- Q-038 · Utilizatorul Postgres al aplicației în producție · _investigating_
+- Q-038 · Utilizatorul Postgres al aplicației în producție · _answered_
 - Q-044 · Documentarea OpenAPI a API-ului · _answered_
+- Q-049 · Copia backup-ului bazei în afara serverului
 
 ### [Rapoarte](questions/rapoarte.md)
 - Q-014 · Raportul de încasări
