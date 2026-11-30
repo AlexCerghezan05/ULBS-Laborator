@@ -70,6 +70,13 @@
       <artifactId>spring-boot-starter-security-test</artifactId>
       <scope>test</scope>
     </dependency>
+    <!-- D-057: rulează schematron-urile e-Factura (XSLT 2.0) în teste; nu intră în imagine. -->
+    <dependency>
+      <groupId>net.sf.saxon</groupId>
+      <artifactId>Saxon-HE</artifactId>
+      <version>12.10</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
 
   <build>
