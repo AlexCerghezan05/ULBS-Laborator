@@ -40,6 +40,12 @@ final class DbFixtures {
                 Long.class, unique("T"), docType);
     }
 
+    /** O serie de facturi EXTERN (D-048): numărul vine de pe factura platformei. */
+    long externalSeries() {
+        return jdbc.queryForObject("insert into series (name, doc_type, numbering) values (?, 'FACTURA', 'EXTERN') returning id",
+                Long.class, unique("B"));
+    }
+
     /** O factură RON de 297.52 + 62.48 = 360.00 pe seria dată; overrides înlocuiesc coloane. */
     long invoice(long seriesId, Map<String, Object> overrides) {
         Map<String, Object> v = new LinkedHashMap<>();

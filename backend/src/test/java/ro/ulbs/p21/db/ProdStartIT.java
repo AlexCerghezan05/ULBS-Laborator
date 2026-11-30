@@ -120,43 +120,87 @@ class ProdStartIT {
         Map<String, Object> s1 = owner.queryForMap("""
                 select number, fiscal_year, issue_date::text as issue_date, client_name, supplier_name,
                        net_total::text as net, vat_total::text as vat, total::text as total
-                from invoice where series_id = ?""", series("FACTURA"));
+                from invoice where series_id = ? and number = 60""", series("FACTURA"));
         assertThat(s1).containsAllEntriesOf(Map.of(
                 "number", 60, "issue_date", "2026-11-10",
                 "client_name", "CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA", "supplier_name", "FURNIZOR EXEMPLU S.R.L.",
                 "net", "297.52", "vat", "62.48", "total", "360.00"));
-        assertThat(owner.queryForObject("select count(*) from invoice", Integer.class)).isEqualTo(1);
+        assertThat(owner.queryForObject("select count(*) from invoice", Integer.class)).isEqualTo(5);
         assertThat(owner.queryForObject("""
-                select vat_percent::text || ' ' || vat_category_code || ' ' || net_amount::text from invoice_line""", String.class))
+                select l.vat_percent::text || ' ' || l.vat_category_code || ' ' || l.net_amount::text from invoice_line l join invoice i on i.id = l.invoice_id where i.number = 60""", String.class))
                 .isEqualTo("21.00 S 297.52");
-        assertThat(owner.queryForObject("select vat_amount::text from invoice_vat_summary", String.class)).isEqualTo("62.48");
-        assertThat(owner.queryForObject("select text from invoice_legal_note", String.class)).contains("art. 319 alin. 29");
+        assertThat(owner.queryForObject("select v.vat_amount::text from invoice_vat_summary v join invoice i on i.id = v.invoice_id where i.number = 60", String.class)).isEqualTo("62.48");
+        assertThat(owner.queryForObject("select n.text from invoice_legal_note n join invoice i on i.id = n.invoice_id where i.number = 60", String.class)).contains("art. 319 alin. 29");
         assertThat(owner.queryForObject("select name from company", String.class)).isEqualTo("FURNIZOR EXEMPLU S.R.L.");
-        assertThat(owner.queryForObject("select count(*) from client", Integer.class)).isEqualTo(1);
+        assertThat(owner.queryForObject("select count(*) from client", Integer.class)).isEqualTo(5);
     }
 
     @Test
     void s1HasItsCashPaymentAndReceipt21() {
         migrateProd();
-        assertThat(owner.queryForObject("select amount::text || ' ' || method from payment", String.class))
+        assertThat(owner.queryForObject("select p.amount::text || ' ' || p.method from payment p join invoice i on i.id = p.invoice_id where i.number = 60", String.class))
                 .isEqualTo("360.00 NUMERAR");
-        Map<String, Object> receipt = owner.queryForMap("select number, fiscal_year, series_id from receipt");
+        Map<String, Object> receipt = owner.queryForMap("select r.number, r.fiscal_year, r.series_id from receipt r join payment p on p.id = r.payment_id join invoice i on i.id = p.invoice_id where i.number = 60");
         assertThat(receipt).containsEntry("number", 21).containsEntry("series_id", series("CHITANTA"));
     }
 
     @Test
-    void countersStartAt60And21() {
+    void countersStartAt68And21() {
         migrateProd();
-        assertThat(counter("FACTURA")).isEqualTo(60);
+        assertThat(counter("FACTURA")).isEqualTo(68);
         assertThat(counter("CHITANTA")).isEqualTo(21);
     }
 
+    /** D-047, D-051: S2–S5 cu numerele și sumele de pe PDF-uri; emitentul e Admin-ul. */
     @Test
-    void nextInvoiceIs61AndNextReceiptIs22() {
+    void realInvoicesS2ToS5AreImportedWithTheirNumbersAndExactAmounts() {
+        migrateProd();
+        assertThat(owner.queryForList("""
+                select s.name || lpad(i.number::text, s.number_width, '0') || '|' || i.issue_date::text || '|' || i.client_type
+                       || '|' || i.client_name || '|' || i.net_total::text || '|' || i.vat_total::text || '|' || i.total::text
+                       || '|' || u.username
+                from invoice i join series s on s.id = i.series_id join app_user u on u.id = i.issued_by
+                where i.number <> 60""", String.class))
+                .containsExactlyInAnyOrder(
+                        "Aa0056|2026-11-09|PFA|CLIENT EXEMPLU DOI PERSOANA FIZICA AUTORIZATA|495.87|104.13|600.00|sefu",
+                        "Aa0067|2026-11-23|PFA|CLIENT EXEMPLU TREI PERSOANA FIZICA AUTORIZATA|495.87|104.13|600.00|sefu",
+                        "Aa0068|2026-11-23|PFA|CLIENT EXEMPLU PATRU PERSOANA FIZICA AUTORIZATA|495.87|104.13|600.00|sefu",
+                        "Bolt88772|2026-11-28|PF|Pasager Exemplu|10.58|2.22|12.80|sefu");
+        assertThat(owner.queryForList("""
+                select i.number || ' ' || v.taxable_amount::text || ' ' || v.vat_amount::text
+                from invoice_vat_summary v join invoice i on i.id = v.invoice_id where i.number <> 60""", String.class))
+                .containsExactlyInAnyOrder("56 495.87 104.13", "67 495.87 104.13", "68 495.87 104.13", "88772 10.58 2.22");
+    }
+
+    @Test
+    void s5HasTheReductionLineAndIsOnTheExternalSeriesBolt() {
+        migrateProd();
+        assertThat(owner.queryForList("""
+                select l.name || '|' || l.quantity::text || '|' || l.unit_price::text || '|' || l.net_amount::text
+                from invoice_line l join invoice i on i.id = l.invoice_id join series s on s.id = i.series_id
+                where s.name = 'Bolt' and s.numbering = 'EXTERN' and i.number = 88772 order by l.position""", String.class))
+                .containsExactly("Tarif de călătorie|1|11.98|11.98", "Reducere|-1|1.40|-1.40");
+        assertThat(owner.queryForObject("""
+                select count(*) from series_counter c join series s on s.id = c.series_id where s.name = 'Bolt'""", Integer.class))
+                .isZero();
+    }
+
+    @Test
+    void s2HasItsCashPaymentAndReceipt20AndS3S4AreUnpaid() {
+        migrateProd();
+        assertThat(owner.queryForList("""
+                select concat_ws(' ', i.number, p.amount::text, p.method, r.number)
+                from invoice i left join payment p on p.invoice_id = i.id left join receipt r on r.payment_id = p.id
+                order by i.number""", String.class))
+                .containsExactly("56 600.00 NUMERAR 20", "60 360.00 NUMERAR 21", "67", "68", "88772");
+    }
+
+    @Test
+    void nextInvoiceIs69AndNextReceiptIs22() {
         migrateProd();
         DbFixtures fx = new DbFixtures(owner);
         long invoice = fx.invoice(series("FACTURA"));
-        assertThat(fx.numberOf(invoice)).isEqualTo(61);
+        assertThat(fx.numberOf(invoice)).isEqualTo(69);
         long receipt = fx.receipt(fx.payment(invoice, "360.00", "NUMERAR"), series("CHITANTA"));
         assertThat(owner.queryForObject("select number from receipt where id = ?", Integer.class, receipt)).isEqualTo(22);
     }
@@ -242,11 +286,11 @@ class ProdStartIT {
             sql = sql.replace("${" + p.getKey() + "}", p.getValue());
         }
         owner.execute(sql);
-        assertThat(owner.queryForObject("select count(*) from invoice", Integer.class)).isEqualTo(1);
-        assertThat(owner.queryForObject("select count(*) from receipt", Integer.class)).isEqualTo(1);
-        assertThat(owner.queryForObject("select count(*) from series", Integer.class)).isEqualTo(2);
+        assertThat(owner.queryForObject("select count(*) from invoice", Integer.class)).isEqualTo(5);
+        assertThat(owner.queryForObject("select count(*) from receipt", Integer.class)).isEqualTo(2);
+        assertThat(owner.queryForObject("select count(*) from series", Integer.class)).isEqualTo(3);
         assertThat(owner.queryForObject("select password_hash from app_user where username = 'sefu'", String.class)).isEqualTo(HASH);
-        assertThat(counter("FACTURA")).isEqualTo(60);
+        assertThat(counter("FACTURA")).isEqualTo(68);
         assertThat(counter("CHITANTA")).isEqualTo(21);
     }
 
