@@ -9,6 +9,6 @@ Rezultat: VALID (0 erori fatale, 0 avertismente)
 [EN 16931 1.3.17] fără erori și fără avertismente
 
 [Validatorul oficial ANAF] POST https://webservicesp.anaf.ro/prod/FCTEL/rest/validare/FACT1
-Data: Mon, 30 Nov 2026 13:23:55 GMT
+Data: Mon, 30 Nov 2026 13:31:47 GMT
 Fișier: docs/validation/S1.xml
-Răspuns: {"stare":"ok","trace_id":"8b719b9b-5bf3-401b-b073-608200beaa79"}
+Răspuns: {"stare":"ok","trace_id":"e7d53a1f-a99d-4c7b-93f7-571bc1cfc5dd"}

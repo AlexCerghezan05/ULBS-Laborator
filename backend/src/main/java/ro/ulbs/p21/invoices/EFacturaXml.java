@@ -61,7 +61,7 @@ final class EFacturaXml {
 
     static byte[] write(Invoice inv) {
         try {
-            DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
+            DocumentBuilderFactory f = DocumentBuilderFactory.newDefaultInstance();
             f.setNamespaceAware(true);
             Document d = f.newDocumentBuilder().newDocument();
             Element root = d.createElementNS(UBL, "Invoice");
@@ -197,7 +197,8 @@ final class EFacturaXml {
     }
 
     private static byte[] serialize(Document d) throws TransformerException {
-        TransformerFactory tf = TransformerFactory.newInstance();
+        // Implementarea din JDK, explicit: în teste Saxon e pe classpath și ar înlocui serializarea din producție.
+        TransformerFactory tf = TransformerFactory.newDefaultInstance();
         tf.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
         tf.setAttribute(XMLConstants.ACCESS_EXTERNAL_STYLESHEET, "");
         Transformer t = tf.newTransformer();
