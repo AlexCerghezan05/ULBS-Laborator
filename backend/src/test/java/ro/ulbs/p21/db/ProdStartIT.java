@@ -172,6 +172,20 @@ class ProdStartIT {
                 .containsExactlyInAnyOrder("56 495.87 104.13", "67 495.87 104.13", "68 495.87 104.13", "88772 10.58 2.22");
     }
 
+    /** D-052: regula GROSS și, pe fiecare linie, prețul cu TVA și TVA-ul de pe PDF-uri. */
+    @Test
+    void companyUsesGrossAndLinesOfS1ToS5HaveTheirGrossPriceAndVat() {
+        migrateProd();
+        assertThat(owner.queryForObject("select rounding_rule from company", String.class)).isEqualTo("GROSS");
+        assertThat(owner.queryForList("""
+                select i.number || '/' || l.position || ' ' || l.gross_unit_price::text || ' ' || l.net_amount::text
+                       || ' ' || l.vat_amount::text
+                from invoice_line l join invoice i on i.id = l.invoice_id""", String.class))
+                .containsExactlyInAnyOrder(
+                        "56/1 600.00 495.87 104.13", "60/1 360.00 297.52 62.48", "67/1 600.00 495.87 104.13",
+                        "68/1 600.00 495.87 104.13", "88772/1 14.50 11.98 2.52", "88772/2 1.70 -1.40 -0.30");
+    }
+
     @Test
     void s5HasTheReductionLineAndIsOnTheExternalSeriesBolt() {
         migrateProd();

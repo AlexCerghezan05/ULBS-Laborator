@@ -12,7 +12,7 @@
 
 ## Q-007 · Regula de rotunjire
 - **Status:** answered
-- **Answer:** Implicit GROSS, pe fiecare linie (D-050): netul = valoarea cu TVA a liniei / (1 + cotă), rotunjit la 2 zecimale, half-up, departe de zero; TVA = valoarea cu TVA − netul; pe cote se însumează. Reproduce S1–S5, inclusiv reducerea de pe S5 (−1,70 → −1,40 / −0,30). BR-CO-17 e fatală în EN 16931, dar acceptă o abatere strict sub ±1 RON față de bază × cotă (Alexandru Cerghezan, 30.11.2026). Decizia: D-050.
+- **Answer:** Implicit GROSS, pe fiecare linie (D-050): netul = valoarea cu TVA a liniei / (1 + cotă), rotunjit la 2 zecimale, half-up, departe de zero; TVA = valoarea cu TVA − netul; pe cote se însumează. Reproduce S1–S5, inclusiv reducerea de pe S5 (−1,70 → −1,40 / −0,30). BR-CO-17 e fatală în EN 16931, dar acceptă o abatere strict sub ±1 RON față de bază × cotă (Alexandru Cerghezan, 30.11.2026). Decizia: D-052 (în locul lui D-050).
 - **Context:** Răspunsul a fost „nu rotunjesc TVA-ul”. Pe S1 netul pare calculat din prețul cu TVA (360 / 1.21). Se calculează TVA-ul pe fiecare linie sau pe total, și pornind de la prețul cu TVA sau fără?
 - **Blocks:** Calculul TVA și testele de rotunjire.
 - **Who answers:** Alexandru Cerghezan (răspunsul vine de la client, Aura Logistic SRL)

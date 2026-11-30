@@ -227,14 +227,13 @@
 - **Confirmed:** 2026-11-30
 
 ## D-050 · Aritmetică decimală; rotunjirea implicită pornind de la prețul cu TVA, pe linie
-- **Status:** approved
+- **Status:** superseded-by D-052
 - **Date:** 2026-11-30
 - **Rule:** Toată aritmetica financiară se face în decimal/întregi (bani). Regula de rotunjire are trei variante, configurabile în setările firmei: TVA pe linie, TVA pe total, calcul pornind de la prețul cu TVA. Implicit: **GROSS, pe fiecare linie**: valoarea cu TVA a liniei = cantitate × preț cu TVA × (1 − discount/100), rotunjită la 2 zecimale; netul = valoarea cu TVA / (1 + cotă), rotunjit la 2 zecimale, half-up, departe de zero; TVA-ul = valoarea cu TVA − netul. Pe cote: baza = Σ neturi, TVA = Σ TVA pe linii. Fiecare variantă e testată, inclusiv pe S1–S5.
 - **Why:** Răspunsul la Q-007: singura metodă care reproduce S1–S5, inclusiv reducerea de pe S5 (−1,70 → −1,40 / −0,30).
 - **Rejected:** O singură variantă fixă; TVA-ul liniilor calculat din net.
 - **Evidence:** propunerea 3 aprobată de Alexandru Cerghezan, 30.11.2026, cu condiția verificării BR-CO-17 înainte de build; SAMPLES.md (S1–S5).
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
 
 ## D-051 · Datele de pornire: S1–S5, chitanțele lor și contoarele 68 și 21
 - **Status:** approved
@@ -250,5 +249,20 @@
 - **Why:** Răspunsul la Q-047 (pe Render nu a rulat nimic; SmartBill a ajuns la Aa0068) și D-047; fără superuser (Q-038).
 - **Rejected:** Ecran sau funcție „Ultimul număr emis” pentru Admin; doar contoarele, fără facturi; `session_replication_role`, care cere superuser; contoarele 60 și 21.
 - **Evidence:** propunerea 4 aprobată de Alexandru Cerghezan, 30.11.2026; `backend/src/test/java/ro/ulbs/p21/db/ProdStartIT.java`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-052 · Rotunjirea implicită de la prețul cu TVA, pe linie; TVA pe cotă = Σ TVA pe linii, verificat contra BR-CO-17
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Toată aritmetica financiară se face în decimal/întregi (bani). Regula de rotunjire are trei variante, configurabile în setările firmei: TVA pe linie, TVA pe total, calcul pornind de la prețul cu TVA. Implicit (`company.rounding_rule = 'GROSS'`): **GROSS, pe fiecare linie**:
+  - valoarea cu TVA a liniei = cantitate × preț cu TVA × (1 − discount/100), rotunjită la 2 zecimale;
+  - netul = valoarea cu TVA / (1 + cotă), rotunjit la 2 zecimale, half-up, departe de zero;
+  - TVA-ul = valoarea cu TVA − netul.
+
+  Linia păstrează prețul cu TVA (`invoice_line.gross_unit_price`, niciodată negativ) și TVA-ul ei (`invoice_line.vat_amount`). Pe cote: baza = Σ neturi, TVA = Σ TVA pe linii. La emitere, pentru fiecare cotă, aplicația verifică |Σ TVA − rotunjit(bază × cotă, 2)| < 1,00 (BR-CO-17) și refuză emiterea cu un mesaj clar altfel; nicio linie nu se ajustează. Fiecare variantă e testată, inclusiv pe S1–S5; testele cu 2 și 200 de linii de 1,70 vin cu codul de emitere.
+- **Why:** Răspunsul la Q-007: singura metodă care reproduce S1–S5 (S5: −1,70 → −1,40 / −0,30). BR-CO-17 e `flag="fatal"` în schematron-ul EN 16931, cu toleranță strict sub ±1 RON; abaterea crește cu numărul de linii (200 × 1,70: 1,20).
+- **Rejected:** TVA pe cotă = rotunjit(bază × cotă), cu diferența pusă pe o linie; TVA-ul liniilor calculat din net.
+- **Evidence:** propunerea aprobată de Alexandru Cerghezan, 30.11.2026; schematron-ul EN 16931 (ConnectingEurope, `EN16931-UBL-validation-preprocessed.sch`, BR-CO-17); artefactele RO_CIUS nu au putut fi citite (site-ul ANAF a închis conexiunea); SAMPLES.md (S1–S5).
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30

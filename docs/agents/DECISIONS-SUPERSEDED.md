@@ -19,6 +19,7 @@
 - D-013 · Discount ca procent pe linie · _superseded-by D-049_
 - D-026 · O singură factură reală (S1); restul cazurilor cu facturi de test · _superseded-by D-047_
 - D-045 · Datele de pornire ale producției: S1, chitanța ei și contoarele 60 și 21 · _superseded-by D-051_
+- D-050 · Aritmetică decimală; rotunjirea implicită pornind de la prețul cu TVA, pe linie · _superseded-by D-052_
 
 ### [Platforma](decisions/platforma.md)
 - D-023 · Build și rulare: Maven, testele în profilul `test` din Compose, frontend în nginx · _superseded-by D-040_

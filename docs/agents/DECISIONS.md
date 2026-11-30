@@ -46,8 +46,8 @@
 - D-047 · Cinci facturi reale (S1–S5); restul cazurilor cu facturi de test
 - D-048 · Serii cu contor și serii externe
 - D-049 · Discount procentual pe linie și linie de reducere cu sumă fixă
-- D-050 · Aritmetică decimală; rotunjirea implicită pornind de la prețul cu TVA, pe linie
 - D-051 · Datele de pornire: S1–S5, chitanțele lor și contoarele 68 și 21
+- D-052 · Rotunjirea implicită de la prețul cu TVA, pe linie; TVA pe cotă = Σ TVA pe linii, verificat contra BR-CO-17
 
 ### [Platforma](decisions/platforma.md)
 - D-001 · Servers and databases run in Docker

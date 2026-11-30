@@ -29,7 +29,24 @@ class SeedIT {
                 .containsAllEntriesOf(Map.of(
                         "name", "FURNIZOR EXEMPLU S.R.L.", "cif", "RO12345674", "reg_com", "J2023000123456",
                         "city", "Sibiu", "county_code", "RO-SB", "vat_payer", true, "vat_on_collection", false))
-                .containsEntry("rounding_rule", null);
+                .containsEntry("rounding_rule", "GROSS");
+    }
+
+    /** D-052: fiecare linie a facturilor reale are prețul cu TVA și TVA-ul ei, ca pe PDF-uri. */
+    @Test
+    void linesOfS1ToS5HaveTheirGrossPriceAndVat() {
+        assertThat(jdbc.queryForList("""
+                select s.name || lpad(i.number::text, s.number_width, '0') || '/' || l.position || ' '
+                       || l.gross_unit_price::text || ' ' || l.net_amount::text || ' ' || l.vat_amount::text
+                from invoice_line l join invoice i on i.id = l.invoice_id join series s on s.id = i.series_id
+                where (s.name = 'Aa' and i.number in (56, 60, 67, 68)) or s.name = 'Bolt'""", String.class))
+                .containsExactlyInAnyOrder(
+                        "Aa0056/1 600.00 495.87 104.13",
+                        "Aa0060/1 360.00 297.52 62.48",
+                        "Aa0067/1 600.00 495.87 104.13",
+                        "Aa0068/1 600.00 495.87 104.13",
+                        "Bolt88772/1 14.50 11.98 2.52",
+                        "Bolt88772/2 1.70 -1.40 -0.30");
     }
 
     @Test

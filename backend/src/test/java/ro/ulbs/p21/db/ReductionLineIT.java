@@ -23,11 +23,14 @@ class ReductionLineIT {
     @Autowired
     private JdbcTemplate jdbc;
 
-    private void line(long invoice, int position, String name, String quantity, String unitPrice, String net) {
+    private void line(long invoice, int position, String name, String quantity, String unitPrice, String net,
+                      String grossUnitPrice, String vat) {
         jdbc.update("""
-                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, vat_rate_code, net_amount)
-                values (?, ?, ?, 'buc', ?, ?, 'S21', ?)""",
-                invoice, position, name, new BigDecimal(quantity), new BigDecimal(unitPrice), new BigDecimal(net));
+                insert into invoice_line (invoice_id, position, name, unit, quantity, unit_price, vat_rate_code, net_amount,
+                                          gross_unit_price, vat_amount)
+                values (?, ?, ?, 'buc', ?, ?, 'S21', ?, ?, ?)""",
+                invoice, position, name, new BigDecimal(quantity), new BigDecimal(unitPrice), new BigDecimal(net),
+                new BigDecimal(grossUnitPrice), new BigDecimal(vat));
     }
 
     private long s5Totals(DbFixtures fx) {
@@ -41,8 +44,8 @@ class ReductionLineIT {
     void invoiceWithAFixedAmountReductionLineIsAccepted() {
         DbFixtures fx = new DbFixtures(jdbc);
         long invoice = s5Totals(fx);
-        line(invoice, 1, "Tarif de călătorie", "1", "11.98", "11.98");
-        line(invoice, 2, "Reducere", "-1", "1.40", "-1.40");
+        line(invoice, 1, "Tarif de călătorie", "1", "11.98", "11.98", "14.50", "2.52");
+        line(invoice, 2, "Reducere", "-1", "1.40", "-1.40", "1.70", "-0.30");
         assertThat(jdbc.queryForObject("select sum(net_amount)::text from invoice_line where invoice_id = ?", String.class, invoice))
                 .isEqualTo("10.58");
         assertThat(jdbc.queryForObject("select discount_percent::text from invoice_line where invoice_id = ? and position = 2",
@@ -53,7 +56,7 @@ class ReductionLineIT {
     void negativeUnitPriceIsRejected() {
         DbFixtures fx = new DbFixtures(jdbc);
         long invoice = s5Totals(fx);
-        assertThatThrownBy(() -> line(invoice, 1, "Reducere", "1", "-1.40", "-1.40"))
+        assertThatThrownBy(() -> line(invoice, 1, "Reducere", "1", "-1.40", "-1.40", "1.70", "-0.30"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
