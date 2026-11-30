@@ -305,6 +305,10 @@ class InvoiceRepository {
                 stornoAllowed, original, stornos(id), payments(id)));
     }
 
+    LocalDate issueDate(long invoiceId) {
+        return jdbc.queryForObject("select issue_date from invoice where id = ?", LocalDate.class, invoiceId);
+    }
+
     List<StornoRef> stornos(long invoiceId) {
         return jdbc.query("select i.id, " + NUMBER + " as number, i.issue_date, i.total from invoice i join series s on s.id = i.series_id"
                         + " where i.original_invoice_id = ? order by i.issue_date, i.number, i.id",

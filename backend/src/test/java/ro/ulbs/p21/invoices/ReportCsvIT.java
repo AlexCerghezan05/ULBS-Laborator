@@ -115,6 +115,7 @@ class ReportCsvIT {
         return rows.stream().filter(r -> r.get(0).equals(series) && r.get(1).equals(number)).findFirst().orElseThrow();
     }
 
+    /** Seed-ul de test (db/seed) are S1–S5 fără încasări, deci S1 e restantă aici; în producție e plătită (D-051). */
     @Test
     void theSalesJournalOfTheSamplesHasEverySeriesIncludingBoltAndCorrectTotals() throws Exception {
         List<List<String>> rows = parse(download("sales-journal", "2026-11-09", "2026-11-28",
@@ -122,7 +123,7 @@ class ReportCsvIT {
 
         assertThat(rows.get(0)).containsExactlyElementsOf(JOURNAL_HEAD);
         assertThat(row(rows, "Aa", "0060")).containsExactly("Aa", "0060", "10.11.2026", "CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA",
-                "76543210", "297,52", "62,48", "360,00", "RON", "360,00", "Plătită");
+                "76543210", "297,52", "62,48", "360,00", "RON", "360,00", "Restantă");
         List<String> bolt = row(rows, "Bolt", "88772");
         assertThat(bolt.subList(2, 11)).containsExactly("28.11.2026", "Pasager Exemplu", "", "10,58", "2,22", "12,80", "RON", "12,80",
                 "Restantă");
@@ -202,22 +203,23 @@ class ReportCsvIT {
 
     @Test
     void thePaymentsReportListsReceiptsAndTransfersWithTheTotal() throws Exception {
-        List<List<String>> seed = parse(download("payments", "2026-11-09", "2026-11-28", "incasari_2026-11-09_2026-11-28.csv"));
-        assertThat(seed).containsExactly(
-                List.of("Data", "Chitanța", "Factura", "Clientul", "Suma", "Moneda"),
-                List.of("09.11.2026", "Aa 0020", "Aa0056", seed.get(1).get(3), "600,00", "RON"),
-                List.of("10.11.2026", "Aa 0021", "Aa0060", "CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA", "360,00", "RON"),
-                List.of("TOTAL RON", "", "", "", "960,00", "RON"));
-
         long invoice = fx.issued(operator, body(fx.series(), fx.client("CLIENT INCASARI CSV"), today(), null, List.of(s1Line())));
+        String receipt = com.jayway.jsonpath.JsonPath.read(fx.pay(operator, invoice, paymentBody(today(), "260.00", "NUMERAR"))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.receiptNumber");
         fx.pay(operator, invoice, paymentBody(today(), "100.00", "TRANSFER")).andExpect(status().isCreated());
+
         String day = today().toString();
         List<List<String>> rows = parse(download("payments", day, day, "incasari_" + day + "_" + day + ".csv"));
-        List<String> transfer = rows.stream().filter(r -> r.get(3).equals("CLIENT INCASARI CSV")).findFirst().orElseThrow();
-        assertThat(transfer).containsExactly(today().format(DOTS), "", fx.number(invoice), "CLIENT INCASARI CSV", "100,00", "RON");
+
+        assertThat(rows.get(0)).containsExactly("Data", "Chitanța", "Factura", "Clientul", "Suma", "Moneda");
+        List<List<String>> mine = rows.stream().filter(r -> r.get(3).equals("CLIENT INCASARI CSV")).toList();
+        assertThat(mine).containsExactly(
+                List.of(today().format(DOTS), receipt, fx.number(invoice), "CLIENT INCASARI CSV", "260,00", "RON"),
+                List.of(today().format(DOTS), "", fx.number(invoice), "CLIENT INCASARI CSV", "100,00", "RON"));
         BigDecimal sum = rows.subList(1, rows.size() - 1).stream().filter(r -> r.get(5).equals("RON"))
                 .map(r -> num(r.get(4))).reduce(BigDecimal.ZERO, BigDecimal::add);
-        assertThat(num(rows.get(rows.size() - 1).get(4))).isEqualByComparingTo(sum);
+        assertThat(rows.get(rows.size() - 1)).containsExactly("TOTAL RON", "", "", "", Csv.number(sum), "RON");
+        assertThat(sum).isGreaterThanOrEqualTo(new BigDecimal("360.00"));
     }
 
     @Test
