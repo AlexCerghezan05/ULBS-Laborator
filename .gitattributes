@@ -1,0 +1,2 @@
+# D-053: fișierele din deploy/ rulează pe Linux (bash, systemd, Caddy): mereu LF, și pe Windows.
+deploy/** text eol=lf

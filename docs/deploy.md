@@ -1,86 +1,159 @@
-# Deploy pe Render (planul gratuit)
+# Deploy pe mașina virtuală Azure
 
-Decizia: D-044, cu datele de pornire din D-045 și conturile din D-046. Blueprint-ul e `render.yaml`, cu trei resurse:
-- `p21-db`: Postgres 18 Free;
-- `p21-backend`: Spring Boot în Docker;
-- `p21-frontend`: nginx în Docker.
+Decizia: D-053, cu rolurile Postgres din D-054, conturile din D-046 și datele de pornire din D-051. Deploy-ul se face doar la go-ul owner-ului.
 
-Toate stau în regiunea `frankfurt`. Browserul vede doar adresa lui `p21-frontend`; nginx trimite `/api/` la adresa publică HTTPS a lui `p21-backend`. Deploy-ul se face doar la go-ul owner-ului.
-
-Local nu se schimbă nimic: `docker compose up --build` merge ca înainte (AGENTS.md §2).
-
-## Pașii, în ordine
-
-1. **Merge pe `main`.** Render citește `render.yaml` din GitHub.
-2. **Local, parola și hash-ul ei** (prin Docker, D-001). Parola o păstrați într-un manager de parole; nu intră nicăieri altundeva.
-   ```bash
-   # o parolă puternică (32 de caractere aleatoare)
-   docker run --rm alpine sh -c "head -c 24 /dev/urandom | base64"
-   # hash-ul BCrypt al parolei (îl puneți în Render, nu parola)
-   docker run --rm httpd:2.4-alpine htpasswd -nbBC 10 "" 'PAROLA' | tr -d ':\n'
-   ```
-   Pentru Operator și Contabil faceți la fel, dacă vreți conturile lor.
-3. **Render → New → Blueprint.** Alegeți repo-ul `ULBS-Laborator` și branch-ul `main`, apoi dați un nume Blueprint-ului. Render afișează `p21-db`, `p21-backend` și `p21-frontend` și cere valorile secrete (`sync: false`):
-
-   | Serviciu | Variabilă | Valoare |
-   |---|---|---|
-   | p21-backend | `P21_ADMIN_USERNAME` | numele contului Admin (litere, cifre, `.`, `-`, `_`) |
-   | p21-backend | `P21_ADMIN_PASSWORD_HASH` | hash-ul de la pasul 2, fără ghilimele |
-   | p21-backend | `P21_OPERATOR_USERNAME` și `P21_OPERATOR_PASSWORD_HASH` | opționale: ambele sau niciuna |
-   | p21-backend | `P21_CONTABIL_USERNAME` și `P21_CONTABIL_PASSWORD_HASH` | opționale: ambele sau niciuna |
-   | p21-frontend | `P21_BACKEND_URL` | `https://p21-backend.onrender.com` (se corectează la pasul 5) |
-
-   Apoi **Apply**. Dacă lipsește o variabilă a Admin-ului sau dacă puneți parola în locul hash-ului, migrarea se oprește cu un mesaj clar în log-ul lui `p21-backend`, iar deploy-ul pică. Ca să corectați: **Environment** → corectați valoarea → **Save, rebuild and deploy**.
-4. **Așteptați** ca `p21-backend` să ajungă *Live*. Prima pornire durează câteva minute: build-ul Maven, apoi ~2,5 minute de pornire pe 0,1 CPU.
-5. **Copiați adresa lui `p21-backend`** din dashboard. Dacă diferă de cea de la pasul 3 (de ex. `https://p21-backend-ab12.onrender.com`): `p21-frontend` → **Environment** → `P21_BACKEND_URL` → **Save, rebuild and deploy**. Adresa nu are `/` la final.
-6. **Verificați:**
-   - deschideți adresa lui `p21-frontend` și vă logați ca Admin;
-   - în DevTools → Application → Cookies, `JSESSIONID` are `HttpOnly`, `Secure`, `SameSite=Lax`, iar `XSRF-TOKEN` are `Secure`; niciunul nu are `Domain`;
-   - `/api/docs/ui` se deschide pentru Admin.
-7. **Verificarea bazei (Q-038).** `p21-db` acceptă doar conexiuni din Render (`ipAllowList: []`). Pentru verificare:
-   - `p21-db` → **Networking** → **Access Control** → adăugați IP-ul vostru;
-   - copiați **Connect → External Database URL**;
-   - rulați comanda de mai jos;
-   - la final scoateți IP-ul din listă.
-
-   ```bash
-   docker run --rm -i postgres:18.7-alpine psql "EXTERNAL_DATABASE_URL" < docs/deploy-check.sql
-   ```
-   Rezultatul (fără URL, care conține parola) îl trimiteți agentului: el răspunde la Q-038 și arată dacă se poate face rolul restrâns `p21_app`.
-8. **Notați data creării bazei.** Planul gratuit o face inaccesibilă după 30 de zile și o șterge după încă 14 (vezi Riscuri).
-
-## Ce verifică `docs/deploy-check.sql`
-- Drepturile utilizatorului dat de Render: superuser, CREATEROLE, CREATEDB, proprietarul bazei și al tabelelor.
-- Dacă `set session_replication_role = replica` e refuzat. Rezultatul așteptat: eroare. Eroarea arată că trigger-ele nu pot fi ocolite așa.
-- Că niciun trigger nu e oprit (după D-045 trebuie să fie toate pornite).
-- Numerele: S1 = Aa0060, chitanța = 21, contoarele 60 și 21.
-
-**Ce înseamnă pentru trigger-e** (D-033, D-005):
-- Fără superuser, `session_replication_role` nu le ocolește.
-- Proprietarul tabelelor, adică utilizatorul cu care rulează aplicația, le poate totuși opri cu `ALTER TABLE … DISABLE TRIGGER`. Asta poate face oricine are parola bazei sau controlează aplicația.
-
-Bariera completă e un rol `p21_app` doar cu SELECT/INSERT/UPDATE/DELETE, cu migrările rulate de proprietar, plus `REVOKE TEMP`. E un plan separat, după verificare.
-
-## Memoria (măsurată 26.11.2026)
-Backend-ul a rulat local cu limitele planului gratuit și setările din `render.yaml`: `docker run --memory=512m --cpus=0.1`, `JAVA_TOOL_OPTIONS=-Xmx200m -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1`, Hikari 5, Tomcat 20. Baza era nouă, cu `db/migration` și `db/prod`.
-
-| Măsurătoare | Valoare |
+| | |
 |---|---|
-| Memoria după pornire (`docker stats`) | 141 MiB din 512 MiB |
-| Memoria după 50 de login-uri | 144 MiB |
-| RSS maxim (VmHWM) | 164 MB |
-| OOM | nu |
-| Pornire (Spring) / până la `/api/health` 200 | 123 s / 144 s |
-| 50 de login-uri (CSRF + login, BCrypt cost 10) | 121 s, toate 200 (~2,4 s fiecare pe 0,1 CPU) |
+| Server | Ubuntu 24.04, Standard B2ts_v2 (2 vCPU, 1 GB RAM) + 2 GB swap, Spain Central |
+| Adresa | `https://p21-facturare.spaincentral.cloudapp.azure.com` (IP `158.158.120.113`) |
+| SSH | `azureuser`, cheia `%USERPROFILE%\.ssh\p21-rg_key.pem` (doar pe PC-ul owner-ului) |
+| Fișiere | `/opt/p21`: `docker-compose.prod.yml`, `Caddyfile`, `db-init/`, `make-env.sh`, `deploy.sh`, `check.sql`, `.env` (600), `tag.env` |
+| Backup | `/var/backups/p21`, zilnic la 03:00 ora României, ultimele 7 |
+
+```text
+internet ──80/443──▶ caddy (HTTPS, HSTS) ──▶ frontend (nginx, D-024) ──/api/──▶ backend ──▶ db
+                     singurul cu porturi publice        rețeaua Compose, fără porturi publicate
+```
+
+Local nu se schimbă nimic: `docker compose up --build` merge ca înainte (AGENTS.md §2). `deploy/docker-compose.prod.yml` e doar pentru server.
+
+## Imaginile
+Serverul nu construiește nimic (1 GB RAM nu ajunge pentru Maven). La fiecare push pe `main`, după ce trec testele și ledger-lint, job-ul `publish` din `.github/workflows/ci.yml` construiește și publică:
+- `ghcr.io/alexcerghezan05/ulbs-laborator-backend:<sha>`
+- `ghcr.io/alexcerghezan05/ulbs-laborator-frontend:<sha>`
+
+Tagul e SHA-ul complet al commit-ului; nu există `latest`. Pachetele sunt publice, deci serverul le descarcă fără token. Job-ul se poate porni și de mână (**Actions → CI → Run workflow**), de pe orice ramură.
+
+## Ce face owner-ul (o singură dată)
+
+### 1. Portalul Azure
+VM-ul → **Networking** → **Network settings** → regulile de intrare (Inbound port rules) ale NSG-ului:
+1. Regula pentru **SSH (22)**: **Source** = *My IP address*. Când vi se schimbă IP-ul (alt Wi-Fi, IP dinamic), o actualizați la fel, altfel SSH-ul nu mai merge.
+2. **Add inbound port rule**: *Service* HTTP (TCP 80), *Source* Any, *Action* Allow.
+3. La fel pentru HTTPS (TCP 443).
+4. Ștergeți orice altă regulă de intrare *Allow* (de ex. RDP 3389, sau 22 deschis pentru Any). Rămân doar cele implicite `AllowVnetInBound`, `AllowAzureLoadBalancerInBound` și `DenyAllInBound`.
+5. Pe **Overview**, *DNS name* trebuie să fie `p21-facturare.spaincentral.cloudapp.azure.com`.
+
+Portul 80 rămâne deschis: Let's Encrypt verifică adresa pe el, iar Caddy redirecționează tot restul spre HTTPS.
+
+### 2. GitHub
+După prima rulare reușită a job-ului `publish`:
+1. Profilul vostru → **Packages** → `ulbs-laborator-backend` → **Package settings** → **Danger Zone** → **Change visibility** → **Public**.
+2. La fel pentru `ulbs-laborator-frontend`.
+
+Nu e nevoie de alte setări: job-ul își cere singur `packages: write`, iar pachetele sunt legate de repo prin eticheta `org.opencontainers.image.source`. Imaginile nu conțin secrete: contextul de build e `backend/` și `frontend/`, iar `.env` e în rădăcina repo-ului.
+
+### 3. Parolele și `.env`, fără agent
+Agentul nu vede nicio parolă și nu citește `.env`.
+1. Alegeți parolele pentru **Admin**, **Operator** și **Contabil** în managerul vostru de parole (generate, cel puțin 16 caractere; recomandat 24+). Numele conturilor le alegeți tot voi: litere, cifre, `.`, `-`, `_`.
+2. Conectați-vă la server **din terminalul vostru**, nu prin `!` în Claude Code (acolo ieșirea ajunge în conversație):
+   ```powershell
+   ssh -i $env:USERPROFILE\.ssh\p21-rg_key.pem azureuser@p21-facturare.spaincentral.cloudapp.azure.com
+   ```
+3. Pe server:
+   ```bash
+   /opt/p21/make-env.sh
+   ```
+   - Scriptul generează parolele bazei (superuser, `p21_owner`, `p21_app`) și nu le afișează.
+   - Vă cere numele și parola fiecărui cont, de două ori, fără ecou.
+   - Scrie `/opt/p21/.env` cu permisiunile `600`, doar cu hash-urile BCrypt (cost 10).
+   - Nu suprascrie un `.env` existent.
+4. Ieșiți (`exit`). Parolele conturilor rămân doar în managerul vostru de parole.
+
+**Schimbarea unei parole de cont mai târziu:** `R__prod_start.sql` nu schimbă un cont existent (D-046), deci un hash nou în `.env` nu are efect. Schimbarea se face din aplicație, când va exista ecranul de utilizatori.
+
+## Pregătirea serverului (agentul, la go-ul owner-ului)
+1. Permisiunile cheii pe Windows, cerute de OpenSSH (doar utilizatorul curent, citire):
+   ```powershell
+   icacls "$env:USERPROFILE\.ssh\p21-rg_key.pem" /inheritance:r /grant:r "${env:USERNAME}:R"
+   ```
+2. Fișierele din `deploy/` se copiază cu `scp` într-un folder temporar de pe server, apoi:
+   ```bash
+   sudo ./server-setup.sh
+   ```
+   Scriptul face următoarele și se poate rula din nou:
+   - Docker Engine și pluginul compose, din repo-ul apt Docker; log-urile containerelor rotite (10 MB × 3);
+   - swap de 2 GB (`/swapfile`, `vm.swappiness=10`);
+   - `unattended-upgrades` pornit, fără repornire automată;
+   - `/opt/p21`;
+   - timer-ul `p21-backup.timer`.
+
+## Deploy (agentul sau owner-ul, doar la go-ul owner-ului)
+1. Merge pe `main`; în **Actions**, job-ul `publish` e verde. SHA-ul e cel al commit-ului de pe `main`.
+2. Pe server:
+   ```bash
+   cd /opt/p21 && ./deploy.sh <sha complet>
+   ```
+   Scriptul:
+   - scrie `tag.env`;
+   - descarcă imaginile și pornește serviciile;
+   - așteaptă `/api/health` (până la 5 minute).
+
+   La primul deploy:
+   - Postgres rulează `db-init/10-roles.sh` (rolurile `p21_owner` și `p21_app`);
+   - Flyway rulează migrările ca `p21_owner`, apoi `R__prod_start.sql` (S1–S5, contoarele 68/21, conturile) și `afterMigrate.sql` (drepturile lui `p21_app`);
+   - Caddy cere certificatul de la Let's Encrypt.
+3. Verificați:
+   - `https://p21-facturare.spaincentral.cloudapp.azure.com` se deschide cu certificat valid, iar login-ul ca Admin merge;
+   - în DevTools → Application → Cookies: `JSESSIONID` are `HttpOnly`, `Secure` și `SameSite=Lax`; `XSRF-TOKEN` are `Secure`; niciunul nu are `Domain`;
+   - `/api/docs/ui` se deschide pentru Admin;
+   - de pe PC, porturile bazei și ale backend-ului sunt închise:
+     ```powershell
+     Test-NetConnection 158.158.120.113 -Port 5432   # TcpTestSucceeded: False
+     Test-NetConnection 158.158.120.113 -Port 8080   # False
+     ```
+   - baza, ca `p21_app`:
+     ```bash
+     docker exec -i p21-db-1 psql -U p21_app -d p21 < /opt/p21/check.sql
+     ```
+
+**Rollback:** `./deploy.sh <sha-ul anterior>`. O migrare V deja aplicată nu se anulează. Dacă versiunea veche nu merge cu schema nouă, restaurați baza din backup-ul de dinainte de deploy.
+
+## Backup și restaurare
+- `p21-backup.timer` rulează zilnic, la 03:00 ora României, `/usr/local/sbin/p21-backup` (`deploy/backup.sh`):
+  - face `pg_dump --format=custom` în `/var/backups/p21/p21-AAAA-LL-ZZ.dump`;
+  - păstrează ultimele 7 fișiere.
+- Dacă serverul era oprit la 03:00, backup-ul rulează la pornire.
+- Comenzi:
+  ```bash
+  sudo systemctl start p21-backup.service          # un backup acum (de ex. înainte de deploy)
+  systemctl list-timers p21-backup.timer           # următoarea rulare
+  sudo ls -l /var/backups/p21                      # fișierele
+  journalctl -u p21-backup.service -n 20           # rezultatul ultimelor rulări
+  ```
+- **Restaurarea** într-o bază de probă, ca să verificați un backup:
+  ```bash
+  f=/var/backups/p21/p21-AAAA-LL-ZZ.dump
+  docker exec p21-db-1 createdb -U postgres -O p21_owner p21_restore
+  sudo cat "$f" | docker exec -i p21-db-1 pg_restore -U postgres -d p21_restore
+  docker exec p21-db-1 psql -U postgres -d p21_restore -c "select count(*) from invoice"
+  docker exec p21-db-1 dropdb -U postgres p21_restore
+  ```
+- **Restaurarea peste producție:** oprire backend, `dropdb p21`, `createdb -O p21_owner p21`, `pg_restore -d p21`, apoi `./deploy.sh <sha>`. Drepturile lui `p21_app` le pune din nou `afterMigrate.sql`.
+- **Backup-urile stau pe același server.** Dacă se pierde disc-ul sau VM-ul, se pierd și ele. Copia în afara serverului: Q-049.
+
+## Memoria (măsurată 30.11.2026)
+Stiva de producție a rulat local cu imaginile construite local și `P21_DOMAIN=localhost` (certificat intern Caddy), cu limitele din `docker-compose.prod.yml`. Baza era nouă, cu `db/migration`, `db/prod` și `afterMigrate`. Backend-ul a rulat cu `JAVA_TOOL_OPTIONS=-Xmx256m -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1`, Hikari 5, Tomcat 20.
+
+| Serviciu | Limită | După pornire | După 50 de login-uri |
+|---|---|---|---|
+| backend | 512 MiB | 145 MiB | 150 MiB (RSS maxim, VmHWM: 164 MB) |
+| db | 256 MiB | 47 MiB | 57 MiB |
+| caddy | 64 MiB | 31 MiB | 32 MiB |
+| frontend (nginx) | 64 MiB | 14 MiB | 15 MiB |
+| **total** | 896 MiB | 237 MiB | 254 MiB |
+
+- **Fără OOM și fără reporniri.** 50 de login-uri (CSRF + login, BCrypt cost 10): toate 200, în 17 s.
+- **Pornirea:** Spring a pornit în 2,6 s.
+- **Atenție:** măsurătoarea s-a făcut pe Docker Desktop, cu mai mult CPU decât are B2ts_v2. Pe server, pornirea și login-urile durează mai mult; memoria se verifică din nou după primul deploy (`docker stats --no-stream`).
+- **Limitele sunt plafoane, nu rezervări.** Suma lor (896 MiB) depășește ce rămâne după sistem, dar folosirea reală e ~250 MiB, iar swap-ul de 2 GB preia vârfurile.
 
 ## Riscuri
-- **Adormirea după 15 minute fără trafic.** Fiecare serviciu adoarme separat. Prima cerere după o pauză așteaptă trezirea, iar la backend se adaugă pornirea Spring, ~2,5 minute pe 0,1 CPU. nginx așteaptă până la 300 s (`proxy_read_timeout`). Sesiunile sunt în memorie (D-039), deci după fiecare adormire sau repornire a backend-ului toată lumea se loghează din nou. Practic, după 15 minute fără trafic, nu după 30.
-- **750 de ore gratuite pe lună, pentru tot contul.** Două servicii treze tot timpul ar consuma ~1.488 de ore. Dacă orele se termină, Render suspendă serviciile până la luna următoare.
-- **Baza expiră la 30 de zile și nu are backup.** După 30 de zile devine inaccesibilă, iar după încă 14 e ștearsă cu tot cu facturile emise. Înainte de date reale ale clientului, baza trebuie trecută pe un plan plătit sau mutată. Backup de mână (IP-ul adăugat ca la pasul 7):
-  ```bash
-  docker run --rm -v "$(pwd -W):/out" postgres:18.7-alpine pg_dump --format=custom --file=/out/p21-AAAA-LL-ZZ.dump "EXTERNAL_DATABASE_URL"
-  ```
-  Fișierul `.dump` conține datele: nu intră în git.
-- **Backend-ul are și adresă publică proprie.** Pe planul gratuit nu se poate evita. Se poate ajunge la backend ocolind nginx, deci fără headerele din D-024. Sesiunea, CSRF-ul și rolurile funcționează la fel. Cine trimite direct un `X-Forwarded-*` fals schimbă doar ce vede backend-ul despre propria lui cerere.
-- **Nedocumentat de Render:** drepturile utilizatorului Postgres (pasul 7) și headerele `X-Forwarded-*` ale proxy-ului (pasul 6).
-- **Greu de inversat:** regiunea nu se mai schimbă după creare. Numerele 61 și 22, odată emise, nu se mai refolosesc. S1 și chitanța ei nu se mai pot șterge (D-033).
+- **Primul deploy nu se poate anula:** S1–S5 și contoarele 68/21 intră în baza de producție. Numerele 69/22, odată emise, nu se mai refolosesc (D-033).
+- **Un singur server, backup-uri locale:** fără copie externă (Q-049), pierderea VM-ului înseamnă pierderea datelor.
+- **B2ts_v2 e „burstable”:** fără credite CPU, mașina încetinește (pornirea Spring, BCrypt). Creditele se văd în portal → VM → **Metrics** → *CPU Credits Remaining*.
+- **Fără repornire automată:** actualizările de kernel se aplică doar după o repornire manuală (`sudo reboot`; serviciile pornesc singure, `restart: unless-stopped`). `/var/run/reboot-required` arată când e nevoie.
+- **Let's Encrypt:** dacă 80 sau 443 e închis în NSG, certificatul nu se emite. Caddy reîncearcă singur, cu pauze din ce în ce mai lungi; după ce deschideți portul, `docker compose ... restart caddy`.
+- **HSTS (un an):** după prima vizită, browserul nu mai acceptă HTTP pentru această adresă. Dacă renunțați la HTTPS, browserele vechi nu se mai pot conecta un an.
+- **Accesul la Docker pe server = acces la toate datele:** `docker exec` intră în baza de date ca superuser, prin socket-ul local. SSH-ul e limitat la IP-ul owner-ului.
+- **Cheia SSH:** există doar pe PC-ul owner-ului. Dacă se pierde, accesul se recuperează din portal (VM → **Help** → **Reset password**, cu o cheie nouă).

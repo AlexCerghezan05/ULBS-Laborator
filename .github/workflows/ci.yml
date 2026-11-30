@@ -1,7 +1,10 @@
 # La fiecare push: testele backend-ului și ale frontend-ului (aceleași comenzi ca local, D-040) și ledger-lint.
+# Pe main (sau pornit de mână): după teste, imaginile de producție se publică în ghcr.io (D-053).
 name: CI
 
-on: push
+on:
+  push:
+  workflow_dispatch:
 
 # D-024: tokenul CI doar citește; acțiunile sunt fixate pe SHA.
 permissions:
@@ -28,3 +31,31 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Ledger lint
         run: python3 docs/agents/tools/ledger-lint.py
+
+  # D-053: serverul (1 GB RAM) nu construiește; descarcă imaginile cu tag pe SHA-ul commit-ului.
+  # Doar acest job poate scrie pachete. Fără acțiuni externe: docker din runner.
+  publish:
+    needs: [tests, ledger-lint]
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REGISTRY: ghcr.io/alexcerghezan05
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Login ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build și push (backend, frontend)
+        run: |
+          for app in backend frontend; do
+            image="$REGISTRY/ulbs-laborator-$app:$GITHUB_SHA"
+            docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$image" "./$app"
+            docker push "$image"
+            echo "Publicat: $image" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Logout
+        if: always()
+        run: docker logout ghcr.io

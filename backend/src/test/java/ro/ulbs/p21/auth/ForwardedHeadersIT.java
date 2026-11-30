@@ -18,7 +18,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * În spatele nginx și al proxy-ului Render (D-044): browserul vorbește HTTPS cu adresa
+ * În spatele Caddy și nginx (D-053): browserul vorbește HTTPS cu adresa
  * frontend-ului, iar backend-ul află asta din X-Forwarded-Proto/Host. Cookie-urile de sesiune și
  * CSRF sunt Secure, fără Domain (rămân pe adresa frontend-ului, D-039), iar documentația API
  * (D-043) are adresa serverului relativă, deci rămâne pe adresa frontend-ului.
