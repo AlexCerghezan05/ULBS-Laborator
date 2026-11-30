@@ -147,6 +147,11 @@ Stiva de producție a rulat local cu imaginile construite local și `P21_DOMAIN=
 - **Fără OOM și fără reporniri.** 50 de login-uri (CSRF + login, BCrypt cost 10): toate 200, în 17 s.
 - **Pornirea:** Spring a pornit în 2,6 s.
 - **Atenție:** măsurătoarea s-a făcut pe Docker Desktop, cu mai mult CPU decât are B2ts_v2. Pe server, pornirea și login-urile durează mai mult; memoria se verifică din nou după primul deploy (`docker stats --no-stream`).
+- **Pe server, după primul deploy (30.11.2026, `27aa0a5`):**
+  - backend 114 MiB (VmHWM 144 MB, 37 MB în swap), db 27 MiB, caddy 23 MiB, nginx 5 MiB;
+  - pe VM: 442 MB RAM folosiți din 835, 179 MB în swap;
+  - Spring a pornit în 6,9 s;
+  - fără OOM și fără reporniri.
 - **Limitele sunt plafoane, nu rezervări.** Suma lor (896 MiB) depășește ce rămâne după sistem, dar folosirea reală e ~250 MiB, iar swap-ul de 2 GB preia vârfurile.
 
 ## Riscuri
