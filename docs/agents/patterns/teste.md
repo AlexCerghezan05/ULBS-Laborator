@@ -9,7 +9,7 @@
 - **Why:** Testele fără DB rămân rapide și pică primele; cele de integrare folosesc o bază reală, aceeași local și în CI.
 - **Example:** `backend/src/test/java/ro/ulbs/p21/health/HealthControllerTest.java` (unit); `backend/src/test/java/ro/ulbs/p21/db/VatRateMigrationIT.java` (integrare); `backend/pom.xml` (failsafe).
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30
 
 ## PATTERN-002 · Regulile de integritate stau în baza de date și se testează direct cu SQL
 - **Status:** candidate

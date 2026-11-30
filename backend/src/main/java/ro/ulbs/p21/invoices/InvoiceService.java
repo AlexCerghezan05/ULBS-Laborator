@@ -1,12 +1,14 @@
 package ro.ulbs.p21.invoices;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,11 +25,12 @@ import ro.ulbs.p21.invoices.InvoiceDtos.StornoRequest;
 import ro.ulbs.p21.invoices.InvoiceRepository.Company;
 import ro.ulbs.p21.invoices.InvoiceRepository.NewLine;
 import ro.ulbs.p21.invoices.InvoiceRepository.VatRate;
+import ro.ulbs.p21.rates.ExchangeRateService;
 import ro.ulbs.p21.web.ApiException;
 import ro.ulbs.p21.web.Check;
 
 /**
- * Emiterea unei facturi în RON (C-002), după PATTERN-003: tot calculul întâi (D-052, BR-CO-17,
+ * Emiterea unei facturi în RON, EUR sau USD (C-002, D-008), după PATTERN-003: tot calculul întâi (D-052, BR-CO-17,
  * mențiunile D-015), apoi factura, la final, și în aceeași tranzacție liniile, TVA-ul pe cote și
  * mențiunile. Numărul și ordinea datelor le verifică trigger-ul (D-048, D-056); factura emisă
  * nu se mai modifică (trigger-ele din V5; API-ul nu are rute de modificare).
@@ -47,11 +50,45 @@ class InvoiceService {
     /** SQLSTATE ridicat de V12 când storno-ul trece de ce a rămas nestornat (D-059). */
     private static final String STORNO_LIMIT = "P0P23";
     private static final BigDecimal HUNDRED = new BigDecimal("100");
+    static final String RON = "RON";
+    private static final Set<String> CURRENCIES = Set.of(RON, "EUR", "USD");
 
     private final InvoiceRepository repo;
+    private final ExchangeRateService rates;
 
-    InvoiceService(InvoiceRepository repo) {
+    InvoiceService(InvoiceRepository repo, ExchangeRateService rates) {
         this.repo = repo;
+        this.rates = rates;
+    }
+
+    /** Totalurile în RON (D-062): netul și TVA-ul convertite separat, rotunjite la 2 zecimale. */
+    record RonTotals(BigDecimal net, BigDecimal vat, BigDecimal total) {
+    }
+
+    private static String currency(String requested) {
+        String c = requested == null ? RON : requested;
+        if (!CURRENCIES.contains(c)) {
+            throw ApiException.invalid("currency");
+        }
+        return c;
+    }
+
+    /** Cursul pentru EUR/USD (D-008, D-061); null în RON. Fără niciun curs anterior: 409. */
+    private ExchangeRateService.Choice rate(String currency, LocalDate issueDate) {
+        if (RON.equals(currency)) {
+            return null;
+        }
+        return rates.choose(currency, issueDate)
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "EXCHANGE_RATE_MISSING"));
+    }
+
+    static RonTotals ron(InvoiceCalculator.Result r, ExchangeRateService.Choice rate) {
+        if (rate == null) {
+            return new RonTotals(r.netTotal(), r.vatTotal(), r.total());
+        }
+        BigDecimal net = r.netTotal().multiply(rate.rate()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal vat = r.vatTotal().multiply(rate.rate()).setScale(2, RoundingMode.HALF_UP);
+        return new RonTotals(net, vat, net.add(vat));
     }
 
     static LocalDate today() {
@@ -74,7 +111,7 @@ class InvoiceService {
         return c;
     }
 
-    private Calculated calculate(Company company, List<LineRequest> lines) {
+    private Calculated calculate(Company company, List<LineRequest> lines, ExchangeRateService.Choice exchange) {
         if (lines == null || lines.isEmpty() || lines.size() > MAX_LINES) {
             throw ApiException.invalid("lines");
         }
@@ -134,18 +171,23 @@ class InvoiceService {
                     l.vatRateCode(), r.netAmount(), l.grossUnitPrice(), r.vatAmount(), null));
         }
         List<String> categories = valid.stream().map(l -> rates.get(l.vatRateCode()).categoryCode()).toList();
-        return new Calculated(newLines, result, LegalNotes.of(company.vatOnCollection(), categories), rates);
+        LocalDate fallback = exchange != null && exchange.fallback() ? exchange.rateDate() : null;
+        return new Calculated(newLines, result, LegalNotes.of(company.vatOnCollection(), categories, fallback), rates);
     }
 
     /** Totalurile pentru formular, fără să emită și fără să atingă contorul. */
     @Transactional(readOnly = true)
     public Preview preview(InvoiceRequest request) {
-        Calculated c = calculate(company(), request.lines());
+        Company company = company();
+        String currency = currency(request.currency());
+        ExchangeRateService.Choice rate = rate(currency, request.issueDate() == null ? today() : request.issueDate());
+        Calculated c = calculate(company, request.lines(), rate);
+        RonTotals ron = ron(c.result(), rate);
         return new Preview(
                 c.result().lines().stream().map(r -> new PreviewLine(r.grossAmount(), r.netAmount(), r.vatAmount(), r.unitPrice())).toList(),
                 c.result().vat().stream().map(g -> new PreviewVat(g.vatRateCode(), c.rates().get(g.vatRateCode()).label(),
                         g.vatPercent(), g.taxableAmount(), g.vatAmount())).toList(),
-                c.result().netTotal(), c.result().vatTotal(), c.result().total(), c.notes());
+                c.result().netTotal(), c.result().vatTotal(), c.result().total(), rate, ron.net(), ron.vat(), ron.total(), c.notes());
     }
 
     @Transactional
@@ -171,12 +213,15 @@ class InvoiceService {
         if (client == null) {
             throw ApiException.invalid("clientId");
         }
-        Calculated c = calculate(company, request.lines());
+        String currency = currency(request.currency());
+        ExchangeRateService.Choice rate = rate(currency, issueDate);
+        Calculated c = calculate(company, request.lines(), rate);
+        RonTotals ron = ron(c.result(), rate);
 
         long id;
         try {
-            id = repo.insertInvoice(request.seriesId(), issueDate, dueDate, client, company,
-                    c.result().netTotal(), c.result().vatTotal(), c.result().total(), userId);
+            id = repo.insertInvoice(request.seriesId(), issueDate, dueDate, client, company, currency, rate,
+                    c.result().netTotal(), c.result().vatTotal(), c.result().total(), ron, userId);
         } catch (DataAccessException e) {
             if (e.getMostSpecificCause() instanceof SQLException sql && ISSUE_DATE_BEFORE_LAST.equals(sql.getSQLState())) {
                 throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "ISSUE_DATE_BEFORE_LAST");

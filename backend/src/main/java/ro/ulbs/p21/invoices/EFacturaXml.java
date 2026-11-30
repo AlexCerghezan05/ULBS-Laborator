@@ -48,10 +48,19 @@ final class EFacturaXml {
     /**
      * id = numărul de pe factură (BT-1); fileName = numărul din aplicație, unic între serii.
      * precedingId și precedingDate: pe un storno, factura stornată (BT-25, BT-26; D-059); altfel null.
+     * vatTotalRon: TVA-ul în RON al unei facturi în valută (BT-111, D-062); null în RON.
      */
     record Invoice(String id, String fileName, LocalDate issueDate, LocalDate dueDate, String currency, Party supplier,
                    Party client, List<Line> lines, List<Vat> vat, BigDecimal netTotal, BigDecimal vatTotal, BigDecimal total,
-                   List<String> notes, String precedingId, LocalDate precedingDate) {
+                   BigDecimal vatTotalRon, List<String> notes, String precedingId, LocalDate precedingDate) {
+
+        /** Factura în RON, fără TVA în altă monedă. */
+        Invoice(String id, String fileName, LocalDate issueDate, LocalDate dueDate, String currency, Party supplier,
+                Party client, List<Line> lines, List<Vat> vat, BigDecimal netTotal, BigDecimal vatTotal, BigDecimal total,
+                List<String> notes, String precedingId, LocalDate precedingDate) {
+            this(id, fileName, issueDate, dueDate, currency, supplier, client, lines, vat, netTotal, vatTotal, total, null, notes,
+                    precedingId, precedingDate);
+        }
     }
 
     private EFacturaXml() {
@@ -82,6 +91,10 @@ final class EFacturaXml {
                 cbc(root, "Note", note);
             }
             cbc(root, "DocumentCurrencyCode", inv.currency());
+            // D-062: la o factură în valută, TVA-ul se declară și în RON (BT-6, BT-111; CIUS-RO, BR-53).
+            if (inv.vatTotalRon() != null) {
+                cbc(root, "TaxCurrencyCode", "RON");
+            }
             // D-059: storno-ul e o factură 380 cu cantități negative, cu trimitere la factura stornată.
             if (inv.precedingId() != null) {
                 Element ref = cac(cac(root, "BillingReference"), "InvoiceDocumentReference");
@@ -98,6 +111,9 @@ final class EFacturaXml {
                 amount(sub, "TaxableAmount", v.taxableAmount(), inv.currency());
                 amount(sub, "TaxAmount", v.vatAmount(), inv.currency());
                 taxCategory(cac(sub, "TaxCategory"), v.vatCategoryCode(), v.vatPercent(), true);
+            }
+            if (inv.vatTotalRon() != null) {
+                amount(cac(root, "TaxTotal"), "TaxAmount", inv.vatTotalRon(), "RON");
             }
 
             Element totals = cac(root, "LegalMonetaryTotal");

@@ -69,7 +69,7 @@ describe('Q-052 and Q-053 (D-060)', () => {
 
   it('a line name has at most 100 characters', () => {
     const line = { ...emptyLine('buc', 'S21'), name: 'N'.repeat(MAX_LINE_NAME + 1), price: '1' };
-    const form = { seriesId: 1, issueDate: '2026-11-30', dueDate: '2026-11-30', client: null, lines: [line] };
+    const form = { seriesId: 1, issueDate: '2026-11-30', dueDate: '2026-11-30', currency: 'RON' as const, client: null, lines: [line] };
     expect(validate(form, '2026-11-30')['lines[0].name']).toBe(MSG.nameLong);
     line.name = 'N'.repeat(MAX_LINE_NAME);
     expect(validate(form, '2026-11-30')['lines[0].name']).toBeUndefined();

@@ -37,6 +37,7 @@ function Nav() {
       <NavLink to="/facturi">Facturi</NavLink>
       <NavLink to="/incasari">Încasări</NavLink>
       <NavLink to="/sold-clienti">Sold clienți</NavLink>
+      <NavLink to="/cursuri-bnr">Cursuri BNR</NavLink>
     </nav>
   );
 }

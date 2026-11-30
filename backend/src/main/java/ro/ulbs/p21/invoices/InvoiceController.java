@@ -64,14 +64,16 @@ class InvoiceController {
     }
 
     @Operation(summary = "Previzualizarea totalurilor",
-            description = "Calculează liniile, TVA-ul pe cote, totalurile și mențiunile legale (D-052, D-015) fără să emită. Seria, clientul și datele nu se verifică aici.")
+            description = "Calculează liniile, TVA-ul pe cote, totalurile și mențiunile legale (D-052, D-015) fără să emită. Seria, clientul și datele nu se verifică aici. "
+                    + "La EUR/USD: cursul BNR anterior datei emiterii (issueDate, implicit azi; D-008, D-061) și echivalentul în RON (D-062).")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(examples = @ExampleObject(name = "S1", value = REQUEST_EXAMPLE)))
     @ApiResponse(responseCode = "200", description = "Totalurile.", content = @Content(mediaType = "application/json",
             schema = @Schema(implementation = Preview.class)))
     @ApiResponse(responseCode = "409", description = "Setările firmei nu permit emiterea.", content = @Content(mediaType = "application/json",
             schema = @Schema(ref = ERR), examples = {
                     @ExampleObject(name = "ROUNDING_RULE_UNSUPPORTED", value = "{\"error\":\"ROUNDING_RULE_UNSUPPORTED\"}"),
-                    @ExampleObject(name = "COMPANY_NOT_VAT_PAYER", value = "{\"error\":\"COMPANY_NOT_VAT_PAYER\"}")}))
+                    @ExampleObject(name = "COMPANY_NOT_VAT_PAYER", value = "{\"error\":\"COMPANY_NOT_VAT_PAYER\"}"),
+                    @ExampleObject(name = "EXCHANGE_RATE_MISSING", value = "{\"error\":\"EXCHANGE_RATE_MISSING\"}")}))
     @ApiResponse(responseCode = "422", description = "O linie e greșită sau totalurile nu se pot emite.", content = @Content(mediaType = "application/json",
             schema = @Schema(ref = ERR), examples = {
                     @ExampleObject(name = "VALIDATION", value = "{\"error\":\"VALIDATION\",\"field\":\"lines[0].quantity\"}"),
@@ -84,10 +86,12 @@ class InvoiceController {
         return service.preview(body);
     }
 
-    @Operation(summary = "Emite o factură în RON",
+    @Operation(summary = "Emite o factură în RON, EUR sau USD",
             description = "Numărul îl alocă baza de date din seria cu contor (D-048). Termenul de plată lipsă = data emiterii (D-016). "
                     + "Prețul liniei e cu TVA; o linie de reducere are cantitatea negativă și discount 0 (D-049). "
-                    + "Refuz dacă TVA-ul pe o cotă se abate cu 1,00 sau mai mult de bază × cotă (BR-CO-17, D-052).")
+                    + "Refuz dacă TVA-ul pe o cotă se abate cu 1,00 sau mai mult de bază × cotă (BR-CO-17, D-052). "
+                    + "currency: RON (implicit), EUR sau USD; la EUR/USD, ultimul curs BNR anterior datei emiterii, cu „curs de rezervă” "
+                    + "și mențiune când lipsește cel din ziua bancară precedentă (D-008, D-061), și echivalentul în RON (D-062).")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(content = @Content(examples = @ExampleObject(name = "S1", value = REQUEST_EXAMPLE)))
     @ApiResponse(responseCode = "201", description = "Factura emisă; Location: /api/invoices/{id}.", content = @Content(mediaType = "application/json",
             schema = @Schema(implementation = Issued.class), examples = @ExampleObject(name = "OK", value = "{\"id\":7,\"number\":\"Aa0069\"}")))
@@ -95,10 +99,11 @@ class InvoiceController {
             content = @Content(mediaType = "application/json", schema = @Schema(ref = ERR), examples = {
                     @ExampleObject(name = "ROUNDING_RULE_UNSUPPORTED", value = "{\"error\":\"ROUNDING_RULE_UNSUPPORTED\"}"),
                     @ExampleObject(name = "COMPANY_NOT_VAT_PAYER", value = "{\"error\":\"COMPANY_NOT_VAT_PAYER\"}"),
-                    @ExampleObject(name = "COMPANY_MISSING", value = "{\"error\":\"COMPANY_MISSING\"}")}))
+                    @ExampleObject(name = "COMPANY_MISSING", value = "{\"error\":\"COMPANY_MISSING\"}"),
+                    @ExampleObject(name = "EXCHANGE_RATE_MISSING", value = "{\"error\":\"EXCHANGE_RATE_MISSING\"}")}))
     @ApiResponse(responseCode = "422", description = "Factura nu se emite; nu se consumă niciun număr.", content = @Content(mediaType = "application/json",
             schema = @Schema(ref = ERR), examples = {
-                    @ExampleObject(name = "VALIDATION", value = "{\"error\":\"VALIDATION\",\"field\":\"dueDate\"}"),
+                    @ExampleObject(name = "VALIDATION", value = "{\"error\":\"VALIDATION\",\"field\":\"currency\"}"),
                     @ExampleObject(name = "VAT_ROUNDING_TOLERANCE", value = "{\"error\":\"VAT_ROUNDING_TOLERANCE\",\"vatRateCode\":\"S21\"}"),
                     @ExampleObject(name = "TOTAL_NEGATIVE", value = "{\"error\":\"TOTAL_NEGATIVE\"}"),
                     @ExampleObject(name = "ISSUE_DATE_IN_FUTURE", value = "{\"error\":\"ISSUE_DATE_IN_FUTURE\"}"),

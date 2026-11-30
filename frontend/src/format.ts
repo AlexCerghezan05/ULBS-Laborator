@@ -38,3 +38,22 @@ export function decimalPlaces(normalized: string): number {
 export function todayIso(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest' }).format(now);
 }
+
+/** Cursul BNR, cu 4 zecimale ca în XML-ul BNR: 5.34 → „5.3400”. */
+export function rate(n: number): string {
+  return n.toFixed(4);
+}
+
+/** Un moment (ISO, cu fus) în ora României: „30.11.2026, 13:45”. */
+export function dateTime(iso: string): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Bucharest', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(new Date(iso));
+  const p = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
+  return `${p('day')}.${p('month')}.${p('year')}, ${p('hour')}:${p('minute')}`;
+}
+
+/** Moneda ca pe factură: RON → „Lei”, altfel codul (EUR, USD). */
+export function currencyLabel(currency: string): string {
+  return currency === 'RON' ? 'Lei' : currency;
+}

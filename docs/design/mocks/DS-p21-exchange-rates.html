@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cursuri BNR</title>
+<!-- DS-p21-payments · status: approved (30.11.2026) · machetă, nu cod de producție.
+     Doar tokens din docs/design/DESIGN.md (D-025); stilul de bază copiat din DS-p21-invoice-list și -view. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens (DESIGN.md → Tokens) ---------- */
+:root {
+  --color-bg:#FAF6F1; --color-surface:#FFFFFF; --color-surface-muted:#F5EFE8;
+  --color-border:#E6DCD1; --color-border-strong:#958678;
+  --color-text:#2D2420; --color-text-muted:#6B5D53;
+  --color-accent:#6B4A3A; --color-accent-hover:#563A2D; --color-on-accent:#FFFFFF; --color-accent-subtle:#F3ECE6;
+  --color-success:#1E7A46; --color-success-bg:#E6F4EC;
+  --color-danger:#B42318; --color-danger-bg:#FDECEA;
+  --color-warning:#8A5A00; --color-warning-bg:#FFF4E0;
+  --color-neutral:#4B5563; --color-neutral-bg:#EEF0F2;
+  --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.12);
+
+  --font-ui: Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px;
+  --radius-sm:4px; --radius-md:6px; --border-width:1px; --opacity-disabled:0.55;
+  --duration-fast:120ms; --duration-base:200ms; --easing:ease-out;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg:#16120F; --color-surface:#1E1915; --color-surface-muted:#27211C;
+    --color-border:#3A312A; --color-border-strong:#796B60;
+    --color-text:#F0E9E2; --color-text-muted:#B3A69B;
+    --color-accent:#CFAE94; --color-accent-hover:#DEC3AD; --color-on-accent:#16120F; --color-accent-subtle:#2E241D;
+    --color-success:#5CC98A; --color-success-bg:#12291C;
+    --color-danger:#F28B82; --color-danger-bg:#3A1715;
+    --color-warning:#E8B04B; --color-warning-bg:#33270F;
+    --color-neutral:#B0B8C1; --color-neutral-bg:#232A31;
+    --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg:#16120F; --color-surface:#1E1915; --color-surface-muted:#27211C;
+  --color-border:#3A312A; --color-border-strong:#796B60;
+  --color-text:#F0E9E2; --color-text-muted:#B3A69B;
+  --color-accent:#CFAE94; --color-accent-hover:#DEC3AD; --color-on-accent:#16120F; --color-accent-subtle:#2E241D;
+  --color-success:#5CC98A; --color-success-bg:#12291C;
+  --color-danger:#F28B82; --color-danger-bg:#3A1715;
+  --color-warning:#E8B04B; --color-warning-bg:#33270F;
+  --color-neutral:#B0B8C1; --color-neutral-bg:#232A31;
+  --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) { :root { --duration-fast:0ms; --duration-base:0ms; } }
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { margin:0; }
+body { background:var(--color-bg); color:var(--color-text); font-family:var(--font-ui);
+  font-size:14px; line-height:20px; -webkit-font-smoothing:antialiased; }
+.num { font-feature-settings:"tnum"; }
+h1 { font-size:20px; line-height:28px; font-weight:600; margin:0; }
+h2 { font-size:16px; line-height:24px; font-weight:600; margin:0 0 var(--space-3); }
+.muted { color:var(--color-text-muted); }
+.sm { font-size:13px; line-height:18px; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+a { color:var(--color-accent); }
+:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+
+/* ---------- Mock chrome (nu face parte din ecran) ---------- */
+.mockbar { position:sticky; top:0; z-index:10; background:var(--color-surface); border-bottom:var(--border-width) solid var(--color-border);
+  padding:var(--space-2) var(--space-4); display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-4); align-items:center; }
+.mockbar .tag { font-size:12px; line-height:16px; font-weight:500; color:var(--color-neutral); background:var(--color-neutral-bg); border-radius:var(--radius-sm); padding:2px var(--space-2); }
+.seg { display:inline-flex; flex-wrap:wrap; gap:var(--space-1); }
+.seg button { font:inherit; font-size:13px; line-height:18px; min-height:28px; padding:var(--space-1) var(--space-2); border-radius:var(--radius-sm);
+  border:var(--border-width) solid var(--color-border); background:var(--color-surface); color:var(--color-text); cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--color-accent-subtle); border-color:var(--color-accent); font-weight:500; }
+.mocklabel { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); }
+.stage { padding:var(--space-5) var(--space-4) var(--space-7); }
+.frame { container-type:inline-size; margin:0 auto; max-width:1200px; }
+.frame.phone { max-width:360px; border:var(--border-width) dashed var(--color-border-strong); }
+
+/* ---------- Ecran: o coloană, fără casete ---------- */
+.screen { background:var(--color-surface); padding:var(--space-6) var(--space-5); }
+.col { max-width:960px; margin:0 auto; display:flex; flex-direction:column; gap:var(--space-6); }
+.head { display:flex; flex-direction:column; gap:var(--space-1); }
+.crumbs { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+.titlerow { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; }
+.label-tag { display:inline-flex; align-items:center; gap:var(--space-1); font-size:12px; line-height:16px; font-weight:500; border-radius:var(--radius-sm); padding:2px var(--space-2); }
+.label-tag.neutral { color:var(--color-neutral); background:var(--color-neutral-bg); }
+.label-tag.success { color:var(--color-success); background:var(--color-success-bg); }
+.label-tag.warning { color:var(--color-warning); background:var(--color-warning-bg); }
+
+/* Fields */
+.fields { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:var(--space-4); }
+.field { display:flex; flex-direction:column; gap:var(--space-1); min-width:0; }
+.field > label, .field > .flabel { font-size:13px; line-height:18px; font-weight:500; }
+.hint { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+.input, select.input, textarea.input { font:inherit; font-size:14px; line-height:20px; color:var(--color-text); background:var(--color-surface);
+  border:var(--border-width) solid var(--color-border-strong); border-radius:var(--radius-sm); min-height:32px; padding:5px var(--space-2); width:100%;
+  transition:border-color var(--duration-fast) var(--easing); }
+textarea.input { resize:none; field-sizing:content; }
+.input:disabled { background:var(--color-surface-muted); color:var(--color-text); }
+.input.has-error { border-color:var(--color-danger); }
+.input-icon { position:relative; }
+.input-icon svg { position:absolute; left:var(--space-2); top:8px; color:var(--color-text-muted); pointer-events:none; }
+.input-icon .input { padding-left:28px; }
+.input-icon.right svg { left:auto; right:var(--space-2); }
+.input-icon.right .input { padding-left:var(--space-2); padding-right:28px; }
+.static { min-height:32px; display:flex; align-items:center; gap:var(--space-2); color:var(--color-text-muted); }
+.static strong { color:var(--color-text); font-weight:600; }
+.err { display:flex; gap:var(--space-1); align-items:flex-start; font-size:13px; line-height:18px; color:var(--color-danger); }
+.err svg { flex:none; margin-top:1px; }
+.sel-wrap { position:relative; }
+.sel-wrap select { appearance:none; padding-right:28px; }
+.sel-wrap svg { position:absolute; right:var(--space-2); top:8px; pointer-events:none; color:var(--color-text-muted); }
+.rate { margin-top:var(--space-3); display:flex; gap:var(--space-2); align-items:flex-start; }
+.rate.warn svg { color:var(--color-warning); flex:none; margin-top:2px; }
+
+/* Client */
+.client { max-width:560px; }
+.client-meta { margin-top:var(--space-1); color:var(--color-text-muted); overflow-wrap:anywhere; }
+.client-name { font-weight:600; overflow-wrap:anywhere; min-height:32px; display:flex; align-items:center; }
+
+/* Buttons */
+.btn { font:inherit; font-size:14px; line-height:20px; font-weight:500; min-height:32px; padding:5px var(--space-3); border-radius:var(--radius-sm);
+  border:var(--border-width) solid var(--color-border-strong); background:var(--color-surface); color:var(--color-text); cursor:pointer;
+  display:inline-flex; align-items:center; gap:var(--space-1); text-decoration:none; transition:background var(--duration-fast) var(--easing); }
+.btn:hover { background:var(--color-surface-muted); }
+.btn.primary { background:var(--color-accent); border-color:var(--color-accent); color:var(--color-on-accent); }
+.btn.primary:hover { background:var(--color-accent-hover); border-color:var(--color-accent-hover); }
+.btn.quiet { border-color:transparent; background:transparent; color:var(--color-accent); padding-left:var(--space-2); padding-right:var(--space-2); }
+.btn.quiet:hover { background:var(--color-accent-subtle); }
+.btn:disabled { opacity:var(--opacity-disabled); cursor:not-allowed; }
+
+/* „Salvează ca proformă”: alegerea seriei (D-014) */
+.pf-anchor { position:relative; }
+.pf-none { display:flex; align-items:center; gap:var(--space-2); flex-wrap:wrap; }
+.popover { position:absolute; bottom:calc(100% + var(--space-2)); left:0; z-index:5; width:296px; display:flex; flex-direction:column; gap:var(--space-3);
+  background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); box-shadow:var(--shadow-overlay); padding:var(--space-4); }
+.popover h3 { font-size:16px; line-height:24px; font-weight:600; margin:0; }
+.popover .row { display:flex; gap:var(--space-2); justify-content:flex-end; flex-wrap:wrap; }
+.icon-btn { width:32px; padding:0; justify-content:center; border-color:transparent; background:transparent; color:var(--color-text-muted); }
+.icon-btn:hover { color:var(--color-danger); background:var(--color-danger-bg); }
+.more-btn { border-color:transparent; background:transparent; color:var(--color-accent); padding:5px var(--space-2); font-size:13px; }
+.more-btn:hover { background:var(--color-accent-subtle); }
+.more-btn svg { transition:transform var(--duration-fast) var(--easing); }
+.more-btn[aria-expanded="true"] svg { transform:rotate(180deg); }
+
+/* Lines */
+table.lines { width:100%; border-collapse:collapse; }
+table.lines th { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); text-align:left; padding:0 var(--space-2) var(--space-2);
+  border-bottom:var(--border-width) solid var(--color-border); vertical-align:bottom; }
+table.lines td { padding:var(--space-2); vertical-align:top; }
+table.lines tr.line td { border-top:var(--border-width) solid var(--color-border); }
+table.lines tr.line:first-child td { border-top:0; }
+table.lines td.ro { padding-top:14px; }
+table.lines .r { text-align:right; } table.lines .r .input { text-align:right; }
+table.lines col.c-q { width:88px; } table.lines col.c-p { width:136px; } table.lines col.c-t { width:176px; }
+table.lines col.c-v { width:112px; } table.lines col.c-a { width:132px; }
+td.c-act { white-space:nowrap; text-align:right; }
+.line-sum { margin-top:var(--space-1); }
+tr.more td { padding-top:0; }
+.more-panel { display:flex; flex-wrap:wrap; gap:var(--space-4); padding:var(--space-3); background:var(--color-surface-muted); border-radius:var(--radius-sm); }
+.more-panel .field { width:120px; }
+.suffix { position:relative; } .suffix .input { padding-right:24px; } .suffix span { position:absolute; right:var(--space-2); top:6px; color:var(--color-text-muted); }
+.lines-foot { padding-top:var(--space-2); }
+.empty-text { color:var(--color-text-muted); padding:var(--space-4) 0; }
+
+/* Totals */
+.totals { margin-left:auto; width:100%; max-width:360px; }
+.totals .row { display:flex; justify-content:space-between; gap:var(--space-3); padding:var(--space-1) 0; }
+.totals .row .num { text-align:right; }
+.totals .grand { border-top:var(--border-width) solid var(--color-border); margin-top:var(--space-2); padding-top:var(--space-3); align-items:baseline; }
+.grand .lbl { font-weight:600; }
+.grand .val { font-size:24px; line-height:32px; font-weight:600; }
+.grand .cur { font-size:14px; font-weight:500; }
+.equiv { text-align:right; margin-top:var(--space-1); display:flex; flex-direction:column; align-items:flex-end; gap:var(--space-1); }
+.mentions { margin-top:var(--space-4); }
+.mentions p { margin:0; }
+
+/* Actions */
+.actions { display:flex; gap:var(--space-2); align-items:center; flex-wrap:wrap; border-top:var(--border-width) solid var(--color-border); padding-top:var(--space-4); }
+.actions .spacer { flex:1; }
+
+/* Banners */
+.banner { display:flex; gap:var(--space-3); align-items:flex-start; border-radius:var(--radius-md); padding:var(--space-3) var(--space-4); border:var(--border-width) solid; }
+.banner.success { background:var(--color-success-bg); border-color:var(--color-success); }
+.banner.success > svg { color:var(--color-success); }
+.banner.danger { background:var(--color-danger-bg); border-color:var(--color-danger); }
+.banner.danger > svg { color:var(--color-danger); }
+.banner > svg { flex:none; margin-top:2px; }
+.banner h2 { margin:0 0 var(--space-1); }
+.banner ul { margin:var(--space-1) 0 0; padding-left:var(--space-4); }
+.banner .row { display:flex; gap:var(--space-2); flex-wrap:wrap; margin-top:var(--space-3); }
+
+.scrim { position:fixed; inset:0; z-index:20; background:rgb(0 0 0 / 0.4); display:flex; align-items:flex-start; justify-content:center; padding:var(--space-6) var(--space-4); overflow:auto; }
+.dialog { width:100%; max-width:520px; display:flex; flex-direction:column; gap:var(--space-3); background:var(--color-surface);
+  border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); box-shadow:var(--shadow-overlay); padding:var(--space-5); }
+.dialog h2 { margin:0; }
+.dialog .two { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-3); }
+.dialog .row { display:flex; gap:var(--space-2); justify-content:flex-end; flex-wrap:wrap; }
+.dialog .hint { margin:0; }
+.radios { border:0; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-4); }
+.radios legend { font-size:13px; line-height:18px; font-weight:500; padding:0; margin-bottom:var(--space-1); width:100%; }
+.radios label { display:inline-flex; align-items:center; gap:var(--space-1); min-height:32px; }
+
+/* Skeleton */
+.sk { background:var(--color-surface-muted); border-radius:var(--radius-sm); height:14px; }
+.sk.h32 { height:32px; } .sk.w20 { width:20%; } .sk.w40 { width:40%; } .sk.w60 { width:60%; }
+.sk-stack { display:flex; flex-direction:column; gap:var(--space-2); }
+
+/* Notes */
+.notes { margin:var(--space-5) auto 0; max-width:1200px; background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); padding:var(--space-4); }
+.notes ul { margin:var(--space-2) 0 0; padding-left:var(--space-5); }
+.notes li { margin-bottom:var(--space-1); overflow-wrap:anywhere; }
+
+/* ---------- Telefon (sm, 360–767 px) ---------- */
+@container (max-width: 767px) {
+  .screen { padding:var(--space-5) var(--space-4); }
+  .col { gap:var(--space-5); }
+  .fields { grid-template-columns:1fr 1fr; }
+  .input, .btn, select.input { min-height:44px; }
+  .icon-btn { width:44px; }
+  .input-icon svg, .sel-wrap svg { top:14px; }
+  .suffix span { top:12px; }
+  table.lines, table.lines tbody, table.lines tr, table.lines td { display:block; width:100%; }
+  table.lines colgroup, table.lines thead { display:none; }
+  table.lines tr.line { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-2) var(--space-3); padding:var(--space-3) 0; border-top:var(--border-width) solid var(--color-border); }
+  table.lines tr.line td { border:0; padding:0; text-align:left !important; }
+  table.lines tr.line td::before { content:attr(data-label); display:block; font-size:13px; line-height:18px; font-weight:500; margin-bottom:var(--space-1); }
+  table.lines td.ro { padding-top:0; }
+  table.lines td.c-desc { grid-column:1 / -1; }
+  table.lines td.c-act { grid-column:1 / -1; display:flex; justify-content:space-between; }
+  table.lines td.c-act::before { display:none !important; }
+  table.lines .r .input { text-align:left; }
+  tr.more td { padding:0 0 var(--space-3); }
+  table.lines tr[hidden] { display:none; }
+  .totals { max-width:none; }
+  .actions .btn { flex:1 1 100%; justify-content:center; } .actions .spacer { display:none; }
+  .actions .btn.primary { order:-1; }
+  .actions .pf-none { flex:1 1 100%; flex-direction:column; text-align:center; }
+  .actions .pf-anchor { flex:1 1 100%; display:flex; flex-direction:column; gap:var(--space-2); }
+  .popover { position:static; width:100%; box-shadow:none; }
+  .popover .row .btn { flex:1 1 100%; }
+}
+/* ---------- Lista facturilor ---------- */
+.col.wide { max-width:1120px; gap:var(--space-5); }
+.titlerow .spacer { flex:1; }
+.filters { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end; }
+.filters .field { width:200px; }
+.filters .field.client { width:280px; }
+table.list { width:100%; border-collapse:collapse; }
+table.list th { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); text-align:left; padding:var(--space-2);
+  background:var(--color-surface-muted); border-bottom:var(--border-width) solid var(--color-border); }
+table.list td { height:36px; padding:var(--space-2); border-bottom:var(--border-width) solid var(--color-border); vertical-align:middle; }
+table.list .r { text-align:right; }
+table.list tbody tr:hover { background:var(--color-surface-muted); }
+table.list td.cl { max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+table.list a { font-weight:600; text-decoration:none; }
+table.list a:hover { text-decoration:underline; }
+.pager { display:flex; align-items:center; gap:var(--space-3); justify-content:space-between; flex-wrap:wrap; }
+.empty { border:var(--border-width) dashed var(--color-border-strong); border-radius:var(--radius-md); padding:var(--space-6) var(--space-5); text-align:center; display:flex; flex-direction:column; gap:var(--space-2); align-items:center; }
+.empty h2 { margin:0; }
+.empty p { margin:0; }
+@container (max-width: 767px) {
+  .filters .field, .filters .field.client { width:100%; }
+  .filters .btn { flex:1 1 100%; justify-content:center; }
+  table.list thead { display:none; }
+  table.list, table.list tbody, table.list tr, table.list td { display:block; width:100%; }
+  table.list tr { display:grid; grid-template-columns:1fr auto; gap:var(--space-1) var(--space-3); padding:var(--space-3) 0; border-bottom:var(--border-width) solid var(--color-border); }
+  table.list td { height:auto; padding:0; border:0; }
+  table.list td.cl { grid-column:1 / -1; white-space:normal; overflow-wrap:anywhere; max-width:none; }
+  table.list td.d::before { content:attr(data-label) " "; color:var(--color-text-muted); }
+  .titlerow .btn.primary { flex:1 1 100%; justify-content:center; }
+}
+/* ---------- Factura emisă ---------- */
+.parties { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-5); }
+.party h2 { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); margin:0 0 var(--space-1); text-transform:none; }
+.party .name { font-weight:600; overflow-wrap:anywhere; }
+.party dl { margin:var(--space-1) 0 0; display:grid; grid-template-columns:auto 1fr; gap:0 var(--space-2); font-size:13px; line-height:18px; }
+.party dt { color:var(--color-text-muted); }
+.party dd { margin:0; overflow-wrap:anywhere; }
+.meta { display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-6); }
+.meta div { display:flex; flex-direction:column; }
+.meta span:first-child { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+table.view { width:100%; border-collapse:collapse; }
+table.view th { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); text-align:left; padding:var(--space-2);
+  background:var(--color-surface-muted); border-bottom:var(--border-width) solid var(--color-border); vertical-align:bottom; }
+table.view td { padding:var(--space-2); border-bottom:var(--border-width) solid var(--color-border); vertical-align:top; }
+table.view .r { text-align:right; }
+table.view td.nm { overflow-wrap:anywhere; }
+.back { font-size:13px; line-height:18px; }
+.issued-by { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+@container (max-width: 767px) {
+  .parties { grid-template-columns:1fr; }
+  table.view thead { display:none; }
+  table.view, table.view tbody, table.view tr, table.view td { display:block; width:100%; }
+  table.view tr { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-1) var(--space-3); padding:var(--space-3) 0; border-bottom:var(--border-width) solid var(--color-border); }
+  table.view td { padding:0; border:0; text-align:left !important; }
+  table.view td.nm { grid-column:1 / -1; font-weight:500; }
+  table.view td.pos { display:none; }
+  table.view td[data-label]::before { content:attr(data-label); display:block; font-size:13px; line-height:18px; color:var(--color-text-muted); }
+}
+/* ---------- Storno, încasări, sold (30.11.2026) ---------- */
+.label-tag.danger { color:var(--color-danger); background:var(--color-danger-bg); }
+.label-tag.plain { color:var(--color-text-muted); background:var(--color-surface-muted); }
+.label-tag.accent { color:var(--color-accent); background:var(--color-accent-subtle); }
+table.list td.st { white-space:nowrap; }
+table.list tfoot td { font-weight:600; background:var(--color-surface-muted); border-bottom:0; }
+table.view td.qin { width:120px; }
+table.view td.qin .input { text-align:right; }
+table.view tfoot td { font-weight:600; border-bottom:0; }
+.links { display:flex; flex-direction:column; gap:var(--space-1); margin:0; padding:0; list-style:none; }
+.rest { display:flex; justify-content:space-between; gap:var(--space-3); max-width:360px; margin-left:auto; padding-top:var(--space-2); font-weight:600; }
+.form-row { display:flex; flex-wrap:wrap; gap:var(--space-4); align-items:flex-end; }
+.form-row .field { width:200px; }
+@container (max-width: 767px) {
+  table.view td.qin { width:100%; }
+  table.view td.qin .input { text-align:left; }
+  table.list tfoot tr { grid-template-columns:1fr auto; }
+  .form-row .field { width:100%; }
+}
+/* ---------- Cursuri BNR (30.11.2026) ---------- */
+.banner.warning { background:var(--color-warning-bg); border-color:var(--color-warning); }
+.banner.warning > svg { color:var(--color-warning); }
+table.rates { max-width:560px; }
+table.rates td.dt { white-space:nowrap; }
+</style>
+</head>
+<body>
+
+<div class="mockbar" role="region" aria-label="Comenzi machetă">
+  <span class="tag">Machetă · DS-p21-exchange-rates · approved</span>
+  <span class="mocklabel" id="lbl-state">Stare</span>
+  <div class="seg" id="seg-state" role="group" aria-labelledby="lbl-state"></div>
+  <span class="mocklabel" id="lbl-theme">Temă</span>
+  <div class="seg" id="seg-theme" role="group" aria-labelledby="lbl-theme"></div>
+  <span class="mocklabel" id="lbl-size">Lățime</span>
+  <div class="seg" id="seg-size" role="group" aria-labelledby="lbl-size"></div>
+</div>
+
+<div class="stage">
+  <div class="frame" id="frame"><div id="app"></div></div>
+
+  <section class="notes" aria-labelledby="notes-h">
+    <h2 id="notes-h">Note pentru confirmare (nu fac parte din ecran)</h2>
+    <ul class="sm">
+      <li><strong>Cursurile BNR</strong> (meniul „Cursuri BNR”): EUR și USD din XML-ul oficial BNR, câte un rând pe zi bancară, cele mai noi primele, ultimele 30 de zile cu curs. Toate rolurile citesc (D-012).</li>
+      <li>Importul rulează singur în zilele lucrătoare, din 15 în 15 minute între 13:00 și 16:45, până apare cursul zilei, și o dată la pornirea aplicației (asincron). Banda de sus arată ultima încercare: reușită, cu câte cursuri noi (0 e tot reușită: weekend, sărbătoare, curs deja importat), sau eșuată, cu motivul.</li>
+      <li><strong>„Importă acum”</strong> doar pentru Admin; Operatorul și Contabilul nu văd butonul.</li>
+      <li>Factura în EUR/USD ia cursul din ziua bancară precedentă emiterii (D-008, D-061): o factură din 30.11 sau din 2.12.2026 ia cursul din 27.11 (30.11 și 1.12 sunt sărbători legale). „Curs de rezervă” apare doar pe factură, când acest curs lipsește (DS-p21-invoice-form, DS-p21-invoice-view).</li>
+      <li>Cursurile din machetă sunt cele publicate de BNR între 16 și 27.11.2026.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const I = {
+  dl:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  err:'<svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.2" r=".9" fill="currentColor"/></svg>',
+  ok:'<svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M5 8.2l2 2 4-4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const loadingBlock = t => `<div aria-busy="true"><span class="sr-only" role="status">${t}</span><div class="sk-stack">${'<div class="sk h32"></div>'.repeat(5)}</div></div>`;
+const errorBlock = t => `<div class="banner danger" role="alert">${I.err}<div><h2>${t}</h2><div class="sm">Serverul nu a răspuns. Verificați conexiunea și încercați din nou.</div><div class="row"><button class="btn" type="button">Încearcă din nou</button></div></div></div>`;
+const ROWS = [
+  ['27.11.2026','5.3434','4.8743'],['26.11.2026','5.3431','4.8682'],['25.11.2026','5.3428','4.8817'],['24.11.2026','5.3427','4.8845'],
+  ['23.11.2026','5.3485','4.8753'],['20.11.2026','5.3482','4.8782'],['19.11.2026','5.3442','4.8553'],['18.11.2026','5.3459','4.8725'],
+  ['17.11.2026','5.3485','4.8665'],['16.11.2026','5.3494','4.8600']];
+const OK0 = { kind:'success', icon:'ok', h:'Ultimul import: reușit, 0 cursuri noi', t:'30.11.2026, 13:45, automat. Cel mai nou curs BNR: 27.11.2026.' };
+const STATES = {
+  list:   { label:'Listă (Admin)', admin:true, rows:ROWS, last:OK0 },
+  reader: { label:'Listă (Operator, Contabil)', rows:ROWS, last:OK0 },
+  manual: { label:'Import manual reușit', admin:true, rows:ROWS, last:{ kind:'success', icon:'ok', h:'Import reușit: 20 de cursuri noi', t:'30.11.2026, 10:12, manual. Cel mai nou curs BNR: 27.11.2026.' } },
+  busy:   { label:'Import în curs', admin:true, rows:ROWS, last:OK0, busy:true },
+  failed: { label:'Import eșuat', admin:true, rows:ROWS, last:{ kind:'danger', icon:'err', h:'Ultimul import a eșuat', t:'30.11.2026, 13:15, automat. BNR nu a răspuns. Importul se reîncearcă singur; cursurile de mai jos rămân valabile.' } },
+  empty:  { label:'Niciun curs', admin:true, rows:[], last:null },
+  loading:{ label:'Încărcare', loading:true },
+  error:  { label:'Eroare', error:true }
+};
+function band(l) {
+  if (!l) return '';
+  return `<div class="banner ${l.kind}" role="status">${I[l.icon]}<div><h2>${l.h}</h2><div class="sm">${l.t}</div></div></div>`;
+}
+function page(s) {
+  const btn = s.admin ? `<button class="btn primary" type="button" ${s.busy ? 'disabled aria-busy="true"' : ''}>${s.busy ? 'Se importă…' : `${I.dl} Importă acum`}</button>` : '';
+  let body;
+  if (s.loading) body = loadingBlock('Se încarcă cursurile…');
+  else if (s.error) body = errorBlock('Cursurile nu s-au încărcat');
+  else if (!s.rows.length) body = `<div class="empty"><h2>Niciun curs importat încă</h2><p class="muted">Cursurile BNR se importă automat în zilele lucrătoare, după ora 13:00.${s.admin ? ' Le puteți importa acum cu „Importă acum”.' : ''}</p></div>`;
+  else body = band(s.last) + `<table class="list rates"><caption class="sr-only">Cursuri BNR, lei pentru o unitate</caption>
+    <thead><tr><th>Data</th><th class="r">1 EUR</th><th class="r">1 USD</th></tr></thead>
+    <tbody>${s.rows.map(r => `<tr><td class="num dt">${r[0]}</td><td class="r num" data-label="1 EUR:">${r[1]} Lei</td><td class="r num" data-label="1 USD:">${r[2]} Lei</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="head"><div class="titlerow"><h1>Cursuri BNR</h1><span class="spacer"></span>${s.loading || s.error ? '' : btn}</div>
+    <p class="muted">Cursul de referință BNR, în lei. Facturile în EUR și USD folosesc cursul din ziua bancară precedentă emiterii.</p></div>${body}`;
+}
+function render(key) {
+  document.getElementById('app').innerHTML = `<div class="screen"><div class="col wide">${page(STATES[key])}</div></div>`;
+}
+function seg(id, items, cur, onPick) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([k,l]) => `<button type="button" data-k="${k}" aria-pressed="${k===cur}">${l}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); onPick(b.dataset.k); };
+}
+const params = new URLSearchParams(location.search);
+let state = STATES[params.get('state')] ? params.get('state') : Object.keys(STATES)[0];
+let theme = ['light','dark'].includes(params.get('theme')) ? params.get('theme') : 'system';
+let size = params.get('size') === 'phone' ? 'phone' : 'desktop';
+const applyTheme = t => { t === 'system' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.setAttribute('data-theme', t); };
+const applySize = z => document.getElementById('frame').classList.toggle('phone', z === 'phone');
+seg('seg-state', Object.entries(STATES).map(([k,v]) => [k, v.label]), state, render);
+seg('seg-theme', [['system','Sistem'],['light','Light'],['dark','Dark']], theme, applyTheme);
+seg('seg-size', [['desktop','Desktop'],['phone','Telefon 360 px']], size, applySize);
+applyTheme(theme); applySize(size); render(state);
+</script>
+</body>
+</html>

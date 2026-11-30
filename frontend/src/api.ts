@@ -103,12 +103,20 @@ export type LineRequest = {
   productId: number | null; name: string; unit: string; quantity: string; grossUnitPrice: string;
   discountPercent: string; vatRateCode: string;
 };
-export type InvoiceRequest = { seriesId: number; clientId: number | null; issueDate: string; dueDate: string | null; lines: LineRequest[] };
+export type Currency = 'RON' | 'EUR' | 'USD';
+/** currency lipsă = RON (C-002). */
+export type InvoiceRequest = {
+  seriesId: number; clientId: number | null; issueDate: string; dueDate: string | null; lines: LineRequest[]; currency?: Currency;
+};
+
+/** Cursul BNR al facturii (D-008, D-061); fallback = „curs de rezervă”, expectedDate = ziua bancară căutată. */
+export type ExchangeRate = { currency: string; rate: number; rateDate: string; fallback: boolean; expectedDate?: string };
 
 export type Preview = {
   lines: { grossAmount: number; netAmount: number; vatAmount: number; unitPrice: number }[];
   vat: { vatRateCode: string; label: string; percent: number; taxableAmount: number; vatAmount: number }[];
   netTotal: number; vatTotal: number; total: number; legalNotes: string[];
+  exchangeRate: ExchangeRate | null; netTotalRon: number; vatTotalRon: number; totalRon: number;
 };
 
 /** Statusul din listă și de pe pagina facturii (A1); STORNO pe un storno. */
@@ -133,6 +141,7 @@ export type InvoiceView = {
   }[];
   vatSummary: { vatRateCode: string; vatPercent: number; taxableAmount: number; vatAmount: number }[];
   netTotal: number; vatTotal: number; total: number; legalNotes: string[]; issuedBy: string;
+  exchangeRate: ExchangeRate | null; netTotalRon: number; vatTotalRon: number; totalRon: number;
   status: InvoiceStatus; remaining: number | null; stornoAllowed: boolean;
   originalInvoice: { id: number; number: string } | null;
   stornos: StornoRef[];
@@ -163,6 +172,14 @@ export type ClientBalance = {
   invoiced: number; storno: number; paid: number; balance: number; overdue: number;
 };
 
+/** Cursurile BNR pe o zi, în lei pentru o unitate (C-002). */
+export type DayRates = { date: string; EUR: number | null; USD: number | null };
+/** Ultima încercare de import; message = codul erorii. */
+export type LastImport = {
+  at: string; trigger: 'AUTO' | 'MANUAL'; status: 'OK' | 'ERROR'; imported: number; latestDate: string | null; message: string | null;
+};
+export type ExchangeRates = { rates: DayRates[]; lastImport: LastImport | null };
+
 /** Erorile 422 și 409 au în ApiError.detail câmpul („field”) sau cota („vatRateCode”). */
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   return (await request(method, path, body)).json();
@@ -186,6 +203,8 @@ export const issueStorno = (id: string, r: StornoRequest) =>
 export const registerPayment = (id: number, r: PaymentRequest) =>
   send<{ id: number; receiptNumber: string | null }>('POST', `/api/invoices/${id}/payments`, r);
 export const listPayments = (f: { q?: string; from?: string; to?: string }) => send<PaymentListItem[]>('GET', `/api/payments?${qs(f)}`);
+export const getExchangeRates = () => send<ExchangeRates>('GET', '/api/exchange-rates?days=30');
+export const importExchangeRates = () => send<{ imported: number; latestDate: string | null }>('POST', '/api/exchange-rates/import');
 export const listBalances = (q?: string) => send<ClientBalance[]>('GET', `/api/clients/balances?${qs({ q })}`);
 
 /**

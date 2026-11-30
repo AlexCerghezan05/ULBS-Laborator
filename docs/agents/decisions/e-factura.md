@@ -10,7 +10,7 @@
 - **Rejected:** Trimitere directă în SPV prin API-ul ANAF.
 - **Evidence:** interviul de scope, 19.11.2026 (întrebarea 13); docs/brief.md.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-19
+- **Confirmed:** 2026-11-30
 
 ## D-010 · Doar clienți din România
 - **Status:** approved

@@ -19,7 +19,7 @@
 - **Rejected:** Doar cazul clientului (plătitor, 21%, o singură cotă).
 - **Evidence:** interviul de scope, 19.11.2026 (întrebarea 1); INTERVIEW.md; docs/brief.md.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-19
+- **Confirmed:** 2026-11-30
 
 ## D-007 · Aritmetică decimală, rotunjire în trei variante configurabile
 - **Status:** superseded-by D-050
@@ -38,7 +38,7 @@
 - **Rejected:** Doar RON, cu importul BNR păstrat fără folosire pe facturi (propunerea inițială, schimbată de user); cursul publicat chiar în ziua emiterii, cu orice alt curs marcat ca rezervă; ultimul curs publicat în momentul emiterii, inclusiv cel din aceeași zi.
 - **Evidence:** decizia userului, 19.11.2026; docs/brief.md; INTERVIEW.md (valută); Q-009; răspunsul la Q-031, 19.11.2026.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-19
+- **Confirmed:** 2026-11-30
 
 ## D-013 · Discount ca procent pe linie
 - **Status:** superseded-by D-049
@@ -67,7 +67,7 @@
 - **Rejected:** Mențiuni scrise sau editate de Operator în formular.
 - **Evidence:** acceptat de user cu macheta DS-p21-invoice-form, 19.11.2026; SAMPLES.md (S1, mențiunea art. 319 alin. 29).
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-19
+- **Confirmed:** 2026-11-30
 
 ## D-016 · Termenul de plată implicit egal cu data emiterii
 - **Status:** approved
@@ -312,5 +312,25 @@
 - **Why:** Răspunsul la Q-010 (fișa cere storno parțial); clientul făcea doar storno total.
 - **Rejected:** Storno doar total; storno pe sumă, fără linii; CreditNote 381 (alt document UBL, al doilea generator); recalcularea fiecărui storno parțial fără restul exact (ar lăsa diferențe de 0,01).
 - **Evidence:** planul „Storno, încasări și sold”, aprobat de Alexandru Cerghezan, 30.11.2026; macheta DS-p21-storno-form confirmată, 30.11.2026; `V12__storno_payments.sql`; `InvoiceService.storno`; `StornoLimitIT`, `StornoApiIT`, `EFacturaStornoIT`; răspunsul ANAF `{"stare":"ok"}` pentru STORNO-S1 și STORNO-TEST, 30.11.2026.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-061 · Ziua bancară: luni–vineri, fără sărbătorile legale din Codul muncii
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Pentru cursul BNR (D-008), zi bancară = luni–vineri, fără sărbătorile legale din Codul muncii, art. 139: 1–2 ianuarie, 6–7 ianuarie, 24 ianuarie, Vinerea Mare, Paștele și a doua zi de Paști (ortodox), 1 mai, 1 iunie, Rusaliile (duminica și lunea), 15 august, 30 noiembrie, 1 decembrie, 25–26 decembrie. Paștele ortodox se calculează în cod (algoritmul Meeus, calendarul iulian convertit). Factura folosește cursul din ziua bancară precedentă datei emiterii; dacă lipsește, ultimul curs mai vechi, cu „curs de rezervă” și mențiune. Zilele nelucrătoare ad-hoc nu sunt în calendar (Q-055).
+- **Why:** BNR nu publică în sărbătorile legale (30.11 și 1.12.2026: ultimul curs e din 27.11). Fără calendar, o factură din 2.12 ar căuta cursul din 1.12 și ar fi marcată greșit „curs de rezervă”.
+- **Rejected:** Doar luni–vineri; o bibliotecă de sărbători (dependență pentru 15 date pe an).
+- **Evidence:** planul „Curs BNR și facturi în EUR/USD”, aprobat de Alexandru Cerghezan, 30.11.2026; fluxul `curs.bnr.ro/nbrfxrates10days.xml` din 30.11.2026 (ultimul curs: 27.11.2026).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-062 · Echivalentul în RON al facturii în valută și TVA-ul în RON în XML
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** La o factură în EUR/USD, calculul (D-052, BR-CO-17) se face în moneda facturii. Echivalentul în RON: `net_total_ron = round(net_total × curs, 2)`, `vat_total_ron = round(vat_total × curs, 2)`, half-up, iar `total_ron = net_total_ron + vat_total_ron`. XML-ul e-Factura are `TaxCurrencyCode` = RON și un al doilea `TaxTotal` cu `TaxAmount currencyID="RON"` = `vat_total_ron` (BT-6, BT-111; BR-53, BR-DEC-15, regula CIUS-RO pentru moneda TVA).
+- **Why:** CIUS-RO cere TVA-ul în RON la facturile în valută; factura afișează echivalentul în RON (D-008).
+- **Rejected:** Conversia pe fiecare linie sau pe fiecare cotă.
+- **Evidence:** planul „Curs BNR și facturi în EUR/USD”, aprobat de Alexandru Cerghezan, 30.11.2026; schematron-ul CIUS-RO 1.0.9 (`RO16931-rules.sch`) și EN 16931 (BR-53).
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30

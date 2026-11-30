@@ -12,6 +12,7 @@ import org.springframework.jdbc.core.DataClassRowMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import ro.ulbs.p21.invoices.InvoiceDtos.DocumentRef;
+import ro.ulbs.p21.invoices.InvoiceDtos.InvoiceRate;
 import ro.ulbs.p21.invoices.InvoiceDtos.ListItem;
 import ro.ulbs.p21.invoices.InvoiceDtos.Party;
 import ro.ulbs.p21.invoices.InvoiceDtos.PaymentRow;
@@ -28,6 +29,7 @@ import ro.ulbs.p21.invoices.InvoiceDtos.VatRateOption;
 class InvoiceRepository {
 
     static final int PAGE_SIZE = 50;
+    private static final String RON = InvoiceService.RON;
 
     /** Seria și numărul, ca pe factură (Aa0060); după lățimea seriei, numărul nu se taie (Q-008). */
     static final String NUMBER = """
@@ -132,24 +134,28 @@ class InvoiceRepository {
 
     /**
      * Factura, după tot calculul (PATTERN-003): trigger-ul alocă numărul și ține lock pe contorul
-     * seriei până la commit. Moneda e RON, deci sumele în RON sunt aceleași (invoice_ron_equivalent).
+     * seriei până la commit. În RON, sumele în RON sunt aceleași (invoice_ron_equivalent); la EUR/USD,
+     * cursul ales și echivalentul în RON (D-008, D-062); rate e null în RON.
      */
-    long insertInvoice(long seriesId, LocalDate issueDate, LocalDate dueDate, Client c, Company s, BigDecimal net,
-                       BigDecimal vat, BigDecimal total, long issuedBy) {
+    long insertInvoice(long seriesId, LocalDate issueDate, LocalDate dueDate, Client c, Company s, String currency,
+                       ro.ulbs.p21.rates.ExchangeRateService.Choice rate, BigDecimal net, BigDecimal vat, BigDecimal total,
+                       InvoiceService.RonTotals ron, long issuedBy) {
         return jdbc.queryForObject("""
                 insert into invoice (doc_type, series_id, series_type, issue_date, due_date,
                                      client_id, client_type, client_name, client_cif, client_reg_com, client_cnp,
                                      client_address, client_city, client_county_code,
                                      supplier_name, supplier_cif, supplier_reg_com, supplier_address, supplier_city,
                                      supplier_county_code, supplier_iban, supplier_bank, currency,
+                                     exchange_rate, exchange_rate_date, fallback_rate,
                                      net_total, vat_total, total, net_total_ron, vat_total_ron, total_ron, issued_by)
-                values ('FACTURA', ?, 'FACTURA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'RON',
-                        ?, ?, ?, ?, ?, ?, ?)
+                values ('FACTURA', ?, 'FACTURA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 returning id""", Long.class,
                 seriesId, Date.valueOf(issueDate), Date.valueOf(dueDate),
                 c.id(), c.clientType(), c.name(), c.cif(), c.regCom(), c.cnp(), c.address(), c.city(), c.countyCode(),
-                s.name(), s.cif(), s.regCom(), s.address(), s.city(), s.countyCode(), s.iban(), s.bank(),
-                net, vat, total, net, vat, total, issuedBy);
+                s.name(), s.cif(), s.regCom(), s.address(), s.city(), s.countyCode(), s.iban(), s.bank(), currency,
+                rate == null ? null : rate.rate(), rate == null ? null : Date.valueOf(rate.rateDate()), rate != null && rate.fallback(),
+                net, vat, total, ron.net(), ron.vat(), ron.total(), issuedBy);
     }
 
     /** Liniile, TVA-ul pe cote și mențiunile: în tranzacția facturii, fără savepoint (PATTERN-003). */
@@ -248,7 +254,8 @@ class InvoiceRepository {
         return Optional.of(new EFacturaXml.Invoice((String) r.get("printed_number"), (String) r.get("display_number"),
                 ((Date) r.get("issue_date")).toLocalDate(), ((Date) r.get("due_date")).toLocalDate(), (String) r.get("currency"),
                 supplier, client, lines, vat, (BigDecimal) r.get("net_total"), (BigDecimal) r.get("vat_total"),
-                (BigDecimal) r.get("total"), notes, (String) r.get("original_number"),
+                (BigDecimal) r.get("total"), RON.equals(r.get("currency")) ? null : (BigDecimal) r.get("vat_total_ron"),
+                notes, (String) r.get("original_number"),
                 r.get("original_issue_date") == null ? null : ((Date) r.get("original_issue_date")).toLocalDate()));
     }
 
@@ -286,12 +293,15 @@ class InvoiceRepository {
         String status = (String) r.get("status");
         boolean stornoAllowed = "FACTURA".equals(r.get("doc_type")) && "CONTOR".equals(r.get("numbering"))
                 && "RON".equals(r.get("currency")) && !"STORNATA".equals(status);
+        InvoiceRate rate = r.get("exchange_rate") == null ? null : new InvoiceRate((String) r.get("currency"),
+                (BigDecimal) r.get("exchange_rate"), ((Date) r.get("exchange_rate_date")).toLocalDate(), (Boolean) r.get("fallback_rate"));
         Long originalId = (Long) r.get("original_invoice_id");
         DocumentRef original = originalId == null ? null : new DocumentRef(originalId, number(originalId));
         return Optional.of(new View(id, (String) r.get("doc_type"), (String) r.get("display_number"),
                 ((Date) r.get("issue_date")).toLocalDate(), ((Date) r.get("due_date")).toLocalDate(), (String) r.get("currency"),
                 client, supplier, lines, vat, (BigDecimal) r.get("net_total"), (BigDecimal) r.get("vat_total"),
-                (BigDecimal) r.get("total"), notes, (String) r.get("issued_by_name"), status, (BigDecimal) r.get("remaining"),
+                (BigDecimal) r.get("total"), rate, (BigDecimal) r.get("net_total_ron"), (BigDecimal) r.get("vat_total_ron"),
+                (BigDecimal) r.get("total_ron"), notes, (String) r.get("issued_by_name"), status, (BigDecimal) r.get("remaining"),
                 stornoAllowed, original, stornos(id), payments(id)));
     }
 

@@ -19,4 +19,4 @@
 - **Rejected:** Paleta albastru-gri din D-011; supersede doar pentru culori (ledger-ul nu are supersede parțial); `border-strong` `#9A8A7C` / dark `#76685D` (2.92:1 și 2.96:1 pe `surface-muted`).
 - **Evidence:** decizia owner-ului, 25.11.2026; contrast verificat pe 25.11.2026 pentru fiecare pereche, în ambele teme (text ≥ 4.5:1, borduri de câmp și focus ≥ 3:1).
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-11-30

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { date, decimal, decimalPlaces, money, price } from './format';
+import { currencyLabel, date, dateTime, decimal, decimalPlaces, money, price, rate } from './format';
 
 describe('format', () => {
   it('writes amounts with a dot and 2 decimals, as on the SmartBill PDF', () => {
@@ -28,5 +28,22 @@ describe('format', () => {
     expect(decimal('')).toBeNull();
     expect(decimalPlaces('1.2300')).toBe(2);
     expect(decimalPlaces('5')).toBe(0);
+  });
+});
+
+describe('format for exchange rates', () => {
+  it('writes a BNR rate with its 4 decimals', () => {
+    expect(rate(5.3434)).toBe('5.3434');
+    expect(rate(5.34)).toBe('5.3400');
+  });
+
+  it('writes a moment as dd.mm.yyyy, hh:mm in Bucharest time', () => {
+    expect(dateTime('2026-11-30T13:45:00+02:00')).toBe('30.11.2026, 13:45');
+    expect(dateTime('2026-11-30T11:45:00Z')).toBe('30.11.2026, 13:45');
+  });
+
+  it('names the currency as on the invoice: Lei for RON', () => {
+    expect(currencyLabel('RON')).toBe('Lei');
+    expect(currencyLabel('EUR')).toBe('EUR');
   });
 });
