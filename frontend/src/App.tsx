@@ -4,6 +4,8 @@ import { RequireAuth } from './auth';
 import { HOME } from './safeRedirect';
 import LoginPage from './pages/LoginPage';
 import InvoiceListPage from './pages/InvoiceListPage';
+import InvoiceFormPage from './pages/InvoiceFormPage';
+import InvoiceViewPage from './pages/InvoiceViewPage';
 
 // Rutele aplicației. Ecranele de după login stau în RequireAuth (DS-p21-app-shell).
 export default function App() {
@@ -12,6 +14,8 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/facturi" element={<RequireAuth><Titled title="Facturi"><InvoiceListPage /></Titled></RequireAuth>} />
+        <Route path="/facturi/noua" element={<RequireAuth><Titled title="Factură nouă"><InvoiceFormPage /></Titled></RequireAuth>} />
+        <Route path="/facturi/:id" element={<RequireAuth><Titled title="Factura"><InvoiceViewPage /></Titled></RequireAuth>} />
         <Route path="*" element={<Navigate to={HOME} replace />} />
       </Routes>
     </BrowserRouter>

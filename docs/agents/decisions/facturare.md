@@ -266,3 +266,26 @@
 - **Evidence:** propunerea aprobată de Alexandru Cerghezan, 30.11.2026; schematron-ul EN 16931 (ConnectingEurope, `EN16931-UBL-validation-preprocessed.sch`, BR-CO-17); artefactele RO_CIUS nu au putut fi citite (site-ul ANAF a închis conexiunea); SAMPLES.md (S1–S5).
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-055 · Prețul din catalog e cu TVA
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Produsul din catalog are prețul unitar cu TVA (`product.gross_unit_price`, cel mult 4 zecimale, niciodată negativ), ca prețul liniei de factură (D-052). La alegerea produsului, linia primește prețul direct, fără conversie.
+- **Why:** Factura primește prețul cu TVA ca intrare (D-052); un catalog cu preț fără TVA ar cere o conversie rotunjită la fiecare alegere, deci se putea pierde un ban.
+- **Rejected:** Catalog cu prețul fără TVA, convertit în formular.
+- **Evidence:** planul „Emiterea facturilor, cap-coadă (RON)”, aprobat de Alexandru Cerghezan, 30.11.2026; `backend/src/main/resources/db/migration/V11__invoice_issue.sql`; `ClientProductApiIT`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30
+
+## D-056 · Data emiterii nu e înaintea ultimei facturi din serie și nici în viitor
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Rule:** Data emiterii se poate modifica în formular, dar:
+  - nu e după ziua de azi a firmei (Europe/Bucharest); verificat în aplicație (422 `ISSUE_DATE_IN_FUTURE`);
+  - într-o serie CONTOR, nu e înaintea ultimei facturi din aceeași serie și același an; verificat în trigger-ul de numerotare, după alocarea numărului, deci sub lock-ul contorului (SQLSTATE `P0P21`, 422 `ISSUE_DATE_BEFORE_LAST`). Numărul refuzat nu se pierde.
+  Seria EXTERN (D-048) și chitanțele nu au această verificare.
+- **Why:** Numerele trebuie să rămână în ordinea cronologică a datelor (Q-037); verificarea sub lock ține și la emiteri simultane și la SQL direct.
+- **Rejected:** Data emiterii mereu azi, needitabilă; fără verificare.
+- **Evidence:** răspunsul la Q-037 în planul „Emiterea facturilor, cap-coadă (RON)”, Alexandru Cerghezan, 30.11.2026; `V11__invoice_issue.sql`; `IssueDateOrderIT`, `InvoiceCommitIT`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-11-30

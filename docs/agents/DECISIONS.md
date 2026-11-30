@@ -48,6 +48,8 @@
 - D-049 · Discount procentual pe linie și linie de reducere cu sumă fixă
 - D-051 · Datele de pornire: S1–S5, chitanțele lor și contoarele 68 și 21
 - D-052 · Rotunjirea implicită de la prețul cu TVA, pe linie; TVA pe cotă = Σ TVA pe linii, verificat contra BR-CO-17
+- D-055 · Prețul din catalog e cu TVA
+- D-056 · Data emiterii nu e înaintea ultimei facturi din serie și nici în viitor
 
 ### [Platforma](decisions/platforma.md)
 - D-001 · Servers and databases run in Docker
