@@ -1,0 +1,14 @@
+S1 · factura Aa 60 · XML generat de aplicație
+Validare locală: UBL 2.1 XSD (OASIS) · CIUS-RO 1.0.9 (ANAF) · EN 16931 1.3.17 (CEN)
+Rezultat: VALID (0 erori fatale, 0 avertismente)
+
+[UBL 2.1 XSD] fără erori și fără avertismente
+
+[CIUS-RO 1.0.9] fără erori și fără avertismente
+
+[EN 16931 1.3.17] fără erori și fără avertismente
+
+[Validatorul oficial ANAF] POST https://webservicesp.anaf.ro/prod/FCTEL/rest/validare/FACT1
+Data: Mon, 30 Nov 2026 13:23:55 GMT
+Fișier: docs/validation/S1.xml
+Răspuns: {"stare":"ok","trace_id":"8b719b9b-5bf3-401b-b073-608200beaa79"}
