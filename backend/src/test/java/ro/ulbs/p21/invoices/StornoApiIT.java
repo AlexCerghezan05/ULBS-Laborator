@@ -118,6 +118,10 @@ class StornoApiIT {
                 .andExpect(jsonPath("$.lines[0].remaining").value(0))
                 .andExpect(jsonPath("$.lines[0].stornoed").value(-3))
                 .andExpect(jsonPath("$.lines[1].remaining").value(1))
+                .andExpect(jsonPath("$.lines[1].remainingNet").value(297.52))
+                .andExpect(jsonPath("$.lines[1].remainingVat").value(62.48))
+                .andExpect(jsonPath("$.lines[1].vatPercent").value(21.00))
+                .andExpect(jsonPath("$.lines[0].remainingNet").value(0.00))
                 .andExpect(jsonPath("$.stornos.length()").value(3));
     }
 
