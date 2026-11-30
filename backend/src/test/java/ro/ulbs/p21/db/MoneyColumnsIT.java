@@ -54,9 +54,9 @@ class MoneyColumnsIT {
 
     @Test
     void priceWithMoreThan4DecimalsIsRejectedNotRounded() {
-        jdbc.update("insert into product (name, unit, unit_price, vat_rate_code) values ('P', 'buc', 297.5206, 'S21')");
+        jdbc.update("insert into product (name, unit, gross_unit_price, vat_rate_code) values ('P', 'buc', 297.5206, 'S21')");
         assertThatThrownBy(() -> jdbc.update(
-                "insert into product (name, unit, unit_price, vat_rate_code) values ('P', 'buc', 297.52066, 'S21')"))
+                "insert into product (name, unit, gross_unit_price, vat_rate_code) values ('P', 'buc', 297.52066, 'S21')"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

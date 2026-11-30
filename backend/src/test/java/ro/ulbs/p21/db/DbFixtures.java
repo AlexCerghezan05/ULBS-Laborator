@@ -82,6 +82,10 @@ final class DbFixtures {
                 Long.class, v.values().toArray());
     }
 
+    /** Data emiterii după ultima factură reală din seed (S5, 28.11.2026), pentru seria Aa: D-056. */
+    static final Map<String, Object> AFTER_S5 =
+            Map.of("issue_date", LocalDate.of(2026, 11, 30), "due_date", LocalDate.of(2026, 11, 30));
+
     long invoice(long seriesId) {
         return invoice(seriesId, Map.of());
     }

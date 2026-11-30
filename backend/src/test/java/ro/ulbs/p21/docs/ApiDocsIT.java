@@ -108,6 +108,27 @@ class ApiDocsIT {
         assertThat(paths.path("/api/health").has("get")).as("GET /api/health").isTrue();
     }
 
+    /** C-002: rutele de facturare, cu codurile lor de eroare (PATTERN-007). */
+    @Test
+    void specificationDescribesTheInvoicingRoutesOfC002() throws Exception {
+        JsonNode paths = spec().path("paths");
+        assertThat(paths.path("/api/clients").has("get")).as("GET /api/clients").isTrue();
+        assertThat(paths.path("/api/clients").has("post")).as("POST /api/clients").isTrue();
+        assertThat(paths.path("/api/products").has("get")).as("GET /api/products").isTrue();
+        assertThat(paths.path("/api/products").has("post")).as("POST /api/products").isTrue();
+        assertThat(paths.path("/api/invoice-form").has("get")).as("GET /api/invoice-form").isTrue();
+        assertThat(paths.path("/api/invoices").has("get")).as("GET /api/invoices").isTrue();
+        assertThat(paths.path("/api/invoices/{id}").path("get").path("responses").path("404").toString()).contains("NOT_FOUND");
+        assertThat(paths.path("/api/invoices/preview").has("post")).as("POST /api/invoices/preview").isTrue();
+
+        JsonNode issue = paths.path("/api/invoices").path("post").path("responses");
+        assertThat(issue.has("201")).isTrue();
+        assertThat(issue.path("422").toString()).contains("VALIDATION", "VAT_ROUNDING_TOLERANCE", "TOTAL_NEGATIVE",
+                "ISSUE_DATE_IN_FUTURE", "ISSUE_DATE_BEFORE_LAST", "VAT_EXEMPT_UNSUPPORTED");
+        assertThat(issue.path("409").toString()).contains("ROUNDING_RULE_UNSUPPORTED", "COMPANY_NOT_VAT_PAYER");
+        assertThat(issue.path("403").toString()).contains("FORBIDDEN").contains("CSRF");
+    }
+
     @Test
     void specificationDescribesTheErrorCodesOfC001() throws Exception {
         JsonNode spec = spec();

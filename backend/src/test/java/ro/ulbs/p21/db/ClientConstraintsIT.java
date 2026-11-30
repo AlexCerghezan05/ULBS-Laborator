@@ -69,9 +69,9 @@ class ClientConstraintsIT {
 
     @Test
     void productNeedsAnExistingVatRate() {
-        jdbc.update("insert into product (name, unit, unit_price, vat_rate_code) values ('P', 'buc', 297.52, 'S21')");
+        jdbc.update("insert into product (name, unit, gross_unit_price, vat_rate_code) values ('P', 'buc', 297.52, 'S21')");
         assertThatThrownBy(() -> jdbc.update(
-                "insert into product (name, unit, unit_price, vat_rate_code) values ('P', 'buc', 1, 'S19')"))
+                "insert into product (name, unit, gross_unit_price, vat_rate_code) values ('P', 'buc', 1, 'S19')"))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

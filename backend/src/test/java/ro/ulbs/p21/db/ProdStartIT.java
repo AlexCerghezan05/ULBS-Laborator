@@ -219,7 +219,7 @@ class ProdStartIT {
     void nextInvoiceIs69AndNextReceiptIs22() {
         migrateProd();
         DbFixtures fx = new DbFixtures(owner);
-        long invoice = fx.invoice(series("FACTURA"));
+        long invoice = fx.invoice(series("FACTURA"), DbFixtures.AFTER_S5);
         assertThat(fx.numberOf(invoice)).isEqualTo(69);
         long receipt = fx.receipt(fx.payment(invoice, "360.00", "NUMERAR"), series("CHITANTA"));
         assertThat(owner.queryForObject("select number from receipt where id = ?", Integer.class, receipt)).isEqualTo(22);

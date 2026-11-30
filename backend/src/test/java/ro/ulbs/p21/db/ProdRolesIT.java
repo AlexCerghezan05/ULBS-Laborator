@@ -103,7 +103,7 @@ class ProdRolesIT {
     void theAppReadsWritesAndIssuesTheNextNumbers() {
         migrateProd();
         DbFixtures fx = new DbFixtures(app);
-        long invoice = fx.invoice(series(app, "FACTURA"));
+        long invoice = fx.invoice(series(app, "FACTURA"), DbFixtures.AFTER_S5);
         assertThat(fx.numberOf(invoice)).isEqualTo(69);
         long receipt = fx.receipt(fx.payment(invoice, "360.00", "NUMERAR"), series(app, "CHITANTA"));
         assertThat(app.queryForObject("select number from receipt where id = ?", Integer.class, receipt)).isEqualTo(22);
