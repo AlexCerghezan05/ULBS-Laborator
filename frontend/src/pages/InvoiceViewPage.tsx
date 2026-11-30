@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiError, getInvoice, type InvoiceView, type Party } from '../api';
+import { ApiError, downloadFile, getInvoice, type InvoiceView, type Party } from '../api';
 import { countyName } from '../counties';
 import { date, money, price } from '../format';
-import { ErrorIcon } from '../icons';
+import { DownloadIcon, ErrorIcon } from '../icons';
+import { invoiceXmlPath } from '../xmlExport';
 
 // DS-p21-invoice-view (mocks/DS-p21-invoice-view.html), varianta simplă: factura emisă, read-only,
-// în ordinea SmartBill; datele sunt copia de la emitere (D-027). Fără acțiuni în acest pas.
+// în ordinea SmartBill; datele sunt copia de la emitere (D-027). „Descarcă XML” (D-009) pentru toate
+// rolurile (D-012); PDF-ul, storno-ul și încasarea vin în pașii lor.
 
 type Load = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; inv: InvoiceView };
 
@@ -30,6 +32,7 @@ function PartyBlock({ title, p }: { title: string; p: Party }) {
 export default function InvoiceViewPage() {
   const { id = '' } = useParams();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [xml, setXml] = useState<'idle' | 'busy' | 'error'>('idle');
 
   const fetchInvoice = useCallback(() => {
     setLoad({ kind: 'loading' });
@@ -77,12 +80,27 @@ export default function InvoiceViewPage() {
   }
 
   const inv = load.inv;
+  function downloadXml() {
+    setXml('busy');
+    downloadFile(invoiceXmlPath(inv.id), `${inv.number}.xml`)
+      .then(() => setXml('idle'))
+      .catch(() => setXml('error'));
+  }
   const cur = inv.currency === 'RON' ? 'Lei' : inv.currency;
   return (
     <div className="page">
       <div className="head">
         {back}
-        <div className="titlerow"><h1>Factura <span className="num">{inv.number}</span></h1><span className="label-tag success">Emisă</span></div>
+        <div className="titlerow"><h1>Factura <span className="num">{inv.number}</span></h1><span className="label-tag success">Emisă</span>
+          <span className="spacer" />
+          <button type="button" className="btn-secondary" disabled={xml === 'busy'} onClick={downloadXml}><DownloadIcon /> Descarcă XML</button>
+        </div>
+        {xml === 'error' && (
+          <div className="banner danger" role="alert">
+            <ErrorIcon />
+            <div><p><strong>XML-ul nu s-a descărcat.</strong> Serverul nu a răspuns. Încercați din nou.</p></div>
+          </div>
+        )}
       </div>
       <div className="meta">
         <div><span>Data emiterii</span><strong className="num">{date(inv.issueDate)}</strong></div>

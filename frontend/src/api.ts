@@ -1,6 +1,8 @@
 // Clientul API-ului de autentificare (C-001). Aceeași origine, prin nginx; sesiunea e în cookie.
 // CSRF (D-039): orice cerere care modifică ceva trimite X-XSRF-TOKEN cu valoarea cookie-ului XSRF-TOKEN.
 
+import { fileNameFrom } from './xmlExport';
+
 export type Role = 'ADMIN' | 'OPERATOR' | 'CONTABIL';
 
 export type Me = {
@@ -146,3 +148,23 @@ export const issueInvoice = (r: InvoiceRequest) => send<{ id: number; number: st
 export const listInvoices = (f: { q?: string; from?: string; to?: string; page?: number }) =>
   send<InvoicePage>('GET', `/api/invoices?${qs(f)}`);
 export const getInvoice = (id: string) => send<InvoiceView>('GET', `/api/invoices/${encodeURIComponent(id)}`);
+
+/**
+ * Descarcă un fișier de la /api (XML-ul e-Factura sau arhiva ZIP, C-002) și îl salvează în browser
+ * cu numele dat de server. Erorile HTTP devin ApiError, ca la celelalte cereri.
+ */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const res = await fetch(path, { credentials: 'same-origin', headers: { Accept: '*/*' } });
+  if (!res.ok) {
+    const body = await errorBody(res);
+    throw new ApiError(res.status, body?.error ?? null, body ?? undefined);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileNameFrom(res.headers.get('Content-Disposition'), fallbackName);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}

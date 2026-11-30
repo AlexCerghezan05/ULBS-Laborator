@@ -163,6 +163,7 @@ tr.more td { padding-top: 0; }
   .sel-wrap svg, .input-icon > svg { top: 14px; }
   .suffix span { top: 12px; }
   .titlerow .btn { flex: 1 1 100%; }
+  .titlerow .btn-secondary { flex: 1 1 100%; justify-content: center; }
   .filters .field, .filters .field.client { width: 100%; }
   .filters .btn-secondary, .filters .btn-quiet { flex: 1 1 100%; justify-content: center; }
   table.list thead, table.view thead { display: none; }
