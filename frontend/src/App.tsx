@@ -11,6 +11,7 @@ import PaymentsPage from './pages/PaymentsPage';
 import ClientBalancePage from './pages/ClientBalancePage';
 import ExchangeRatesPage from './pages/ExchangeRatesPage';
 import ReportsPage from './pages/ReportsPage';
+import UsersPage from './pages/UsersPage';
 
 // Rutele aplicației. Ecranele de după login stau în RequireAuth (DS-p21-app-shell).
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
         <Route path="/sold-clienti" element={<RequireAuth><Titled title="Sold clienți"><ClientBalancePage /></Titled></RequireAuth>} />
         <Route path="/cursuri-bnr" element={<RequireAuth><Titled title="Cursuri BNR"><ExchangeRatesPage /></Titled></RequireAuth>} />
         <Route path="/rapoarte" element={<RequireAuth><Titled title="Rapoarte"><ReportsPage /></Titled></RequireAuth>} />
+        <Route path="/utilizatori" element={<RequireAuth><Titled title="Utilizatori"><UsersPage /></Titled></RequireAuth>} />
         <Route path="*" element={<Navigate to={HOME} replace />} />
       </Routes>
     </BrowserRouter>

@@ -20,3 +20,13 @@
 - **Evidence:** decizia owner-ului, 25.11.2026; contrast verificat pe 25.11.2026 pentru fiecare pereche, în ambele teme (text ≥ 4.5:1, borduri de câmp și focus ≥ 3:1).
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-068 · Comutatorul de temă: Luminos / Întunecat / Ca sistemul, salvat în browser
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** În bara aplicației și pe ecranul de login, un comutator cu trei valori: Luminos, Întunecat, Ca sistemul (implicit). Alegerea se salvează în `localStorage` (cheia `p21-theme`, cu try/catch: fără acces, rămâne „Ca sistemul”) și se aplică prin `data-theme` pe `<html>` înainte de prima afișare, de scriptul separat `/theme-init.js` din `<head>` (nu inline, pentru un CSP viitor, Q-035). Culorile sunt tokenii din DESIGN.md pentru ambele teme (D-025).
+- **Why:** În producție aplicația urma doar tema sistemului (dark pe calculatorul userului), fără buton; cererea userului din 01.12.2026.
+- **Rejected:** Script inline în `index.html`; tema salvată pe server, pe utilizator.
+- **Evidence:** planul „Gestionarea utilizatorilor (Admin) și comutatorul de temă”, aprobat de Alexandru Cerghezan, 01.12.2026.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01

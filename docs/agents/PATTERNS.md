@@ -14,6 +14,7 @@
 - PATTERN-009 · Validarea de intrare dă câmpul greșit: 422 {"error":"VALIDATION","field":"…"} · candidate
 - PATTERN-010 · Fișierele se descarcă ca atașament: ResponseEntity<byte[]> + Content-Disposition; frontend-ul cu downloadFile · candidate
 - PATTERN-011 · Plafon pe un document: lock FOR UPDATE pe documentul părinte în aplicație, trigger cu SQLSTATE propriu ca plasă · candidate
+- PATTERN-013 · Regulă peste mai multe rânduri (ultimul Admin activ): lock FOR UPDATE pe toate rândurile regulii, apoi verificarea · candidate
 - PATTERN-012 · Rapoartele CSV: clasa Csv (D-064), perioada obligatorie, totaluri pe monedă la final · approved
 
 ### [Migrari](patterns/migrari.md)

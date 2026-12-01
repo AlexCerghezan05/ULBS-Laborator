@@ -50,9 +50,9 @@ public class AppUserRepository {
                 maxFailures, maxFailures, lock.toSeconds(), id);
     }
 
-    /** Login reușit: numărătoarea de la zero (D-037). */
+    /** Login reușit: numărătoarea de la zero (D-065) și ultima autentificare (D-066). */
     void resetFailures(long id) {
-        jdbc.update("update app_user set failed_login_count = 0, locked_until = null where id = ? and (failed_login_count <> 0 or locked_until is not null)", id);
+        jdbc.update("update app_user set failed_login_count = 0, locked_until = null, last_login_at = now() where id = ?", id);
     }
 
     /** Denumirea firmei furnizor pentru antet (D-003: un singur rând); null dacă firma nu e completată încă. */

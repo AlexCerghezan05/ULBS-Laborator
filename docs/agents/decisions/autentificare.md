@@ -33,7 +33,7 @@
 - **Confirmed:** 2026-11-25
 
 ## D-037 · Încercările greșite se numără pe cont; blocarea expiră singură
-- **Status:** approved
+- **Status:** superseded-by D-065
 - **Date:** 2026-11-25
 - **Rule:** Încercările greșite de login (D-036) se numără pe numele de utilizator (`app_user.username`). Un login reușit resetează numărătoarea. Blocarea de 15 minute expiră singură; Admin-ul nu poate debloca manual un cont.
 - **Why:** Răspunsul la Q-042: o regulă simplă, fără ecran sau acțiune nouă pentru Admin.
@@ -102,3 +102,34 @@
 - **Evidence:** planul „Deploy pe Render, plan gratuit”, aprobat cu ajustarea conturilor opționale de Alexandru Cerghezan, 26.11.2026; sursa mutată din Render în `.env`, planul „Deploy pe mașina virtuală Azure”, aprobat 30.11.2026; `ProdStartIT.java`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-065 · Încercările greșite se numără pe cont; blocarea expiră singură sau o ridică Admin-ul
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Încercările greșite de login (D-036) se numără pe numele de utilizator (`app_user.username`). Un login reușit resetează numărătoarea. Blocarea de 15 minute expiră singură; în plus, Admin-ul poate debloca un cont blocat din ecranul Utilizatori (DS-p21-users): `locked_until` devine null și numărătoarea 0.
+- **Why:** Cererea userului din 01.12.2026: odată cu ecranul Utilizatori, Admin-ul poate scoate din blocare un coleg fără să aștepte 15 minute.
+- **Risc acceptat:** ca în D-037: blocarea pe cont arată că un nume de utilizator există (429 `LOGIN_LOCKED` doar pentru un cont real).
+- **Rejected:** Numărarea pe adresa IP sau pe cont și IP.
+- **Evidence:** planul „Gestionarea utilizatorilor (Admin) și comutatorul de temă”, aprobat de Alexandru Cerghezan, 01.12.2026 (D-037 → superseded-by D-065).
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-066 · Admin-ul gestionează conturile; nu se șterg; rămâne mereu un Admin activ
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Doar Admin-ul (ecranul Utilizatori, DS-p21-users) creează conturi (nume afișat, nume de utilizator `[A-Za-z0-9._-]{1,64}`, unic fără să conteze literele mari sau mici, rol, parola inițială), le dezactivează și reactivează și le schimbă rolul (D-042: rolul nou se aplică la următorul login). Conturile nu se șterg (factura reține cine a emis-o, D-030). Admin-ul nu își dezactivează și nu își schimbă rolul propriului cont (409 `SELF_CHANGE`); nicio operație nu lasă aplicația fără un Admin activ (409 `LAST_ADMIN`), verificat sub lock `FOR UPDATE` pe rândurile Admin-ilor activi. Un cont dezactivat nu se mai loghează (D-035) și își pierde sesiunea la următoarea cerere (D-041). Orice utilizator își schimbă propria parolă cu parola veche.
+- **Why:** Cererea userului din 01.12.2026: la susținere, Admin-ul creează pe loc un cont nou.
+- **Rejected:** Ștergerea conturilor; resetarea de către Admin a parolei altui utilizator (în afara planului).
+- **Evidence:** planul „Gestionarea utilizatorilor (Admin) și comutatorul de temă”, aprobat de Alexandru Cerghezan, 01.12.2026.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-067 · Parola: între 12 caractere și 72 de octeți, doar ca hash BCrypt
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** O parolă setată din aplicație (cont nou, schimbarea propriei parole) are cel puțin 12 caractere și cel mult 72 de octeți în UTF-8 (limita BCrypt). Aceeași regulă pe server (422 `VALIDATION`, `field` = câmpul parolei) și în formular. Se salvează doar hash-ul BCrypt; parola nu apare în niciun răspuns, log sau ecran. Confirmarea (parola de două ori) se verifică în formular.
+- **Why:** Cererea userului: o regulă minimă de lungime, aceeași pe server și în formular; 12 ales de Alexandru Cerghezan, 01.12.2026.
+- **Rejected:** 16 caractere (ca `deploy/make-env.sh`); 10 caractere.
+- **Evidence:** planul „Gestionarea utilizatorilor (Admin) și comutatorul de temă”, aprobat 01.12.2026.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01

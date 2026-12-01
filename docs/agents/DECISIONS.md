@@ -11,15 +11,18 @@
 - D-034 · După login, revenire la pagina internă de unde a plecat utilizatorul
 - D-035 · Mesajul „Cont dezactivat” doar după date corecte
 - D-036 · Blocarea autentificării după 5 încercări greșite, 15 minute
-- D-037 · Încercările greșite se numără pe cont; blocarea expiră singură
 - D-038 · După blocare, numărătoarea începe de la zero; blocarea nu se prelungește
 - D-039 · Sesiune pe server, în memorie, 30 de minute; cookie HttpOnly, SameSite=Lax; CSRF cu cookie
 - D-041 · Contul dezactivat își pierde sesiunea la următoarea cerere
 - D-042 · O schimbare de rol se aplică la următorul login
 - D-046 · Conturile din producție vin din variabile secrete, doar ca hash BCrypt
+- D-065 · Încercările greșite se numără pe cont; blocarea expiră singură sau o ridică Admin-ul
+- D-066 · Admin-ul gestionează conturile; nu se șterg; rămâne mereu un Admin activ
+- D-067 · Parola: între 12 caractere și 72 de octeți, doar ca hash BCrypt
 
 ### [Design](decisions/design.md)
 - D-025 · Design tokens și stil UI din DESIGN.md, paletă caldă
+- D-068 · Comutatorul de temă: Luminos / Întunecat / Ca sistemul, salvat în browser
 
 ### [E factura](decisions/e-factura.md)
 - D-009 · e-Factura: doar export XML, fără trimitere în SPV

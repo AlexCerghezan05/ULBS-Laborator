@@ -1,11 +1,15 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { ApiError, logout, type Me, type Role } from '../api';
-import { ErrorIcon, LogoutIcon } from '../icons';
+import { CheckCircleIcon, ErrorIcon, KeyIcon, LogoutIcon } from '../icons';
 import { canSeeReports } from '../reports';
+import { canManageUsers } from '../users';
+import ChangePasswordDialog from './ChangePasswordDialog';
+import ThemeSwitch from './ThemeSwitch';
 
 // DS-p21-app-shell (mocks/DS-p21-app-shell.html): antetul cu „Facturare” și firma, meniul (doar
-// ecranele care există), utilizatorul cu rolul și „Ieșire”.
+// ecranele care există), utilizatorul cu rolul, comutatorul de temă (D-068), „Parola mea” (D-067) și
+// „Ieșire” (mocks/DS-p21-users.html).
 
 const ROLE_LABEL: Record<Role, string> = { ADMIN: 'Admin', OPERATOR: 'Operator', CONTABIL: 'Contabil' };
 
@@ -32,7 +36,7 @@ function Brand({ companyName }: { companyName: string | null }) {
   );
 }
 
-/** „Rapoarte” doar pentru Admin și Contabil (D-012); până se știe rolul, meniul nu îl arată. */
+/** „Rapoarte” doar pentru Admin și Contabil, „Utilizatori” doar pentru Admin (D-012, D-066); până se știe rolul, meniul nu le arată. */
 function Nav({ role }: { role: Role | null }) {
   return (
     <nav className="nav" aria-label="Meniu principal">
@@ -41,6 +45,7 @@ function Nav({ role }: { role: Role | null }) {
       <NavLink to="/sold-clienti">Sold clienți</NavLink>
       <NavLink to="/cursuri-bnr">Cursuri BNR</NavLink>
       {canSeeReports(role ?? undefined) && <NavLink to="/rapoarte">Rapoarte</NavLink>}
+      {canManageUsers(role ?? undefined) && <NavLink to="/utilizatori">Utilizatori</NavLink>}
     </nav>
   );
 }
@@ -55,6 +60,7 @@ function PendingShell(props: { state: 'loading' } | { state: 'error'; onRetry: (
           <div className="who"><span className="sk name" /><span className="sk role" /></div>
           <span className="sk btn" />
         </div>
+        <ThemeSwitch />
       </header>
       {props.state === 'loading' ? (
         <main className="content" id="main" aria-busy="true">
@@ -91,6 +97,8 @@ export function canWrite(me: Me | null): boolean {
 function ReadyShell({ me, children }: { me: Me; children: ReactNode }) {
   const navigate = useNavigate();
   const [logoutState, setLogoutState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwChanged, setPwChanged] = useState(false);
 
   async function onLogout() {
     setLogoutState('busy');
@@ -115,6 +123,11 @@ function ReadyShell({ me, children }: { me: Me; children: ReactNode }) {
             <span className="name" title={me.fullName}>{me.fullName}</span>
             <span className="role">{ROLE_LABEL[me.role]}</span>
           </div>
+          <ThemeSwitch />
+          <button type="button" className="btn-secondary icon-only" aria-label="Parola mea" title="Parola mea"
+            onClick={() => { setPwChanged(false); setPwOpen(true); }}>
+            <KeyIcon />
+          </button>
           <button type="button" className="btn-secondary" onClick={onLogout} disabled={busy} aria-busy={busy || undefined}>
             <LogoutIcon />
             {busy ? 'Se închide sesiunea…' : 'Ieșire'}
@@ -131,8 +144,16 @@ function ReadyShell({ me, children }: { me: Me; children: ReactNode }) {
             </div>
           </div>
         )}
+        {pwChanged && (
+          <div className="banner success" role="status">
+            <CheckCircleIcon />
+            <p><strong>Parola a fost schimbată.</strong> Folosiți parola nouă la următoarea autentificare.</p>
+          </div>
+        )}
         <MeContext.Provider value={me}>{children}</MeContext.Provider>
       </main>
+      <ChangePasswordDialog open={pwOpen} onClose={() => setPwOpen(false)}
+        onChanged={() => { setPwOpen(false); setPwChanged(true); }} />
     </>
   );
 }

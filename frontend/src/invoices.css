@@ -254,3 +254,28 @@ table.rates td.dt { white-space: nowrap; }
   .report { flex-direction: column; }
   .report > button, .report > .btn.btn-inline { width: 100%; justify-content: center; }
 }
+
+/* ---------- Utilizatori (DS-p21-users, 01.12.2026) ---------- */
+table.users td { height: 44px; }
+table.users td.nm { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+table.users td.un { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+table.users td.act { text-align: right; white-space: nowrap; }
+table.users .you { font: var(--text-xs); color: var(--color-text-muted); }
+.btn-quiet.danger { color: var(--color-danger); }
+.btn-quiet.danger:hover { background: var(--color-danger-bg); }
+.btn-danger {
+  font: var(--text-base); font-weight: 500; min-height: 32px; padding: 5px var(--space-3); border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--color-danger); background: var(--color-danger-bg); color: var(--color-danger); cursor: pointer;
+}
+.btn-danger:disabled { opacity: var(--opacity-disabled); cursor: not-allowed; }
+.dialog-body { display: flex; flex-direction: column; gap: var(--space-3); }
+.dialog-body h2, .dialog-body p { margin: 0; }
+@container (max-width: 767px) {
+  table.users tr { grid-template-columns: 1fr; }
+  table.users td { height: auto; }
+  table.users td.nm, table.users td.un { white-space: normal; overflow-wrap: anywhere; max-width: none; }
+  table.users td[data-l]::before { content: attr(data-l) ": "; color: var(--color-text-muted); font: var(--text-sm); }
+  table.users td.act { display: flex; flex-wrap: wrap; gap: var(--space-2); text-align: left; white-space: normal; padding-top: var(--space-1); }
+  .btn-danger { min-height: 44px; }
+  .dialog .row > button { flex: 1; }
+}
