@@ -131,7 +131,7 @@ Scris sincer; fiecare punct are o întrebare deschisă sau o notă în registru.
 
 ### Funcții
 - **Video-ul demo**: nu a fost făcut.
-- **Reminder-e de plată pe email**: gata (D-072). Ecranul Admin pentru șablon și regulă (DS-p21-reminders)
+- **Reminder-e de plată pe email**: gata (D-072), verificat în producție pe 01.12.2026 (emailul a sosit cu PDF-ul atașat). Ecranul Admin pentru șablon și regulă (DS-p21-reminders)
   nu există; regula și serverul de email vin din `.env`. Job-ul automat e oprit până îl pornește owner-ul.
 - **Export XLSX**: nu există; rapoartele sunt doar CSV, deschise direct în Excel (D-064).
 - **Proforme în UI**: nu există ecran; schema le prevede (D-014, D-017), dar emiterea lor nu e în
