@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Factura emisă</title>
-<!-- DS-p21-invoice-view · status: approved (30.11.2026, cu status, storno și încasări) · (30.11.2026) · machetă, nu cod de producție.
+<!-- DS-p21-invoice-view · status: draft (01.12.2026, reminder-e; înainte approved 30.11.2026) · (30.11.2026) · machetă, nu cod de producție.
      Doar tokens din docs/design/DESIGN.md (D-025); stilul de bază copiat din DS-p21-invoice-form. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -272,6 +272,13 @@ table.view .r { text-align:right; }
 table.view td.nm { overflow-wrap:anywhere; }
 .back { font-size:13px; line-height:18px; }
 .issued-by { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+/* Reminder-e (D-072) */
+.rem-why { margin:0; text-align:right; }
+dl.mail { margin:0; display:grid; grid-template-columns:auto 1fr; gap:var(--space-1) var(--space-3); }
+dl.mail dt { color:var(--color-text-muted); }
+dl.mail dd { margin:0; overflow-wrap:anywhere; }
+.mail-body { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--color-surface-muted); border-radius:var(--radius-sm); padding:var(--space-3); }
+@container (max-width: 767px) { .rem-why { text-align:left; } }
 @container (max-width: 767px) {
   .parties { grid-template-columns:1fr; }
   table.view thead { display:none; }
@@ -287,7 +294,7 @@ table.view td.nm { overflow-wrap:anywhere; }
 <body>
 
 <div class="mockbar" role="region" aria-label="Comenzi machetă">
-  <span class="tag">Machetă · DS-p21-invoice-view · approved</span>
+  <span class="tag">Machetă · DS-p21-invoice-view · draft (reminder-e)</span>
   <span class="mocklabel" id="lbl-state">Stare</span>
   <div class="seg" id="seg-state" role="group" aria-labelledby="lbl-state"></div>
   <span class="mocklabel" id="lbl-theme">Temă</span>
@@ -310,6 +317,15 @@ table.view td.nm { overflow-wrap:anywhere; }
       <li>Date: S1 și S5 din seed (SAMPLES.md, anonimizate).</li>
       <li><strong>Adăugat 30.11.2026, PDF</strong> (D-063): „Descarcă PDF” (buton secundar, înaintea lui „Descarcă XML”), pentru toate rolurile și orice factură emisă sau storno; descarcă <span class="num">Aa0060.pdf</span>, după aspectul facturii S1. La eroare, banner sub titlu (starea „Eroare la PDF”). În timpul descărcării butonul e dezactivat.</li>
       <li><strong>Adăugat 30.11.2026, facturi în EUR/USD</strong> (D-008, D-061, D-062): sumele sunt în moneda facturii (antetele de coloană și totalurile arată „EUR”). Sub dată și monedă apare cursul BNR folosit, cu data lui. Sub totaluri: „Echivalent în Lei”, cu valoarea fără TVA, TVA-ul și totalul în Lei, ca în XML. Starea „curs de rezervă”: eticheta lângă curs și mențiunea legală. Facturile în valută sunt facturi de test (D-006); cursurile sunt cele BNR din 25 și 27.11.2026. Storno-ul pe o factură în valută nu e încă permis (Q-054), deci fără „Stornează”.</li>
+      <li><strong>Adăugat 01.12.2026, reminder-e de plată</strong> (D-022, D-072; stările „Reminder: …”):
+        <ul>
+          <li><strong>„Trimite reminder”</strong> (buton secundar, înaintea lui „Înregistrează încasare”), doar pentru Admin și Operator, pe facturi (nu pe storno). E activ doar dacă emailul e configurat pe server, factura are rest de plată, clientul are email și azi nu s-a trimis deja unul. Altfel e dezactivat și dedesubt apare motivul: „Emailul nu este configurat. …”, „Factura este plătită; …”, „Clientul nu are email. Adăugați emailul în fișa clientului.” (cu legătura spre client) sau „Azi s-a trimis deja un reminder …”.</li>
+          <li>Apăsarea deschide confirmarea cu destinatarul, subiectul, atașamentul (<span class="num">Aa0069.pdf</span>) și textul exact al emailului. Emailul nu se poate retrage, de aceea cerem confirmarea. În timpul trimiterii butonul „Trimite” e dezactivat.</li>
+          <li><strong>Textul emailului</strong> (text simplu, starea „Reminder: confirmare”): suma e restul de plată, în moneda facturii (Lei, EUR sau USD; starea „EUR”). Semnătura e denumirea furnizorului de pe factură.</li>
+          <li>După trimitere: banner verde „Reminder trimis”. La eroare SMTP: banner roșu, încercarea apare în jurnal ca „Eroare”, iar butonul rămâne activ (doar un reminder reușit blochează ziua).</li>
+          <li><strong>Secțiunea „Reminder-e”</strong> (sub „Încasări”), pentru toate rolurile, inclusiv Contabil: data și ora, destinatarul, „Manual · utilizatorul” sau „Automat”, „Trimis” sau „Eroare” cu mesajul. Cele mai vechi primele. Gol: „Niciun reminder trimis.”</li>
+          <li>Câmpul Email al clientului există deja (DS-p21-clients, dialogul „Client nou” din DS-p21-invoice-form); nu se schimbă.</li>
+        </ul></li>
     </ul>
   </section>
 </div>
@@ -318,6 +334,9 @@ table.view td.nm { overflow-wrap:anywhere; }
 const I = {
   dl:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7l3.2 3.2L11.2 7M3 13h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   warn:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8l6.5 11.4H1.5L8 1.8z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M8 6.2v3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.4" r=".8" fill="currentColor"/></svg>',
+  mail:'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.2" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 4.5L8 8.8l5.5-4.3" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  ok:'<svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M5.2 8.2l1.9 1.9 3.7-3.9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  file:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="vertical-align:-2px"><path d="M4 1.8h5.2L12.5 5v9.2H4z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M9 1.8V5.3h3.5" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>',
   err:'<svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.5v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="11.2" r=".9" fill="currentColor"/></svg>'
 };
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
@@ -330,20 +349,31 @@ const STATUS = { PLATITA:['success','Plătită'], PARTIAL:['warning','Parțial p
   STORNATA:['neutral','Stornată'], NEINCASATA:['plain','Neîncasată'], STORNO:['accent','Storno'] };
 const tag = k => `<span class="label-tag ${STATUS[k][0]}">${STATUS[k][1]}</span>`;
 const M319 = 'Factura este valabila fara semnatura si stampila, conform art. 319 alin. 29 din legea 227/2015.';
-const T69 = { no:'Aa0069', issue:'28.11.2026', due:'05.12.2026', client:{ name:'CLIENT EXEMPLU S.R.L.', rows:[['CIF','RO23456783'],['Reg. com.','J32/456/2019'],['Adresă','Str. Exemplu, Nr.3, Sibiu, Județ: Sibiu']] }, by:'Ion Ionescu',
+const T69 = { no:'Aa0069', issue:'28.11.2026', due:'05.12.2026', email:'contabilitate@exemplu.ro', client:{ name:'CLIENT EXEMPLU S.R.L.', rows:[['CIF','RO23456783'],['Reg. com.','J32/456/2019'],['Adresă','Str. Exemplu, Nr.3, Sibiu, Județ: Sibiu']] }, by:'Ion Ionescu',
   lines:[{ name:'Inchiriere masina 1 zi', um:'buc', qty:'3', price:'99.17', net:'297.52', vat:'62.48' }],
   vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[] };
-const TEUR = { no:'Aa0072', issue:'30.11.2026', due:'30.11.2026', cur:'EUR', client:T69.client, by:'Ion Ionescu',
+const TEUR = { no:'Aa0072', issue:'30.11.2026', due:'30.11.2026', cur:'EUR', email:'contabilitate@exemplu.ro', client:T69.client, by:'Ion Ionescu',
   lines:[{ name:'Inchiriere masina 1 zi (factura de test)', um:'buc', qty:'3', price:'49.59', net:'148.76', vat:'31.24' }],
   vat:[['21%','148.76','31.24']], net:'148.76', vatT:'31.24', total:'180.00', notes:[M319], status:'NEINCASATA', rest:'180.00' };
+const TREM = { ...T69, issue:'20.11.2026', due:'20.11.2026', notes:[M319], status:'RESTANTA', rest:'360.00', log:[] };
+const LOG3 = [['23.11.2026 09:00','contabilitate@exemplu.ro','Automat','OK'],
+  ['27.11.2026 14:12','contabilitate@exemplu.ro','Manual · Ion Ionescu','OK'],
+  ['30.11.2026 09:00','contabilitate@exemplu.ro','Automat','Serverul de email nu a răspuns.']];
 const STATES = {
+  remReady:   { label:'Reminder: se poate trimite', ...TREM },
+  remConfirm: { label:'Reminder: confirmare', ...TREM, confirm:true },
+  remSent:    { label:'Reminder: trimis', ...TREM, remSent:true, today:true, log:[...LOG3, ['01.12.2026 10:42','contabilitate@exemplu.ro','Manual · Ion Ionescu','OK']] },
+  remFail:    { label:'Reminder: eroare', ...TREM, remFail:true, log:[...LOG3, ['01.12.2026 10:42','contabilitate@exemplu.ro','Manual · Ion Ionescu','Serverul de email nu a răspuns.']] },
+  remNoEmail: { label:'Reminder: client fără email', ...TREM, email:null },
+  remOff:     { label:'Reminder: email neconfigurat', ...TREM, mailOff:true },
+  remEur:     { label:'Reminder: EUR, email lung', ...TEUR, email:'departamentul.financiar-contabilitate.facturi@client-exemplu-cu-domeniu-lung.ro', log:[], confirm:true },
   eur: { label:'EUR (test)', ...TEUR, rate:{ value:'5.3434', date:'27.11.2026' }, ron:{ net:'794.88', vat:'166.93', total:'961.81' } },
   eurFb: { label:'EUR, curs de rezervă (test)', ...TEUR, issue:'27.11.2026', due:'27.11.2026', rate:{ value:'5.3428', date:'25.11.2026', fallback:true },
     ron:{ net:'794.79', vat:'166.91', total:'961.70' }, notes:[M319, 'Curs de rezervă: cursul BNR din 25.11.2026.'] },
   partial: { label:'Parțial plătită, cu storno', ...T69, notes:[M319], status:'PARTIAL', pays:[['30.11.2026','Numerar','Aa 0022','50.00'],['30.11.2026','Transfer','—','100.00']], stornos:[['Aa0071','30.11.2026','-120.00']], rest:'90.00' },
   stornoDoc: { label:'Storno', ...T69, no:'Aa0071', issue:'30.11.2026', due:'30.11.2026', status:'STORNO', original:'Aa0069',
     lines:[{ name:'Inchiriere masina 1 zi', um:'buc', qty:'-1', price:'99.17', net:'-99.17', vat:'-20.83' }], vat:[['21%','-99.17','-20.83']], net:'-99.17', vatT:'-20.83', total:'-120.00', notes:[M319] },
-  contabil: { label:'Contabil (citire)', ...T69, notes:[M319], status:'PARTIAL', role:'contabil', pays:[['30.11.2026','Numerar','Aa 0022','50.00'],['30.11.2026','Transfer','—','100.00']], stornos:[['Aa0071','30.11.2026','-120.00']], rest:'90.00' },
+  contabil: { label:'Contabil (citire)', ...T69, log:LOG3, notes:[M319], status:'PARTIAL', role:'contabil', pays:[['30.11.2026','Numerar','Aa 0022','50.00'],['30.11.2026','Transfer','—','100.00']], stornos:[['Aa0071','30.11.2026','-120.00']], rest:'90.00' },
   s1:   { label:'Factură (S1)', no:'Aa0060', issue:'10.11.2026', due:'10.11.2026', client:CLIENT_S1, by:'Ion Ionescu',
           lines:[{ name:'Inchiriere masina 7 zile', um:'1', qty:'1', price:'297.52', net:'297.52', vat:'62.48' }],
           vat:[['21%','297.52','62.48']], net:'297.52', vatT:'62.48', total:'360.00', notes:[M319], status:'PLATITA', pays:[['10.11.2026','Numerar','Aa 0021','360.00']], rest:'0.00' },
@@ -364,6 +394,33 @@ const STATES = {
   notFound: { label:'Negăsită', notFound:true },
   error:    { label:'Eroare', error:true }
 };
+// Reminder-e (D-022, D-072): motivul pentru care „Trimite reminder” e dezactivat, în ordinea verificării.
+function remReason(s) {
+  if (s.mailOff) return 'Emailul nu este configurat. Cereți administratorului să completeze setările SMTP pe server.';
+  if (s.rest === '0.00') return 'Factura este plătită; nu se trimite reminder.';
+  if (!s.email) return 'Clientul nu are email. <a href="#">Adăugați emailul în fișa clientului</a>.';
+  if (s.today) return 'Azi s-a trimis deja un reminder pentru această factură.';
+  return '';
+}
+// Textul emailului (ReminderEmail): suma și moneda din factură (Lei, EUR, USD).
+function emailText(s) {
+  const cur = s.cur || 'Lei';
+  return { subject:`Reminder de plată: factura ${s.no} din ${s.issue}`,
+    body:`Bună ziua,\n\nVă reamintim că factura ${s.no} din ${s.issue}, cu termenul de plată ${s.due}, are un rest de plată de ${s.rest} ${cur}.\n\nGăsiți factura atașată. Dacă ați plătit deja, vă rugăm să ignorați acest mesaj.\n\nCu stimă,\n${SUPPLIER.name}` };
+}
+function confirmDialog(s) {
+  const e = emailText(s);
+  return `<div class="scrim"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rem-h">
+    <h2 id="rem-h">Trimiteți reminder-ul?</h2>
+    <dl class="mail">
+      <dt>Către</dt><dd class="num">${esc(s.email)}</dd>
+      <dt>Subiect</dt><dd>${esc(e.subject)}</dd>
+      <dt>Atașament</dt><dd class="num">${I.file} ${s.no}.pdf</dd></dl>
+    <div class="mail-body sm">${esc(e.body)}</div>
+    <p class="hint">Emailul pleacă imediat și nu se poate retrage. Apare în jurnalul „Reminder-e”.</p>
+    <div class="row"><button class="btn" type="button">Anulează</button><button class="btn primary" type="button">${I.mail} Trimite</button></div>
+  </div></div>`;
+}
 function party(title, p) {
   return `<section class="party" aria-label="${title}"><h2>${title}</h2><div class="name">${esc(p.name)}</div>
     <dl>${p.rows.map(([k,v]) => `<dt>${k}</dt><dd class="num">${esc(v)}</dd>`).join('')}</dl></section>`;
@@ -383,7 +440,11 @@ function invoice(s) {
         <button class="btn" type="button">${I.dl} Descarcă PDF</button>
         <button class="btn" type="button">${I.dl} Descarcă XML</button>
         ${s.role !== 'contabil' && !s.bolt && !s.cur && s.status !== 'STORNO' && s.status !== 'STORNATA' ? '<button class="btn" type="button">Stornează</button>' : ''}
+        ${s.role !== 'contabil' && s.status !== 'STORNO' ? `<button class="btn" type="button" ${remReason(s) ? 'disabled aria-describedby="rem-why"' : ''}>${I.mail} Trimite reminder</button>` : ''}
         ${s.role !== 'contabil' && s.status !== 'STORNO' && s.rest !== '0.00' ? '<button class="btn primary" type="button">Înregistrează încasare</button>' : ''}</div>
+      ${s.role !== 'contabil' && s.status !== 'STORNO' && remReason(s) ? `<p class="hint rem-why" id="rem-why">${remReason(s)}</p>` : ''}
+      ${s.remSent ? `<div class="banner success" role="status">${I.ok}<div><h2>Reminder trimis</h2><div class="sm">Emailul a plecat la <span class="num">${esc(s.email)}</span>, cu factura atașată.</div></div></div>` : ''}
+      ${s.remFail ? `<div class="banner danger" role="alert">${I.err}<div><h2>Reminder-ul nu s-a trimis</h2><div class="sm">Serverul de email nu a răspuns. Încercarea apare în jurnal; puteți încerca din nou.</div></div></div>` : ''}
       ${s.original ? `<p class="sm" style="margin:0">Stornează factura <a class="num" href="#">${s.original}</a></p>` : ''}
       ${s.pdfError ? `<div class="banner danger" role="alert">${I.err}<div><h2>PDF-ul nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}
       ${s.xmlError ? `<div class="banner danger" role="alert">${I.err}<div><h2>XML-ul nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : ''}</div>
@@ -409,6 +470,12 @@ function invoice(s) {
         <tbody>${s.pays.map(p => `<tr><td class="num" data-label="Data">${p[0]}</td><td data-label="Mod">${p[1]}</td><td class="num" data-label="Chitanță">${p[2]}</td><td class="r num" data-label="Sumă">${p[3]}</td></tr>`).join('')}</tbody></table>`
         : '<p class="muted" style="margin:0">Nicio încasare înregistrată.</p>'}
       <div class="rest"><span>Rest de plată</span><span class="num">${s.rest} ${cur}</span></div></section>`}
+    ${s.status === 'STORNO' ? '' : `<section aria-labelledby="h-rem"><h2 id="h-rem">Reminder-e</h2>
+      ${s.log && s.log.length ? `<table class="view"><thead><tr><th>Data și ora</th><th>Către</th><th>Trimis</th><th>Rezultat</th></tr></thead>
+        <tbody>${s.log.map(r => `<tr><td class="num" data-label="Data și ora">${r[0]}</td><td class="nm num" data-label="Către">${esc(r[1])}</td>
+          <td data-label="Trimis">${r[2]}</td>
+          <td data-label="Rezultat">${r[3] === 'OK' ? '<span class="label-tag success">Trimis</span>' : `<span class="label-tag danger">Eroare</span><div class="hint">${esc(r[3])}</div>`}</td></tr>`).join('')}</tbody></table>`
+        : '<p class="muted" style="margin:0">Niciun reminder trimis.</p>'}</section>`}
     ${s.stornos ? `<section aria-labelledby="h-st"><h2 id="h-st">Storno-uri</h2><ul class="links">${s.stornos.map(x => `<li><a class="num" href="#">${x[0]}</a> <span class="muted num">· ${x[1]} · ${x[2]} Lei</span></li>`).join('')}</ul></section>` : ''}
     <p class="issued-by">Emisă de ${esc(s.by)}</p>`;
 }
@@ -420,7 +487,7 @@ function render(key) {
   else if (s.notFound) body = `<div class="head"><a class="back" href="#">← Facturi</a><h1>Factura nu există</h1></div><p>Adresa nu corespunde niciunei facturi. Căutați factura în <a href="#">lista facturilor</a>.</p>`;
   else if (s.error) body = `<div class="head"><a class="back" href="#">← Facturi</a></div><div class="banner danger" role="alert">${I.err}<div><h2>Factura nu s-a încărcat</h2><div class="sm">Serverul nu a răspuns. Verificați conexiunea și încercați din nou.</div><div class="row"><button class="btn" type="button">Încearcă din nou</button></div></div></div>`;
   else body = invoice(s);
-  app.innerHTML = `<div class="screen"><div class="col">${body}</div></div>`;
+  app.innerHTML = `<div class="screen"><div class="col">${body}</div></div>` + (s.confirm ? confirmDialog(s) : '');
 }
 function seg(id, items, cur, onPick) {
   const el = document.getElementById(id);
@@ -429,7 +496,7 @@ function seg(id, items, cur, onPick) {
     el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); onPick(b.dataset.k); };
 }
 const params = new URLSearchParams(location.search);
-let state = STATES[params.get('state')] ? params.get('state') : 'partial';
+let state = STATES[params.get('state')] ? params.get('state') : 'remReady';
 let theme = ['light','dark'].includes(params.get('theme')) ? params.get('theme') : 'system';
 let size = params.get('size') === 'phone' ? 'phone' : 'desktop';
 const applyTheme = t => { t === 'system' ? document.documentElement.removeAttribute('data-theme') : document.documentElement.setAttribute('data-theme', t); };
