@@ -20,7 +20,7 @@
 - Q-004 · Cine a răspuns la interviu · _answered_
 - Q-005 · Contactul contabilului
 - Q-013 · XML-urile facturilor
-- Q-017 · Numele firmei în repo-ul public
+- Q-017 · Numele firmei în repo-ul public · _answered_
 - Q-018 · Facturile reale S2–S5 · _answered_
 - Q-027 · Clientul persoană fizică · _answered_
 

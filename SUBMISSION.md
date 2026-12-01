@@ -143,7 +143,6 @@ O frază pe fiecare; textul complet în [`docs/agents/OPEN-QUESTIONS.md`](docs/a
 | Q-009 | Nu știm la ce folosește clientul cursul BNR, deși facturează doar în RON. |
 | Q-011 | Nu e clar ce înseamnă cantitatea 1 („o bucată”) la închiriere și transport. |
 | Q-013 | Nu știm dacă clientul poate exporta XML-urile facturilor din SmartBill. |
-| Q-017 | Clientul nu a confirmat explicit că numele firmei poate apărea într-un repo public. |
 | Q-019 | Reminder-ele pe email: regula, textul și serverul de email lipsesc. |
 | Q-020 | Coloanele jurnalului de vânzări sunt stabilite parțial; raportul de TVA colectat nu. |
 | Q-022 | Comanda de capturi de ecran (Playwright în Docker) nu e fixată în repo. |
