@@ -28,6 +28,14 @@ class RoIdsTest {
         }
     }
 
+    /** D-069: 13 zerouri e convenția ANAF pentru persoana fizică fără CNP (D-019), acceptată explicit. */
+    @Test
+    void thirteenZerosIsTheNoCnpConvention() {
+        assertThat(RoIds.NO_CNP).isEqualTo("0000000000000");
+        assertThat(RoIds.validCnp("0000000000000")).isTrue();
+        assertThat(RoIds.validCnp("000000000000")).isFalse();
+    }
+
     @Test
     void cnpsWithAWrongControlDigitOrFormatFail() {
         for (String cnp : new String[] {"1850101320014", "2960215400120", "185010132001", "18501013200170", "185010132001A", ""}) {
