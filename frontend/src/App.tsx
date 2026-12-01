@@ -12,6 +12,9 @@ import ClientBalancePage from './pages/ClientBalancePage';
 import ExchangeRatesPage from './pages/ExchangeRatesPage';
 import ReportsPage from './pages/ReportsPage';
 import UsersPage from './pages/UsersPage';
+import ClientListPage from './pages/ClientListPage';
+import ClientPage from './pages/ClientPage';
+import ProductListPage from './pages/ProductListPage';
 
 // Rutele aplicației. Ecranele de după login stau în RequireAuth (DS-p21-app-shell).
 export default function App() {
@@ -23,7 +26,10 @@ export default function App() {
         <Route path="/facturi/noua" element={<RequireAuth><Titled title="Factură nouă"><InvoiceFormPage /></Titled></RequireAuth>} />
         <Route path="/facturi/:id" element={<RequireAuth><Titled title="Factura"><InvoiceViewPage /></Titled></RequireAuth>} />
         <Route path="/facturi/:id/storno" element={<RequireAuth><Titled title="Storno"><StornoFormPage /></Titled></RequireAuth>} />
-        <Route path="/incasari" element={<RequireAuth><Titled title="Încasări"><PaymentsPage /></Titled></RequireAuth>} />
+        <Route path="/clienti" element={<RequireAuth><Titled title="Clienți"><ClientListPage /></Titled></RequireAuth>} />
+        <Route path="/clienti/:id" element={<RequireAuth><Titled title="Client"><ClientPage /></Titled></RequireAuth>} />
+        <Route path="/produse" element={<RequireAuth><Titled title="Produse"><ProductListPage /></Titled></RequireAuth>} />
+        <Route path="/incasari"element={<RequireAuth><Titled title="Încasări"><PaymentsPage /></Titled></RequireAuth>} />
         <Route path="/sold-clienti" element={<RequireAuth><Titled title="Sold clienți"><ClientBalancePage /></Titled></RequireAuth>} />
         <Route path="/cursuri-bnr" element={<RequireAuth><Titled title="Cursuri BNR"><ExchangeRatesPage /></Titled></RequireAuth>} />
         <Route path="/rapoarte" element={<RequireAuth><Titled title="Rapoarte"><ReportsPage /></Titled></RequireAuth>} />

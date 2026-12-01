@@ -82,14 +82,14 @@ class PaymentController {
 
     @Operation(summary = "Soldul per client",
             description = "Pe client și monedă: facturat, storno (negativ), încasat, sold = facturat + storno − încasat, și restul facturilor "
-                    + "restante. Un sold negativ e suma de restituit. q: denumirea sau CIF-ul clientului.")
+                    + "restante. Un sold negativ e suma de restituit. q: denumirea sau CIF-ul clientului; clientId: doar acel client.")
     @ApiResponse(responseCode = "200", description = "Soldurile, cel mai mare primul.", content = @Content(mediaType = "application/json",
             examples = @ExampleObject(name = "OK", value = """
                     [{"clientId":3,"name":"CLIENT EXEMPLU PATRU PERSOANA FIZICA AUTORIZATA","cif":"45678900","currency":"RON",\
                     "invoiced":600.00,"storno":0.00,"paid":0.00,"balance":600.00,"overdue":600.00}]""")))
     @PreAuthorize(Access.READ)
     @GetMapping("/api/clients/balances")
-    List<ClientBalance> balances(@RequestParam(required = false) String q) {
-        return service.balances(query(q));
+    List<ClientBalance> balances(@RequestParam(required = false) String q, @RequestParam(required = false) Long clientId) {
+        return service.balances(query(q), clientId);
     }
 }

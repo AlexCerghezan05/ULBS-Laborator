@@ -90,13 +90,18 @@ export type FormData = { series: { id: number; name: string }[]; vatRates: VatRa
 export type ClientType = 'PJ' | 'PFA' | 'PF';
 export type Client = {
   id: number; type: ClientType; name: string; cif: string | null; regCom: string | null; cnp: string | null;
-  address: string; city: string; countyCode: string; email: string | null;
+  address: string; city: string; countyCode: string; email: string | null; active: boolean;
 };
+export type ClientPage = { items: Client[]; total: number; page: number; pageSize: number };
 export type NewClient = {
   clientType: ClientType; name: string; cif?: string; regCom?: string; cnp?: string;
   address: string; city: string; countyCode: string; email?: string;
 };
-export type Product = { id: number; name: string; unit: string; grossUnitPrice: number; vatRateCode: string };
+export type Product = { id: number; name: string; unit: string; grossUnitPrice: number; vatRateCode: string; active: boolean };
+export type ListedProduct = Product & { vatPercent: number };
+export type ProductPage = { items: ListedProduct[]; total: number; page: number; pageSize: number };
+/** Prețul pleacă ca text (fără rotunjire în JavaScript); active doar la editare. */
+export type NewProduct = { name: string; unit: string; grossUnitPrice: string; vatRateCode: string; active?: boolean };
 
 /** Valorile zecimale pleacă ca text, exact cum au fost scrise (fără rotunjire în JavaScript). */
 export type LineRequest = {
@@ -191,10 +196,20 @@ const qs = (params: Record<string, string | number | undefined>) =>
 export const getInvoiceForm = () => send<FormData>('GET', '/api/invoice-form');
 export const searchClients = (q: string) => send<Client[]>('GET', `/api/clients?${qs({ q })}`);
 export const createClient = (c: NewClient) => send<Client>('POST', '/api/clients', c);
+export const listClients = (f: { q?: string; inactive?: boolean; page?: number }) =>
+  send<ClientPage>('GET', `/api/clients/list?${qs({ q: f.q, inactive: f.inactive ? 'true' : undefined, page: f.page })}`);
+export const getClient = (id: string) => send<Client>('GET', `/api/clients/${encodeURIComponent(id)}`);
+export const updateClient = (id: number, c: NewClient) => send<Client>('PUT', `/api/clients/${id}`, c);
+export const setClientActive = (id: number, active: boolean) =>
+  send<Client>('POST', `/api/clients/${id}/${active ? 'activate' : 'deactivate'}`);
+export const listProducts = (f: { q?: string; inactive?: boolean; page?: number }) =>
+  send<ProductPage>('GET', `/api/products/list?${qs({ q: f.q, inactive: f.inactive ? 'true' : undefined, page: f.page })}`);
+export const createProduct = (p: NewProduct) => send<Product>('POST', '/api/products', p);
+export const updateProduct = (id: number, p: NewProduct) => send<Product>('PUT', `/api/products/${id}`, p);
 export const searchProducts = (q: string) => send<Product[]>('GET', `/api/products?${qs({ q })}`);
 export const previewInvoice = (r: InvoiceRequest) => send<Preview>('POST', '/api/invoices/preview', r);
 export const issueInvoice = (r: InvoiceRequest) => send<{ id: number; number: string }>('POST', '/api/invoices', r);
-export const listInvoices = (f: { q?: string; from?: string; to?: string; page?: number }) =>
+export const listInvoices = (f: { q?: string; from?: string; to?: string; clientId?: number; page?: number }) =>
   send<InvoicePage>('GET', `/api/invoices?${qs(f)}`);
 export const getInvoice = (id: string) => send<InvoiceView>('GET', `/api/invoices/${encodeURIComponent(id)}`);
 export const getStornoForm = (id: string) => send<StornoForm>('GET', `/api/invoices/${encodeURIComponent(id)}/storno-form`);
@@ -205,7 +220,8 @@ export const registerPayment = (id: number, r: PaymentRequest) =>
 export const listPayments = (f: { q?: string; from?: string; to?: string }) => send<PaymentListItem[]>('GET', `/api/payments?${qs(f)}`);
 export const getExchangeRates = () => send<ExchangeRates>('GET', '/api/exchange-rates?days=30');
 export const importExchangeRates = () => send<{ imported: number; latestDate: string | null }>('POST', '/api/exchange-rates/import');
-export const listBalances = (q?: string) => send<ClientBalance[]>('GET', `/api/clients/balances?${qs({ q })}`);
+export const listBalances = (q?: string, clientId?: number) =>
+  send<ClientBalance[]>('GET', `/api/clients/balances?${qs({ q, clientId })}`);
 
 /**
  * Descarcă un fișier de la /api (XML-ul e-Factura sau arhiva ZIP, C-002) și îl salvează în browser

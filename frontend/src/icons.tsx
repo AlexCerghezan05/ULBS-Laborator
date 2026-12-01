@@ -10,6 +10,17 @@ export function ErrorIcon({ size = 20 }: { size?: number }) {
   );
 }
 
+/** Bannerul informativ (DS-p21-clients, DS-p21-products: „Facturile emise nu se schimbă.”). */
+export function InfoIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.5" />
+      <path d="M8 7.5v4" />
+      <path d="M8 4.8v.1" />
+    </svg>
+  );
+}
+
 export function ClockIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">

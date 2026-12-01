@@ -4,7 +4,7 @@ import { MSG, emptyLine, errorField, errorMessage, toRequest, validate, complete
 
 const client: Client = {
   id: 7, type: 'PFA', name: 'CLIENT EXEMPLU PERSOANA FIZICA AUTORIZATA', cif: '76543210', regCom: null, cnp: null,
-  address: 'Str. Fictiva, Nr.2', city: 'Sibiu', countyCode: 'RO-SB', email: null,
+  address: 'Str. Fictiva, Nr.2', city: 'Sibiu', countyCode: 'RO-SB', email: null, active: true,
 };
 
 function form(overrides: Partial<FormState> = {}): FormState {

@@ -115,7 +115,7 @@ class PaymentService {
      * Soldul per client și monedă (CONTEXT.md „Sold client”): facturat + storno − încasat; overdue =
      * restul de plată al facturilor cu termenul depășit (A1). Cel mai mare sold primul.
      */
-    List<ClientBalance> balances(String q) {
+    List<ClientBalance> balances(String q, Long clientId) {
         String like = q == null ? null : "%" + q + "%";
         return jdbc.query("select c.id as client_id, c.name, c.cif, i.currency,"
                         + " sum(case when i.doc_type = 'FACTURA' then i.total else 0 end) as invoiced,"
@@ -127,7 +127,9 @@ class PaymentService {
                         + " from invoice i join client c on c.id = i.client_id" + InvoiceRepository.AMOUNTS
                         + " where i.doc_type in ('FACTURA', 'STORNO')"
                         + " and (cast(? as text) is null or lower(c.name) like ? or lower(coalesce(c.cif, '')) like ?)"
+                        + " and (cast(? as bigint) is null or c.id = ?)"
                         + " group by c.id, c.name, c.cif, i.currency order by balance desc, c.name, c.id",
-                new DataClassRowMapper<>(ClientBalance.class), Date.valueOf(InvoiceService.today()), like, like, like);
+                new DataClassRowMapper<>(ClientBalance.class), Date.valueOf(InvoiceService.today()), like, like, like,
+                clientId, clientId);
     }
 }

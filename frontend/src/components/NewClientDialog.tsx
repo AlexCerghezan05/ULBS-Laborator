@@ -1,90 +1,93 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ApiError, createClient, type Client, type ClientType } from '../api';
-import { BUCHAREST, COUNTIES, SECTORS, cityValid } from '../counties';
-import { ChevronIcon, ErrorIcon } from '../icons';
+import { ApiError, createClient, updateClient, type Client, type ClientType } from '../api';
+import { CLIENT_MSG, EMPTY_CLIENT, TYPE_LABEL, checkClient, clientFormOf, type ClientField, type ClientForm } from '../clients';
+import { BUCHAREST, COUNTIES, SECTORS } from '../counties';
+import { ChevronIcon, ErrorIcon, InfoIcon } from '../icons';
 
-// Dialogul „Client nou” din DS-p21-invoice-form (starea „Client nou (dialog)”). Clienți doar din
-// România (D-010); persoana fizică are CNP opțional, fără CIF (D-019); email opțional (D-022);
-// județul în cod ISO (D-032); în București, localitatea e sectorul (D-060). Serverul verifică din nou
-// tot (POST /api/clients, C-002).
+// Dialogul „Client nou” din DS-p21-invoice-form (starea „Client nou (dialog)”) și dialogurile „Client nou”
+// și „Editați clientul” din DS-p21-clients. Clienți doar din România (D-010); persoana fizică are CNP
+// opțional, fără CIF (D-019); email opțional (D-022); județul în cod ISO (D-032); în București,
+// localitatea e sectorul (D-060); CIF-ul și CNP-ul cu cifra de control (D-069). Un CIF sau CNP folosit
+// deja dă 409 CLIENT_DUPLICATE (D-070). Serverul verifică din nou tot (C-002).
 
-const TYPES: [ClientType, string][] = [['PJ', 'Persoană juridică'], ['PFA', 'PFA'], ['PF', 'Persoană fizică']];
+const TYPES = Object.entries(TYPE_LABEL) as [ClientType, string][];
 
-const MSG: Record<string, string> = {
-  name: 'Scrieți denumirea clientului.',
-  cif: 'Introduceți CIF-ul: 2–10 cifre, cu sau fără RO.',
-  regCom: 'Reg. com. are cel mult 32 de caractere.',
-  cnp: 'CNP-ul are 13 cifre. Lăsați câmpul gol dacă nu îl aveți.',
-  address: 'Scrieți adresa.',
-  city: 'Scrieți orașul.',
-  sector: 'Alegeți sectorul: în București, e-Factura cere sectorul ca localitate.',
-  countyCode: 'Alegeți județul.',
-  email: 'Introduceți un email valid sau lăsați câmpul gol.',
+type Props = {
+  open: boolean;
+  onClose: () => void;
+  onSaved: (c: Client) => void;
+  /** Clientul de editat; lipsă = client nou. */
+  client?: Client | null;
+  /** Deschide clientul existent când CIF-ul/CNP-ul e deja folosit (ecranul Clienți). */
+  onOpenExisting?: (id: number) => void;
 };
 
-type Props = { open: boolean; onClose: () => void; onCreated: (c: Client) => void };
+type Duplicate = { id: number; field: 'cif' | 'cnp' };
 
-export default function NewClientDialog({ open, onClose, onCreated }: Props) {
+export default function NewClientDialog({ open, onClose, onSaved, client, onOpenExisting }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [type, setType] = useState<ClientType>('PJ');
-  const [v, setV] = useState({ name: '', cif: '', regCom: '', cnp: '', address: '', city: '', countyCode: '', email: '' });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [v, setV] = useState<ClientForm>(EMPTY_CLIENT);
+  const [errors, setErrors] = useState<Partial<Record<ClientField, string>>>({});
   const [failure, setFailure] = useState<string | null>(null);
+  const [duplicate, setDuplicate] = useState<Duplicate | null>(null);
   const [busy, setBusy] = useState(false);
+  const editing = Boolean(client);
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      setV(client ? clientFormOf(client) : EMPTY_CLIENT);
+      setErrors({});
+      setFailure(null);
+      setDuplicate(null);
+      d.showModal();
+    }
     if (!open && d.open) d.close();
-  }, [open]);
+  }, [open, client]);
 
-  const company = type !== 'PF';
-
-  function check(): Record<string, string> {
-    const e: Record<string, string> = {};
-    if (!v.name.trim()) e.name = MSG.name;
-    if (company && !/^(RO)?[0-9]{2,10}$/.test(v.cif.replace(/\s/g, '').toUpperCase())) e.cif = MSG.cif;
-    if (!company && v.cnp.trim() && !/^[0-9]{13}$/.test(v.cnp.trim())) e.cnp = MSG.cnp;
-    if (!v.address.trim()) e.address = MSG.address;
-    if (!cityValid(v.countyCode, v.city)) e.city = v.countyCode === BUCHAREST ? MSG.sector : MSG.city;
-    if (!v.countyCode) e.countyCode = MSG.countyCode;
-    if (v.email.trim() && !/^[^@\s]+@[^@\s]+$/.test(v.email.trim())) e.email = MSG.email;
-    return e;
-  }
+  const company = v.type !== 'PF';
 
   async function submit(ev: FormEvent) {
     ev.preventDefault();
-    const e = check();
+    const e = checkClient(v);
     setErrors(e);
     setFailure(null);
+    setDuplicate(null);
     if (Object.keys(e).length) {
       ref.current?.querySelector<HTMLElement>(`#nc-${Object.keys(e)[0]}`)?.focus();
       return;
     }
     setBusy(true);
+    const body = {
+      clientType: v.type, name: v.name, address: v.address, city: v.city, countyCode: v.countyCode,
+      email: v.email || undefined,
+      ...(company ? { cif: v.cif, regCom: v.regCom || undefined } : { cnp: v.cnp || undefined }),
+    };
     try {
-      const created = await createClient({
-        clientType: type, name: v.name, address: v.address, city: v.city, countyCode: v.countyCode,
-        email: v.email || undefined,
-        ...(company ? { cif: v.cif, regCom: v.regCom || undefined } : { cnp: v.cnp || undefined }),
-      });
-      onCreated(created);
-      setV({ name: '', cif: '', regCom: '', cnp: '', address: '', city: '', countyCode: '', email: '' });
+      const saved = client ? await updateClient(client.id, body) : await createClient(body);
+      onSaved(saved);
+      setV(EMPTY_CLIENT);
       setErrors({});
     } catch (err) {
-      const field = err instanceof ApiError && err.code === 'VALIDATION' ? err.detail?.field : undefined;
-      if (field === 'city' && v.countyCode === BUCHAREST) setErrors({ city: MSG.sector });
-      else if (field && MSG[field]) setErrors({ [field]: MSG[field] });
+      const code = err instanceof ApiError ? err.code : null;
+      const field = code === 'VALIDATION' ? (err as ApiError).detail?.field : undefined;
+      if (code === 'CLIENT_DUPLICATE') {
+        const f = company ? 'cif' : 'cnp';
+        setDuplicate({ id: Number((err as ApiError).detail?.clientId), field: f });
+        setErrors({ [f]: company ? 'Acest CIF e folosit deja de alt client.' : 'Acest CNP e folosit deja de alt client.' });
+      } else if (field === 'city' && v.countyCode === BUCHAREST) setErrors({ city: CLIENT_MSG.sector });
+      else if (field && field in CLIENT_MSG) setErrors({ [field]: CLIENT_MSG[field as ClientField] });
+      else if (code === 'NOT_FOUND') setFailure('Clientul nu mai există. Închideți dialogul și reîncărcați pagina.');
       else setFailure(err instanceof ApiError && err.status === 403
-        ? 'Contul dumneavoastră nu poate adăuga clienți.'
+        ? `Contul dumneavoastră nu poate ${editing ? 'modifica' : 'adăuga'} clienți.`
         : 'Clientul nu a fost salvat: serverul nu a răspuns. Încercați din nou.');
     } finally {
       setBusy(false);
     }
   }
 
-  function field(key: keyof typeof v, label: string, opts: { optional?: boolean; type?: string; hint?: string; num?: boolean } = {}) {
+  function field(key: ClientField, label: string, opts: { optional?: boolean; type?: string; hint?: string; num?: boolean } = {}) {
     const err = errors[key];
     return (
       <div className="field">
@@ -101,12 +104,32 @@ export default function NewClientDialog({ open, onClose, onCreated }: Props) {
   return (
     <dialog ref={ref} className="dialog" aria-labelledby="nc-h" onClose={onClose}>
       <form onSubmit={submit} noValidate>
-        <h2 id="nc-h">Client nou</h2>
+        <h2 id="nc-h">{editing ? 'Editați clientul' : 'Client nou'}</h2>
+        {editing && (
+          <div className="banner info" role="note">
+            <InfoIcon />
+            <p><strong>Facturile emise nu se schimbă.</strong> Ele păstrează datele clientului de la emitere. Modificările se folosesc doar la facturile noi.</p>
+          </div>
+        )}
         {failure && <div className="banner danger" role="alert"><ErrorIcon /><p>{failure}</p></div>}
+        {duplicate && (
+          <div className="banner danger" role="alert">
+            <ErrorIcon />
+            <div>
+              <p><strong>Există deja un client cu acest {duplicate.field === 'cif' ? 'CIF' : 'CNP'}.</strong>
+                {onOpenExisting ? ' Deschideți-l în loc să adăugați unul nou.' : ' Căutați-l după CIF sau CNP în câmpul „Client”.'}</p>
+              {onOpenExisting && Number.isFinite(duplicate.id) && (
+                <div className="actions">
+                  <button type="button" className="btn-secondary" onClick={() => onOpenExisting(duplicate.id)}>Deschideți clientul</button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         <fieldset className="radios">
           <legend>Tip client</legend>
           {TYPES.map(([t, label]) => (
-            <label key={t}><input type="radio" name="nc-type" checked={type === t} onChange={() => setType(t)} /> {label}</label>
+            <label key={t}><input type="radio" name="nc-type" checked={v.type === t} onChange={() => setV({ ...v, type: t })} /> {label}</label>
           ))}
         </fieldset>
         {field('name', 'Denumire')}
@@ -151,7 +174,7 @@ export default function NewClientDialog({ open, onClose, onCreated }: Props) {
         <div className="row">
           <button type="button" className="btn-quiet" onClick={onClose} disabled={busy}>Anulează</button>
           <button type="submit" className="btn btn-inline" disabled={busy} aria-busy={busy || undefined}>
-            {busy ? 'Se salvează…' : 'Salvează clientul'}
+            {busy ? 'Se salvează…' : editing ? 'Salvați modificările' : 'Salvează clientul'}
           </button>
         </div>
       </form>

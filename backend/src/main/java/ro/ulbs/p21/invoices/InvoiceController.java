@@ -117,7 +117,8 @@ class InvoiceController {
     }
 
     @Operation(summary = "Lista facturilor",
-            description = "Cele mai noi primele (data emiterii, apoi numărul), câte 50 pe pagină. q: denumirea sau CIF-ul clientului (text); from/to: data emiterii (AAAA-LL-ZZ).")
+            description = "Cele mai noi primele (data emiterii, apoi numărul), câte 50 pe pagină. q: denumirea sau CIF-ul clientului (text); from/to: data emiterii (AAAA-LL-ZZ); "
+                    + "clientId: doar facturile și storno-urile acelui client (pagina clientului).")
     @ApiResponse(responseCode = "200", description = "O pagină de facturi.", content = @Content(mediaType = "application/json",
             examples = @ExampleObject(name = "OK", value = """
                     {"items":[{"id":1,"docType":"FACTURA","number":"Aa0060","issueDate":"2026-11-10","dueDate":"2026-11-10",\
@@ -128,12 +129,14 @@ class InvoiceController {
     @PreAuthorize(Access.READ)
     @GetMapping("/api/invoices")
     Page list(@RequestParam(required = false) String q, @RequestParam(required = false) LocalDate from,
-              @RequestParam(required = false) LocalDate to, @RequestParam(defaultValue = "0") int page) {
+              @RequestParam(required = false) LocalDate to, @RequestParam(required = false) Long clientId,
+              @RequestParam(defaultValue = "0") int page) {
         if (page < 0) {
             throw ApiException.invalid("page");
         }
         String query = q == null || q.isBlank() ? null : q.strip().toLowerCase(Locale.ROOT);
-        return new Page(repo.page(query, from, to, page), repo.count(query, from, to), page, InvoiceRepository.PAGE_SIZE);
+        return new Page(repo.page(query, from, to, clientId, page), repo.count(query, from, to, clientId), page,
+                InvoiceRepository.PAGE_SIZE);
     }
 
     @Operation(summary = "Datele formularului de storno",
