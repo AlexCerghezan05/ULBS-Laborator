@@ -78,3 +78,13 @@
 - **Evidence:** planul „Storno, încasări și sold”, aprobat de Alexandru Cerghezan, 30.11.2026; `ClientController.java`, `InvoiceService.java`, `NewClientDialog.tsx`, `invoiceForm.ts`; `ClientProductApiIT`, `InvoiceIssueIT`, `storno.test.ts`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-069 · CIF-ul și CNP-ul clientului au cifra de control verificată
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** La crearea și la editarea unui client, pe server și în formular: CIF-ul (2–10 cifre, cu sau fără `RO`) are ultima cifră egală cu cifra de control calculată cu cheia `753217532` (cifrele fără cea de control, completate cu zerouri la stânga până la 9; suma × 10 mod 11, iar 10 devine 0); CNP-ul (13 cifre, opțional la persoana fizică, D-019) are ultima cifră egală cu suma primelor 12 cifre ponderate cu `279146358279`, mod 11, iar 10 devine 1. Altfel 422 `VALIDATION` cu `field` `cif` sau `cnp`; formularul spune că cifra de control nu se potrivește. Clienții deja salvați nu se verifică retroactiv; la editare, un CIF vechi greșit trebuie corectat.
+- **Why:** Cerut de Alexandru Cerghezan în planul „Ecranele Clienți și Produse”: un CIF greșit ajunge în XML-ul e-Factura; până atunci se verifica doar forma.
+- **Rejected:** Doar forma (2–10 cifre / 13 cifre); cifra de control doar la CIF.
+- **Evidence:** planul „Ecranele Clienți și Produse”, aprobat de Alexandru Cerghezan, 01.12.2026; `backend/src/main/java/ro/ulbs/p21/web/RoIds.java`, `frontend/src/clients.ts`; `RoIdsTest`, `ClientProductManageIT`, `clients.test.ts`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01

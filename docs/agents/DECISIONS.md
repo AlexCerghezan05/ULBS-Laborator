@@ -32,6 +32,7 @@
 - D-032 · Adresa are județul obligatoriu, în cod ISO
 - D-057 · XML-ul e-Factura: DOM din JDK, validat în CI cu UBL 2.1, CIUS-RO 1.0.9 și EN 16931 1.3.17
 - D-060 · Validările CIUS-RO la intrare: sectorul în București și denumirea liniei de cel mult 100 de caractere
+- D-069 · CIF-ul și CNP-ul clientului au cifra de control verificată
 
 ### [Facturare](decisions/facturare.md)
 - D-006 · Toate regimurile de TVA, configurabile; facturi de test separate
@@ -60,6 +61,8 @@
 - D-061 · Ziua bancară: luni–vineri, fără sărbătorile legale din Codul muncii
 - D-062 · Echivalentul în RON al facturii în valută și TVA-ul în RON în XML
 - D-063 · PDF-ul facturii: Apache PDFBox 3 cu Liberation Sans încorporat, după aspectul S1
+- D-070 · Clienți și produse fără dubluri: același CIF/CNP sau aceeași denumire de produs
+- D-071 · Clienții și produsele nu se șterg, doar se dezactivează
 
 ### [Platforma](decisions/platforma.md)
 - D-001 · Servers and databases run in Docker

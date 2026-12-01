@@ -301,4 +301,5 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
   .client-grid { grid-template-columns: 1fr; }
   .check { min-height: 44px; }
   .titlerow .btn-quiet { flex: 1 1 100%; justify-content: center; }
+  table.catalog td.r { text-align: left; }
 }
