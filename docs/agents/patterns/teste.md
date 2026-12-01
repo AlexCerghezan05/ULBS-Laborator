@@ -35,7 +35,7 @@
 
 
 ## PATTERN-015 · Trimiterile externe (email): server fals în teste, eroarea salvată ca rând de jurnal, nu ca excepție
-- **Status:** candidate
+- **Status:** approved
 - **Date:** 2026-12-01
 - **How:** Codul care trimite ceva în afară (SMTP) și ține un jurnal al trimiterilor:
   1. În teste, un server fals local, fără rețea: GreenMail (`GreenMailExtension` pe portul de test 3025, proprietățile `p21.mail.*` în `@SpringBootTest(properties = …)`); se verifică mesajul primit (destinatar, subiect, text, atașament).
@@ -43,5 +43,6 @@
   3. Testul pentru eșec (server pe un port închis) rulează fără tranzacția testului, ca să se vadă commit-ul, și curăță în `@AfterEach`.
   4. Fără configurare (`P21_SMTP_HOST` gol) nu există bean-ul de trimitere (`ObjectProvider`), iar API-ul răspunde cu un cod clar (`EMAIL_NOT_CONFIGURED`).
 - **Why:** Testele nu ating rețeaua (ca la BNR); jurnalul trebuie să arate și încercările eșuate (D-072).
-- **Example:** `backend/src/main/java/ro/ulbs/p21/invoices/ReminderService.java` (`send`), `ReminderController.java`, `MailConfig.java`; `ReminderApiIT`, `ReminderSmtpDownIT`, `ReminderDefaultsIT`.
-- **Source:** agent · confidence medium
+- **Example:** `backend/src/main/java/ro/ulbs/p21/invoices/ReminderService.java` (`send`), `ReminderController.java`, `MailConfig.java`; `ReminderApiIT`, `ReminderSmtpDownIT`, `ReminderDefaultsIT`. Aprobat ca regulă de Alexandru Cerghezan, 01.12.2026.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
