@@ -63,7 +63,7 @@ folosește (storno, EUR, cote multiple) se acoperă cu facturi de test (Q-018, D
 | Docker Compose | ✅ | `docker-compose.yml`; producție: `deploy/docker-compose.prod.yml` |
 | Min. 2 roluri, auth pe server | ✅ | Admin, Operator, Contabil (D-012); `AuthorizationIT`, `RouteSecurityCoverageIT` (fiecare rută își declară rolurile) |
 | Validare pe server | ✅ | 422 `VALIDATION` cu câmpul greșit (PATTERN-009); reguli și în baza de date (PATTERN-002), de ex. `PaymentLimitIT`, `StornoLimitIT` |
-| Min. 10 teste (4 pe twist) | ✅ | Backend: 379 de teste (61 de clase), frontend: 80 (10 fișiere), la PR #15. Pe twist (e-Factura, BNR, storno): `EFactura*IT`, `BnrImportIT`, `CurrencyInvoiceIT`, `StornoApiIT` și altele |
+| Min. 10 teste (4 pe twist) | ✅ | Backend: 420 de teste (24 unitare, 396 de integrare), frontend: 91 (11 fișiere), la PR #18. Pe twist (e-Factura, BNR, storno): `EFactura*IT`, `BnrImportIT`, `CurrencyInvoiceIT`, `StornoApiIT` și altele |
 | CI pe GitHub Actions cu teste + ledger-lint | ✅ | `.github/workflows/ci.yml`; ultimele rulări pe `main` verzi (merge-ul PR #15, 01.12.2026) |
 | Deploy live HTTPS | ✅ | https://p21-facturare.spaincentral.cloudapp.azure.com (`/api/health` → `{"status":"UP"}`, verificat 01.12.2026) |
 | README, SUBMISSION.md, AI_LOG.md | ✅ | [`README.md`](README.md), acest fișier, [`AI_LOG.md`](AI_LOG.md) |
@@ -94,6 +94,7 @@ nu e încă fixată în repo (Q-022).
 | #13 | PDF-ul facturii și rapoartele CSV | 30.11.2026 |
 | #14 | PATTERN-012 aprobat | 30.11.2026 |
 | #15 | Utilizatori, „Parola mea”, comutatorul de temă | 01.12.2026 |
+| #18 | Ecranele Clienți și Produse | 01.12.2026 |
 
 ## Conturile de demo
 Există câte un cont **Admin**, **Operator** și **Contabil** în producție. Admin poate crea conturi noi
