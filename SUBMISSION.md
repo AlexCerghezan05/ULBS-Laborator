@@ -110,6 +110,13 @@ Există câte un cont **Admin**, **Operator** și **Contabil** în producție. A
 din aplicație (ecranul Utilizatori). Numele conturilor și parolele **nu sunt în repo**: le dau
 profesorului separat. În repo stau doar hash-uri BCrypt, ca variabile secrete pe server (D-046, D-067).
 
+### Facturile demo din producție
+Instanța din producție este o instanță demo: furnizorul și clienții sunt fictivi și nimic nu se încarcă
+în SPV (D-009). Pe lângă S1–S5 (D-051), am emis eu, pe 30.11.2026, facturile de test **Aa0069**, **Aa0070** și
+**Aa0071** (storno-ul lui Aa0070), pe clienți fictivi. Sunt facturi demo, **nu facturi reale ale clientului**.
+De aceea, jurnalul de vânzări din producție pe 01–30.11.2026 are totalul **2.332,80**, nu 2.172,80 (totalul
+doar pentru S1–S5, verificat în teste).
+
 ## Zilele de commit
 Numărate cu `git log --all --format=%ad --date=short | sort | uniq -c`, pe data autorului, exact cum
 sunt în istoric (nicio dată nu a fost modificată):
@@ -135,7 +142,7 @@ Scris sincer; fiecare punct are o întrebare deschisă sau o notă în registru.
 - **Video-ul demo**: nu a fost făcut.
 - **Reminder-e de plată pe email**: gata (D-072), verificat în producție pe 01.12.2026 (emailul a sosit cu PDF-ul atașat). Ecranul Admin pentru șablon și regulă (DS-p21-reminders)
   nu există; regula și serverul de email vin din `.env`. Job-ul automat e oprit până îl pornește owner-ul.
-- **Export XLSX**: gata (D-073, 01.12.2026): „Descarcă Excel (XLSX)” pe ecranul Rapoarte dă un fișier cu foile „Jurnal de vânzări” și „Încasări”, cu totalurile ca formule (`ReportXlsxIT`). Deschiderea în Excel din producție o verifică owner-ul.
+- **Export XLSX**: gata (D-073, 01.12.2026): „Descarcă Excel (XLSX)” pe ecranul Rapoarte dă un fișier cu foile „Jurnal de vânzări” și „Încasări”, cu totalurile ca formule (`ReportXlsxIT`). Verificat în producție pe 01.12.2026: fișierul pe 01–30.11.2026 se deschide corect în Excel, cu ambele foi, datele și sumele formatate și formulele de total corecte.
 - **Proforme în UI**: nu există ecran; schema le prevede (D-014, D-017), dar emiterea lor nu e în
   aplicație.
 - **Ecranele de setări firmă și de serii** nu există (DS-p21-company-settings, DS-p21-series: `planned`
