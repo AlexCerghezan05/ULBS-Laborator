@@ -4,22 +4,64 @@ Aplicație de facturare cu export e-Factura (UBL 2.1, RO_CIUS) pentru un client 
 o firmă mică din Sibiu (Aura Logistic SRL, transport alternativ de persoane).
 Proiectul P21 din catalogul Web Avansat. Fișa completă: [`docs/brief.md`](docs/brief.md).
 
-> Stadiu (25.11.2026): scope și stack aprobate (deciziile în
-> [`docs/agents/DECISIONS.md`](docs/agents/DECISIONS.md)). Există scheletul (`GET /api/health`,
-> Docker Compose, CI), schema bazei de date (migrările Flyway V1–V8), autentificarea cu roluri
-> (C-001) și documentația API OpenAPI la `/api/docs/ui`, doar pentru Admin (D-043).
+> **Predare (01.12.2026):** ce face aplicația, Definition of Done cu dovezile, conturile de demo și
+> ce lipsește sunt în [`SUBMISSION.md`](SUBMISSION.md).
+> Producție: https://p21-facturare.spaincentral.cloudapp.azure.com
 
 ## Documente
 | Ce | Unde |
 |---|---|
+| Predarea | [`SUBMISSION.md`](SUBMISSION.md) |
 | Fișa proiectului | [`docs/brief.md`](docs/brief.md) |
 | Scope-ul detaliat | [`docs/scope.md`](docs/scope.md) |
 | Interviul cu clientul | [`INTERVIEW.md`](INTERVIEW.md) |
-| Facturile reale (anonimizate) | [`SAMPLES.md`](SAMPLES.md) |
+| Facturile reale (anonimizate) și de test | [`SAMPLES.md`](SAMPLES.md) |
 | Vocabular | [`CONTEXT.md`](CONTEXT.md) |
-| Întrebări deschise | [`docs/agents/OPEN-QUESTIONS.md`](docs/agents/OPEN-QUESTIONS.md) |
 | Jurnal de lucru cu AI | [`AI_LOG.md`](AI_LOG.md) |
+| Registrul (ledger): decizii, pattern-uri, contracte, întrebări | [`DECISIONS.md`](docs/agents/DECISIONS.md), [`PATTERNS.md`](docs/agents/PATTERNS.md), [`CONTRACTS.md`](docs/agents/CONTRACTS.md), [`OPEN-QUESTIONS.md`](docs/agents/OPEN-QUESTIONS.md); ghidul în [`docs/agents/README.md`](docs/agents/README.md) |
+| Machete și capturi de ecran | [`docs/design/mocks/`](docs/design/mocks/), [`docs/design/screens/`](docs/design/screens/), registrul ecranelor [`docs/design/registry.yaml`](docs/design/registry.yaml), regulile [`docs/design/DESIGN.md`](docs/design/DESIGN.md) |
+| Validarea XML e-Factura (rapoarte locale și ANAF) | [`docs/validation/`](docs/validation/README.md) |
+| Deploy în producție | [`docs/deploy.md`](docs/deploy.md) |
 | Documentația API (OpenAPI) | cu aplicația pornită și login ca Admin: Swagger UI la http://localhost:8090/api/docs/ui, specificația JSON la http://localhost:8090/api/docs (D-043) |
+
+## Pornire locală
+Cer doar Docker Desktop (cu Docker Compose); serverele și baza rulează în containere (D-001).
+
+```bash
+# O dată: fișierul de mediu, apoi completați POSTGRES_PASSWORD în .env
+cp .env.example .env
+# Opțional, ca să vă puteți loga cu conturile de test din seed (admin, operator, contabil):
+# puneți în .env hash-ul BCrypt al unei parole alese de voi (comanda e în .env.example)
+#   P21_SEED_PASSWORD_HASH='<hash>'
+docker compose up --build
+```
+Frontend: http://localhost:8090 · backend: http://localhost:8081 · `GET /api/health` → `{"status":"UP"}`.
+`.env` nu intră în git; în repo nu există nicio parolă.
+
+## Teste
+```bash
+# Backend: mvn -B verify pe Postgres-ul db-test (unit + *IT, inclusiv validarea XML e-Factura)
+docker compose --profile test run --rm backend-test
+# Frontend: npm ci + vitest run
+docker compose --profile test run --rm frontend-test
+# Ledger lint (Python rulează în Docker; din Git Bash):
+MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo" -w /repo python:3.12-slim python3 docs/agents/tools/ledger-lint.py --fix
+```
+Rapoartele de validare XML se scriu în `backend/target/validation/` (D-057). CI-ul
+(`.github/workflows/ci.yml`) rulează testele și ledger-lint la fiecare push; pe `main` publică și
+imaginile în ghcr.io.
+
+## Structura repo-ului
+| Cale | Ce conține |
+|---|---|
+| `backend/` | Spring Boot (Maven, Java 21). Codul pe domenii în `src/main/java/ro/ulbs/p21/` (`auth`, `clients`, `products`, `invoices`, `rates`, `docs`, `health`, `web`); migrările Flyway în `src/main/resources/db/migration/` (V1–V14), seed-ul în `db/seed/`, datele de producție în `db/prod/`; testele în `src/test/` |
+| `frontend/` | React + TypeScript (Vite): pagini în `src/pages/`, dialoguri în `src/components/`, clientul API în `src/api.ts`; servit de nginx (`nginx.conf.template`) |
+| `deploy/` | Producția pe VM-ul Azure (D-053): Compose cu Caddy, scripturile de instalare, deploy și backup |
+| `docker-compose.yml` | `db`, `backend`, `frontend`; profilul `test`: `db-test`, `backend-test`, `frontend-test` |
+| `docs/` | fișa, scope-ul, interviul, validarea XML, deploy-ul, registrul (`docs/agents/`) și design-ul (`docs/design/`) |
+| `samples/` | PDF-urile facturilor reale, anonimizate (S1–S5) |
+| `.github/workflows/` | CI |
+| `.claude/` | skill-urile `/plan`, `/build` și agenții folosiți la dezvoltare (vezi `AGENTS.md`) |
 
 ## Scope
 
@@ -32,7 +74,7 @@ Proiectul P21 din catalogul Web Avansat. Fișa completă: [`docs/brief.md`](docs
 - Facturi cu discount pe linie, proformă → factură, factură emisă imutabilă, **storno total și parțial** legat de originală.
 - **Încasări** parțiale și multiple, sold client, facturi restante, chitanțe.
 - **Reminder-e de plată pe email**: Admin-ul configurează șablonul și regula de trimitere (după câte zile de la scadență, la câte zile se repetă); istoric al reminder-elor trimise; buton „Trimite reminder” pe facturile restante. Valorile implicite: după Q-019.
-- **Ecrane**: 15, cu ID-uri DS- și roluri, în [`docs/design/registry.yaml`](docs/design/registry.yaml). Machetă aprobată: DS-p21-invoice-form.
+- **Ecrane**: 16, cu ID-uri DS- și roluri, în [`docs/design/registry.yaml`](docs/design/registry.yaml). Machetă aprobată: DS-p21-invoice-form.
 - **Facturi în RON, EUR și USD**: la EUR/USD, ultimul curs comunicat de BNR anterior datei emiterii (import zilnic automat; un curs mai vechi decât ziua bancară precedentă e marcat pe factură ca „curs de rezervă”) și echivalentul în RON. Clientul facturează doar în RON, deci facturile în EUR/USD sunt facturi de test (D-008).
 - **PDF** după modelul SmartBill al clientului.
 - **Export e-Factura** XML UBL 2.1 RO_CIUS, per factură și în lot, validat cu schematron în CI.
@@ -69,20 +111,5 @@ profesorul a confirmat pe 25.11.2026 că e suficientă (Q-018).
 | Regim TVA | o singură cotă, 21%; fără taxare inversă, fără scutire | INTERVIEW.md |
 | Serii | una singură, `Aa`; număr din 4 cifre (`Aa0060`), resetat anual | INTERVIEW.md; format după 9999: Q-008 |
 | Model PDF | PDF-ul SmartBill: aceleași câmpuri, aceeași ordine și zone, fără logo | INTERVIEW.md, S1 |
-| Regula de rotunjire | **deschisă** (Q-007). Aplicația oferă trei variante configurabile: pe linie, pe total, pornind de la prețul cu TVA | SAMPLES.md (S1) |
+| Regula de rotunjire | implicit de la prețul cu TVA, pe linie (D-052; Q-007 răspunsă). Variantele pe linie și pe total nu sunt încă implementate la emitere (Q-050) | SAMPLES.md (S1) |
 | Rapoartele lunare | jurnal de vânzări și TVA colectat (formular legal standard, Q-020); raport de încasări (coloane: Q-014) | INTERVIEW.md |
-
-## Comenzi
-```bash
-# Ledger lint (Python rulează în Docker):
-MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/repo" -w /repo python:3.12-slim python3 docs/agents/tools/ledger-lint.py --fix
-# O dată: copiați fișierul de mediu și completați parola
-cp .env.example .env
-# Rulare (frontend http://localhost:8090, backend http://localhost:8081):
-docker compose up --build
-# Build:
-docker compose build
-# Teste (mvn -B verify pe Postgres-ul db-test, D-023):
-docker compose --profile test run --rm backend-test
-```
-CI (GitHub Actions, `.github/workflows/ci.yml`) rulează testele și ledger-lint la fiecare push.
