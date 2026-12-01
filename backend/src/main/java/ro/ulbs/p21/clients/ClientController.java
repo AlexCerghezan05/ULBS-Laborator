@@ -266,7 +266,8 @@ class ClientController {
                 duplicate("select id from client where regexp_replace(cif, '^RO', '') = ? and id <> ? order by id limit 1", digits, self);
             }
         }
-        if (v.cnp() != null && (current == null || !v.cnp().equals(current.cnp()))) {
+        // 13 zerouri = persoană fizică fără CNP (D-019, D-069): niciodată o dublură, ca un CNP gol.
+        if (v.cnp() != null && !RoIds.NO_CNP.equals(v.cnp()) && (current == null || !v.cnp().equals(current.cnp()))) {
             duplicate("select id from client where cnp = ? and id <> ? order by id limit 1", v.cnp(), self);
         }
     }
