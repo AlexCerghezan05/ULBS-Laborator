@@ -102,6 +102,8 @@ nu e încă fixată în repo (Q-022).
 | #18 | Ecranele Clienți și Produse | 01.12.2026 |
 | #19 | CNP-ul 0000000000000 (persoană fizică fără CNP) acceptat, fără dublură | 01.12.2026 |
 | #20 | Reminder-e de plată pe email (manual, jurnal, job automat oprit implicit) | 01.12.2026 |
+| #22 | PATTERN-015 aprobat | 01.12.2026 |
+| #23 | Export XLSX pentru rapoarte (D-073) | 01.12.2026 |
 
 ## Conturile de demo
 Există câte un cont **Admin**, **Operator** și **Contabil** în producție. Admin poate crea conturi noi
