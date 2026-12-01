@@ -25,7 +25,8 @@
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
 
 ## Q-017 · Numele firmei în repo-ul public
-- **Status:** open
+- **Status:** answered
+- **Answer:** Da. Clientul (Oprescu Gabriel, Administrator, Aura Logistic SRL) și-a dat acordul ca numele firmei și numele lui să apară în repo-ul public; acordul l-a cerut Alexandru Cerghezan direct clientului și l-a înregistrat pe 01.12.2026.
 - **Context:** E de acord ca „Aura Logistic SRL” să apară în INTERVIEW.md, într-un repo public pe GitHub?
 - **Blocks:** Numele clientului în INTERVIEW.md (repo public).
 - **Who answers:** Alexandru Cerghezan (răspunsul vine de la client, Aura Logistic SRL)
