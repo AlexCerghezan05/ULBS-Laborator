@@ -57,11 +57,10 @@ editată de Admin. (D-003)
 ### Încasări
 - Încasări parțiale și multiple, numerar sau transfer; sold per client; facturi restante.
 - Chitanțe pentru încasările în numerar, cu numerotare proprie (seria lor) (Q-016). Chitanțele pe tranșe: Q-012.
-- Reminder-e de plată pe email (cerință „must” din fișă, intră în scope chiar cu Q-019 deschisă):
-  - Admin-ul configurează șablonul de email și regula de trimitere: după câte zile de la scadență și la câte zile se repetă.
+- Reminder-e de plată pe email (cerință „must” din fișă; D-072, Q-019 answered):
+  - Regula de trimitere automată (3 zile după termen, apoi la 7 zile, cel mult 3) și serverul de email (SMTP Gmail) vin din `.env` pe server; job-ul automat e oprit implicit. Ecranul Admin pentru șablon și regulă (DS-p21-reminders) rămâne planificat.
   - Istoricul reminder-elor trimise: Admin, Operator și Contabil îl pot citi.
-  - Pe o factură restantă, Admin-ul și Operatorul pot trimite manual un reminder („Trimite reminder”).
-  - Valorile implicite (zile, text, server de email): după răspunsul la Q-019.
+  - Pe o factură cu rest de plată, Admin-ul și Operatorul pot trimite manual un reminder („Trimite reminder”).
 
 ### PDF
 - După modelul PDF SmartBill al clientului (S1): aceleași câmpuri, în aceeași ordine și în aceleași zone ale paginii, aspect apropiat, fără logo.

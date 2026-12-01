@@ -2,6 +2,7 @@
 // CSRF (D-039): orice cerere care modifică ceva trimite X-XSRF-TOKEN cu valoarea cookie-ului XSRF-TOKEN.
 
 import { fileNameFrom } from './xmlExport';
+import type { ReminderRow, ReminderState } from './reminders';
 
 export type Role = 'ADMIN' | 'OPERATOR' | 'CONTABIL';
 
@@ -217,6 +218,8 @@ export const issueStorno = (id: string, r: StornoRequest) =>
   send<{ id: number; number: string }>('POST', `/api/invoices/${encodeURIComponent(id)}/storno`, r);
 export const registerPayment = (id: number, r: PaymentRequest) =>
   send<{ id: number; receiptNumber: string | null }>('POST', `/api/invoices/${id}/payments`, r);
+export const getReminders = (id: number) => send<ReminderState>('GET', `/api/invoices/${id}/reminders`);
+export const sendReminder = (id: number) => send<ReminderRow>('POST', `/api/invoices/${id}/reminders`);
 export const listPayments = (f: { q?: string; from?: string; to?: string }) => send<PaymentListItem[]>('GET', `/api/payments?${qs(f)}`);
 export const getExchangeRates = () => send<ExchangeRates>('GET', '/api/exchange-rates?days=30');
 export const importExchangeRates = () => send<{ imported: number; latestDate: string | null }>('POST', '/api/exchange-rates/import');

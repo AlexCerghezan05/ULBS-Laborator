@@ -71,6 +71,7 @@
 - **Why:** Două cereri simultane ar trece amândouă de o căutare fără lock; lock-ul de tranzacție nu cere drepturi DDL (D-054) și se eliberează singur la commit. D-070.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/clients/ClientController.java` (`checkDuplicate`), `products/ProductController.java`; `ClientProductManageIT`.
 - **Source:** agent · confidence medium
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-013 · Regulă peste mai multe rânduri (ultimul Admin activ): lock FOR UPDATE pe toate rândurile regulii, apoi verificarea
 - **Status:** candidate

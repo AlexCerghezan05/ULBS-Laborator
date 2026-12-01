@@ -18,7 +18,7 @@
 - **Why:** Codul Java care va veni nu poate ocoli regula; testele rulează pe aceeași bază reală local și în CI.
 - **Example:** `backend/src/main/resources/db/migration/V5__invoices.sql`; `backend/src/test/java/ro/ulbs/p21/db/DbFixtures.java`; `IssuedInvoiceImmutableIT.java`; `NumberingConcurrencyIT.java`.
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## PATTERN-003 · Tranzacția de emitere: documentul inserat la final, fără I/O, fără savepoint-uri
 - **Status:** candidate
@@ -31,5 +31,17 @@
 - **Why:** Review-ul PR #2 (Performance: lock-ul pe contor e intenționat, dar serializează emiterile; Security 6: excepția din `invoice_is_locked` nu vede subtranzacțiile).
 - **Example:** `backend/src/main/resources/db/migration/V4__series_numbering.sql` (assign_document_number, allocate_number); `V5__invoices.sql` (invoice_is_locked); `NumberingConcurrencyIT.java`.
 - **Source:** agent · confidence medium
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
+
+## PATTERN-015 · Trimiterile externe (email): server fals în teste, eroarea salvată ca rând de jurnal, nu ca excepție
+- **Status:** candidate
+- **Date:** 2026-12-01
+- **How:** Codul care trimite ceva în afară (SMTP) și ține un jurnal al trimiterilor:
+  1. În teste, un server fals local, fără rețea: GreenMail (`GreenMailExtension` pe portul de test 3025, proprietățile `p21.mail.*` în `@SpringBootTest(properties = …)`); se verifică mesajul primit (destinatar, subiect, text, atașament).
+  2. Eșecul (conexiune, autentificare, adresă respinsă) se prinde în serviciu, se scrie în jurnal ca `ERROR` cu un mesaj scurt pentru utilizator (fără date de autentificare) și se întoarce ca rezultat; controller-ul aruncă 502 abia după commit. O excepție aruncată în tranzacție ar anula și rândul din jurnal.
+  3. Testul pentru eșec (server pe un port închis) rulează fără tranzacția testului, ca să se vadă commit-ul, și curăță în `@AfterEach`.
+  4. Fără configurare (`P21_SMTP_HOST` gol) nu există bean-ul de trimitere (`ObjectProvider`), iar API-ul răspunde cu un cod clar (`EMAIL_NOT_CONFIGURED`).
+- **Why:** Testele nu ating rețeaua (ca la BNR); jurnalul trebuie să arate și încercările eșuate (D-072).
+- **Example:** `backend/src/main/java/ro/ulbs/p21/invoices/ReminderService.java` (`send`), `ReminderController.java`, `MailConfig.java`; `ReminderApiIT`, `ReminderSmtpDownIT`, `ReminderDefaultsIT`.
+- **Source:** agent · confidence medium

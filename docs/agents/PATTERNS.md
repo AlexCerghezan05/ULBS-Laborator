@@ -25,5 +25,6 @@
 - PATTERN-001 · Testele de integrare se numesc *IT și rulează pe db-test · approved
 - PATTERN-002 · Regulile de integritate stau în baza de date și se testează direct cu SQL · candidate
 - PATTERN-003 · Tranzacția de emitere: documentul inserat la final, fără I/O, fără savepoint-uri · candidate
+- PATTERN-015 · Trimiterile externe (email): server fals în teste, eroarea salvată ca rând de jurnal, nu ca excepție · candidate
 
 ---

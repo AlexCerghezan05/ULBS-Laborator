@@ -303,3 +303,12 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
   .titlerow .btn-quiet { flex: 1 1 100%; justify-content: center; }
   table.catalog td.r { text-align: left; }
 }
+
+/* Reminder-e (DS-p21-invoice-view, D-072) */
+.rem-why { margin: 0; text-align: right; }
+dl.mail { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); }
+dl.mail dt { color: var(--color-text-muted); }
+dl.mail dd { margin: 0; overflow-wrap: anywhere; }
+.mail-body { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--color-surface-muted); border-radius: var(--radius-sm); padding: var(--space-3); font: var(--text-sm); margin: 0; }
+.inline-icon { vertical-align: -2px; }
+@container (max-width: 767px) { .rem-why { text-align: left; } }

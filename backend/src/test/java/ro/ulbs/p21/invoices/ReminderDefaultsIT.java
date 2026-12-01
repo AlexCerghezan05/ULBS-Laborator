@@ -78,8 +78,8 @@ class ReminderDefaultsIT {
         mvc.perform(get("/api/invoices/" + invoice + "/reminders").session(session))
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
-                        {"emailConfigured":false,"recipient":"plata@client-exemplu.ro","canSend":false,
-                         "reason":"EMAIL_NOT_CONFIGURED","log":[]}""", true));
+                        {"emailConfigured":false,"clientId":%d,"recipient":"plata@client-exemplu.ro","canSend":false,
+                         "reason":"EMAIL_NOT_CONFIGURED","log":[]}""".formatted(client), true));
         mvc.perform(post("/api/invoices/" + invoice + "/reminders").session(session).with(csrf()))
                 .andExpect(status().isConflict())
                 .andExpect(content().json("{\"error\":\"EMAIL_NOT_CONFIGURED\"}", true));

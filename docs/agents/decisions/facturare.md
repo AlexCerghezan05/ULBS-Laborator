@@ -136,7 +136,7 @@
 - **Rejected:** Factura citește datele curente ale clientului și ale firmei prin FK.
 - **Evidence:** planul „Schema bazei de date”, aprobat 25.11.2026 (A1); `V5__invoices.sql`.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-25
+- **Confirmed:** 2026-12-01
 
 ## D-028 · Încasarea e în moneda facturii
 - **Status:** approved
@@ -362,5 +362,19 @@
 - **Why:** Cerut în planul „Ecranele Clienți și Produse”: un singur comportament, reversibil, care păstrează istoria.
 - **Rejected:** Ștergere definitivă pentru clienții și produsele fără facturi.
 - **Evidence:** planul „Ecranele Clienți și Produse”, aprobat de Alexandru Cerghezan, 01.12.2026; `ClientController.java`, `ProductController.java`, `ClientPage.tsx`, `ProductDialog.tsx`; `ClientProductManageIT`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-072 · Reminder-e de plată pe email, prin SMTP din .env; job-ul automat oprit implicit
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Reminder-ul de plată e un email text către emailul **curent** al clientului (nu o copie de la emitere, D-027), cu seria și numărul, data emiterii, termenul de plată, restul de plată în moneda facturii și PDF-ul facturii atașat (D-063); textul e cel din macheta DS-p21-invoice-view.
+  - Se trimite doar pe o factură (nu storno, nu proformă) cu rest de plată > 0, la un client cu email (D-022), cel mult un reminder **reușit** pe zi (ora României) pe factură, manual sau automat. O trimitere eșuată intră în jurnal ca eroare și nu blochează reîncercarea.
+  - Manual: „Trimite reminder” pe pagina facturii, Admin și Operator, pe orice factură neplătită (nu doar restantă), cu confirmare. Jurnalul (când, cui, manual sau automat, reușit sau eroare) e pe pagina facturii, pentru toate rolurile (D-012).
+  - SMTP: Gmail, `smtp.gmail.com:587`, STARTTLS obligatoriu, parolă de aplicație; setările vin doar din `.env` pe server (`P21_SMTP_HOST`, `P21_SMTP_PORT`, `P21_SMTP_USERNAME`, `P21_SMTP_PASSWORD`, `P21_MAIL_FROM`), niciodată din repo. Fără `P21_SMTP_HOST`, aplicația spune „Emailul nu este configurat”.
+  - Automat: job zilnic la 09:00, **oprit implicit**, pornit doar cu `P21_REMINDERS_AUTO=true`. Primul reminder la 3 zile după termen, apoi la cel puțin 7 zile după ultimul reminder reușit (manual sau automat), cel mult 3 reminder-e automate pe factură (`P21_REMINDERS_FIRST_DAYS`, `_REPEAT_DAYS`, `_MAX`).
+- **Why:** Cerința „must” din fișă (Q-019); clientul nu trimite azi reminder-e, deci pornirea automată rămâne decizia owner-ului.
+- **Rejected:** Ecranul Admin pentru șablon și regulă (DS-p21-reminders) în acest pas; index unic pe zi în baza de date (rândurile vechi din V7 au voie la mai multe pe zi; dublurile le oprește aplicația, PATTERN-014); email HTML.
+- **Evidence:** planul „Remindere de plată pe email”, aprobat de Alexandru Cerghezan, 01.12.2026 (valorile 3 / 7 / 3, presupunerile, macheta și textul emailului); `V15__reminder_status.sql`; `backend/src/main/java/ro/ulbs/p21/invoices/ReminderService.java`, `ReminderController.java`, `ReminderJob.java`, `MailConfig.java`; `ReminderApiIT`, `ReminderDefaultsIT`, `ReminderSmtpDownIT`, `ReminderEmailTest`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-12-01

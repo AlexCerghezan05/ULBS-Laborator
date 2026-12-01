@@ -96,7 +96,7 @@ designs:
 
   - id: DS-p21-invoice-view
     kind: screen
-    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only; „Descarcă XML” (D-009); statusul în titlu, „Stornează” (DS-p21-storno-form) și „Înregistrează încasare” (dialogul din DS-p21-payments), încasările cu restul de plată și storno-urile legate; pe un storno, legătura spre factura originală. La EUR/USD (30.11.2026): cursul BNR folosit, cu „Curs de rezervă” când e cazul, și „Echivalent în Lei” sub totaluri (D-008, D-062). „Descarcă PDF” (30.11.2026, D-063) pentru toate rolurile, după aspectul facturii S1. Proforma și reminder-ul vin cu pașii lor.
+    summary: Factura sau proforma emisă, read-only, în ordinea SmartBill - descarcă PDF și XML, stornează, proformă → factură, înregistrează încasare, încasările și storno-urile legate. La facturile restante - butonul „Trimite reminder” (Admin, Operator). Implementat pe 30.11.2026 în varianta simplă - read-only; „Descarcă XML” (D-009); statusul în titlu, „Stornează” (DS-p21-storno-form) și „Înregistrează încasare” (dialogul din DS-p21-payments), încasările cu restul de plată și storno-urile legate; pe un storno, legătura spre factura originală. La EUR/USD (30.11.2026): cursul BNR folosit, cu „Curs de rezervă” când e cazul, și „Echivalent în Lei” sub totaluri (D-008, D-062). „Descarcă PDF” (30.11.2026, D-063) pentru toate rolurile, după aspectul facturii S1. Proforma vine cu pasul ei. Reminder-e (01.12.2026, D-022, D-072): „Trimite reminder” (Admin, Operator) pe orice factură cu rest de plată, cu confirmarea textului emailului; dezactivat cu motivul dedesubt (email neconfigurat, factură plătită, client fără email cu legătura spre fișa lui, reminder trimis azi); secțiunea „Reminder-e” cu jurnalul, pentru toate rolurile.
     roles: Admin, Operator (toate acțiunile); Contabil (citire, PDF, XML)
     source: frontend/src/pages/InvoiceViewPage.tsx
     screenshots: [screens/DS-p21-invoice-view.light.png, screens/DS-p21-invoice-view.dark.png]
@@ -150,7 +150,7 @@ designs:
 
   - id: DS-p21-reminders
     kind: screen
-    summary: Reminder-ele de plată pe email - șablonul de email și regula de trimitere (după câte zile de la scadență, la câte zile se repetă), ambele configurabile, plus istoricul reminder-elor trimise. Valorile implicite - după Q-019.
+    summary: Ecranul Admin pentru șablonul de email și regula reminder-elor. Planificat; până atunci regula și serverul de email vin din .env (D-072), iar trimiterea manuală și jurnalul sunt pe DS-p21-invoice-view.
     roles: Admin (editează șablonul și regula); Operator, Contabil (citesc istoricul)
     source: none yet
     screenshots: []

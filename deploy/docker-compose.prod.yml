@@ -46,6 +46,18 @@ services:
       P21_OPERATOR_PASSWORD_HASH: ${P21_OPERATOR_PASSWORD_HASH:-}
       P21_CONTABIL_USERNAME: ${P21_CONTABIL_USERNAME:-}
       P21_CONTABIL_PASSWORD_HASH: ${P21_CONTABIL_PASSWORD_HASH:-}
+      # D-072: reminder-ele pe email. Fără P21_SMTP_HOST, emailul „nu este configurat”.
+      # Parola de aplicație Gmail o pune owner-ul în .env (docs/deploy.md); nu intră în repo.
+      P21_SMTP_HOST: ${P21_SMTP_HOST:-}
+      P21_SMTP_PORT: ${P21_SMTP_PORT:-587}
+      P21_SMTP_USERNAME: ${P21_SMTP_USERNAME:-}
+      P21_SMTP_PASSWORD: ${P21_SMTP_PASSWORD:-}
+      P21_MAIL_FROM: ${P21_MAIL_FROM:-}
+      # Job-ul automat: oprit până când owner-ul pune P21_REMINDERS_AUTO=true (3 / 7 / 3 implicit).
+      P21_REMINDERS_AUTO: ${P21_REMINDERS_AUTO:-false}
+      P21_REMINDERS_FIRST_DAYS: ${P21_REMINDERS_FIRST_DAYS:-3}
+      P21_REMINDERS_REPEAT_DAYS: ${P21_REMINDERS_REPEAT_DAYS:-7}
+      P21_REMINDERS_MAX: ${P21_REMINDERS_MAX:-3}
       JAVA_TOOL_OPTIONS: >-
         -Xmx256m -Xss512k -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m
         -XX:MaxDirectMemorySize=32m -XX:+UseSerialGC -XX:TieredStopAtLevel=1

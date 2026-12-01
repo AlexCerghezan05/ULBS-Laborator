@@ -51,7 +51,7 @@ class ReminderService {
     record LogRow(long id, OffsetDateTime sentAt, String recipient, String kind, String sentBy, String status, String error) {
     }
 
-    record State(boolean emailConfigured, String recipient, boolean canSend, String reason, List<LogRow> log) {
+    record State(boolean emailConfigured, long clientId, String recipient, boolean canSend, String reason, List<LogRow> log) {
     }
 
     /** Rezultatul unei trimiteri: rândul din jurnal (OK sau ERROR). */
@@ -88,7 +88,8 @@ class ReminderService {
         View v = repo.view(invoiceId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND"));
         String email = clientEmail(invoiceId);
         String reason = reason(v, email, mail.getIfAvailable() != null, InvoiceService.today());
-        return new State(mail.getIfAvailable() != null, email, reason == null, reason, log(invoiceId));
+        long clientId = jdbc.queryForObject("select client_id from invoice where id = ?", Long.class, invoiceId);
+        return new State(mail.getIfAvailable() != null, clientId, email, reason == null, reason, log(invoiceId));
     }
 
     /**

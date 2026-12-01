@@ -44,7 +44,7 @@ class ReminderController {
                     + "NOT_PAYABLE, ALREADY_SENT_TODAY sau null), destinatarul (emailul curent al clientului) și jurnalul, "
                     + "cele mai vechi primele. kind: MANUAL | AUTO; status: OK | ERROR, cu mesajul erorii.")
     @ApiResponse(responseCode = "200", description = "Starea și jurnalul.", content = @Content(mediaType = "application/json",
-            examples = @ExampleObject(name = "OK", value = "{\"emailConfigured\":true,\"recipient\":\"contabilitate@exemplu.ro\","
+            examples = @ExampleObject(name = "OK", value = "{\"emailConfigured\":true,\"clientId\":3,\"recipient\":\"contabilitate@exemplu.ro\","
                     + "\"canSend\":false,\"reason\":\"ALREADY_SENT_TODAY\",\"log\":[" + ROW + "]}")))
     @ApiResponse(responseCode = "404", description = "Nu există o factură cu acest id.", content = @Content(mediaType = "application/json",
             schema = @Schema(ref = ERR), examples = @ExampleObject(name = "NOT_FOUND", value = "{\"error\":\"NOT_FOUND\"}")))

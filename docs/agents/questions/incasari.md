@@ -20,7 +20,8 @@
 - **Source:** interviul din 16.11.2026 și factura Aa0060 (INTERVIEW.md, SAMPLES.md)
 
 ## Q-019 · Reminder-e de plată
-- **Status:** open
+- **Status:** answered
+- **Answer:** Reminder-ul pleacă prin SMTP Gmail (587, STARTTLS, parolă de aplicație), cu setările doar în `.env` pe server, către emailul curent al clientului, cu textul din macheta DS-p21-invoice-view și PDF-ul atașat. Manual pe orice factură neplătită; automat la 3 zile după termen, apoi la 7 zile, cel mult 3, cu job-ul oprit implicit (Alexandru Cerghezan, 01.12.2026). Decizia: D-072. Ecranul Admin pentru șablon și regulă (DS-p21-reminders) rămâne planificat.
 - **Context:** Fișa cere reminder-e de plată pe email și intră în scope, dar clientul nu trimite reminder-e și n-a dat exemplu de email. Când se trimit (câte zile după scadență, de câte ori), către ce adresă, cu ce text, și prin ce server de email?
 - **Blocks:** Valorile implicite ale reminder-elor: după câte zile de la scadență, la câte zile se repetă, textul șablonului, adresa destinatarului, serverul de email. Ecranul și funcția intră în scope (DS-p21-reminders, docs/scope.md).
 - **Who answers:** Alexandru Cerghezan (cu clientul, Aura Logistic SRL)

@@ -12,6 +12,7 @@ import static ro.ulbs.p21.invoices.InvoiceApiFixtures.s1Line;
 import static ro.ulbs.p21.invoices.InvoiceApiFixtures.today;
 
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,6 +20,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Serverul de email nu răspunde (D-072): 502, iar încercarea rămâne în jurnal ca ERROR. Fără
@@ -34,13 +36,26 @@ class ReminderSmtpDownIT {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @Autowired
+    private TransactionTemplate tx;
+
+    private long series;
+
+    /** Testul face commit: șterge jurnalul, factura și seria (SeedIT vrea doar seria Aa). */
+    @AfterEach
+    void cleanUp() {
+        jdbc.update("delete from reminder_log where invoice_id in (select id from invoice where series_id = ?)", series);
+        InvoiceApiFixtures.dropSeries(tx, jdbc, series);
+    }
+
     @Test
     void aFailedSendIsLoggedAsErrorAndCanBeRetried() throws Exception {
         InvoiceApiFixtures fx = new InvoiceApiFixtures(jdbc, mvc);
         MockHttpSession session = fx.sessionFor("OPERATOR");
         long client = fx.client(InvoiceApiFixtures.unique("CLIENT SMTP "));
         jdbc.update("update client set email = 'plata@client-exemplu.ro' where id = ?", client);
-        long invoice = fx.issued(session, body(fx.series(), client, today(), null, List.of(s1Line())));
+        series = fx.series();
+        long invoice = fx.issued(session, body(series, client, today(), null, List.of(s1Line())));
 
         mvc.perform(post("/api/invoices/" + invoice + "/reminders").session(session).with(csrf()))
                 .andExpect(status().isBadGateway())

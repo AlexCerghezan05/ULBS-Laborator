@@ -30,6 +30,11 @@ din Sibiu (transport alternativ de persoane), care azi facturează în SmartBill
   editare, cu cifra de control a CIF-ului și a CNP-ului (D-069) și fără dubluri (D-070); pagina clientului
   cu facturile și soldul lui. Editarea nu schimbă facturile emise (D-027); nimic nu se șterge, doar se
   dezactivează și dispare din căutarea din factură (D-071). Contabilul doar citește (D-012).
+- **Reminder-e de plată pe email**: „Trimite reminder” pe pagina facturii (Admin, Operator), cu confirmarea
+  textului; emailul are seria și numărul, data, termenul, restul de plată în moneda facturii și PDF-ul
+  atașat. Jurnalul reminder-elor (manual sau automat, reușit sau eroare) e pe pagina facturii, pentru toate
+  rolurile; cel mult un reminder reușit pe zi. Trimiterea e prin SMTP (Gmail, 587, STARTTLS), configurat doar
+  în `.env` pe server. Job-ul zilnic (3 zile după termen, apoi la 7 zile, cel mult 3) e oprit implicit (D-072).
 - **Utilizatori**: Admin creează conturi, schimbă rolul, dezactivează, deblochează; mereu rămâne un
   Admin activ (D-066); „Parola mea” pentru orice rol (D-067).
 - **Comutatorul de temă**: Luminos / Întunecat / Ca sistemul, aplicat înainte de prima afișare (D-068).
@@ -37,7 +42,7 @@ din Sibiu (transport alternativ de persoane), care azi facturează în SmartBill
   greșite (D-036, D-065); documentația API (OpenAPI) la `/api/docs/ui`, doar pentru Admin (D-043).
 
 ## Stack (D-002)
-Java 21 + Spring Boot · PostgreSQL + Flyway (14 migrări) · REST + OpenAPI · React + TypeScript (Vite,
+Java 21 + Spring Boot · PostgreSQL + Flyway (15 migrări) · REST + OpenAPI · React + TypeScript (Vite,
 servit de nginx) · Docker Compose (D-001) · GitHub Actions (teste, ledger-lint, imagini în ghcr.io) ·
 producție pe o mașină virtuală Azure, cu Caddy pentru HTTPS (D-053).
 
@@ -125,8 +130,8 @@ Scris sincer; fiecare punct are o întrebare deschisă sau o notă în registru.
 
 ### Funcții
 - **Video-ul demo**: nu a fost făcut.
-- **Reminder-e de plată pe email**: nu sunt implementate. Există doar tabelele (V7); clientul nu
-  trimite reminder-e și nu e stabilit când, către cine și prin ce server (Q-019).
+- **Reminder-e de plată pe email**: gata (D-072). Ecranul Admin pentru șablon și regulă (DS-p21-reminders)
+  nu există; regula și serverul de email vin din `.env`. Job-ul automat e oprit până îl pornește owner-ul.
 - **Export XLSX**: nu există; rapoartele sunt doar CSV, deschise direct în Excel (D-064).
 - **Proforme în UI**: nu există ecran; schema le prevede (D-014, D-017), dar emiterea lor nu e în
   aplicație.
@@ -148,7 +153,6 @@ O frază pe fiecare; textul complet în [`docs/agents/OPEN-QUESTIONS.md`](docs/a
 | Q-009 | Nu știm la ce folosește clientul cursul BNR, deși facturează doar în RON. |
 | Q-011 | Nu e clar ce înseamnă cantitatea 1 („o bucată”) la închiriere și transport. |
 | Q-013 | Nu știm dacă clientul poate exporta XML-urile facturilor din SmartBill. |
-| Q-019 | Reminder-ele pe email: regula, textul și serverul de email lipsesc. |
 | Q-020 | Coloanele jurnalului de vânzări sunt stabilite parțial; raportul de TVA colectat nu. |
 | Q-022 | Comanda de capturi de ecran (Playwright în Docker) nu e fixată în repo. |
 | Q-033 | Contabilul nu a confirmat regula cursului BNR (ultimul curs anterior emiterii). |

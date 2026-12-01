@@ -157,7 +157,7 @@ class ReminderApiIT {
         state(session, invoice)
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
-                        {"emailConfigured":true,"recipient":"plata@client-exemplu.ro","canSend":true,"reason":null,"log":[]}""", true));
+                        {"emailConfigured":true,"clientId":%d,"recipient":"plata@client-exemplu.ro","canSend":true,"reason":null,"log":[]}""".formatted(client), true));
     }
 
     @Test

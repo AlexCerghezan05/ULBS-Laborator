@@ -101,7 +101,7 @@
 - **Rejected:** Parola în clar în variabila de mediu, hash-uită la pornire; conturile de test în producție.
 - **Evidence:** planul „Deploy pe Render, plan gratuit”, aprobat cu ajustarea conturilor opționale de Alexandru Cerghezan, 26.11.2026; sursa mutată din Render în `.env`, planul „Deploy pe mașina virtuală Azure”, aprobat 30.11.2026; `ProdStartIT.java`.
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## D-065 · Încercările greșite se numără pe cont; blocarea expiră singură sau o ridică Admin-ul
 - **Status:** approved
