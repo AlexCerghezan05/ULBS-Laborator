@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { ApiError, login } from '../api';
 import { safeRedirect } from '../safeRedirect';
 import { ClockIcon, ErrorIcon, EyeIcon, EyeOffIcon, LockIcon } from '../icons';
+import ThemeSwitch from '../components/ThemeSwitch';
 
 // DS-p21-login (mocks/DS-p21-login.html). Mesajele vin după codul de eroare din C-001 (PATTERN-005):
 // date greșite (generic), blocare (D-036), cont dezactivat (D-035), sesiune expirată (D-034).
@@ -105,6 +106,7 @@ export default function LoginPage() {
 
   return (
     <main className="login-screen">
+      <div className="login-theme"><ThemeSwitch /></div>
       <div className="card">
         <h1>Autentificare</h1>
         {message && <Banner message={message} />}

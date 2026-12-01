@@ -120,3 +120,28 @@ export function WarnIcon({ size = 16 }: { size?: number }) {
     </svg>
   );
 }
+
+// Comutatorul de temă, „Parola mea” și blocarea (mocks/DS-p21-users.html).
+const svg16 = { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.5,
+  strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+
+export function SunIcon() {
+  return <svg {...svg16}><circle cx="8" cy="8" r="3" /><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1" /></svg>;
+}
+
+export function MoonIcon() {
+  return <svg {...svg16}><path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z" /></svg>;
+}
+
+export function MonitorIcon() {
+  return <svg {...svg16}><rect x="2" y="2.5" width="12" height="8.5" rx="1" /><path d="M6 14h4M8 11v3" /></svg>;
+}
+
+export function KeyIcon() {
+  return <svg {...svg16}><circle cx="5.5" cy="10.5" r="3" /><path d="M7.6 8.4L14 2M11.5 4.5l1.5 1.5" /></svg>;
+}
+
+
+export function SmallLockIcon() {
+  return <svg {...svg16} width={12} height={12}><rect x="3" y="7" width="10" height="7" rx="1" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>;
+}

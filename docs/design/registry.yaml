@@ -15,10 +15,10 @@
 designs:
   - id: DS-p21-login
     kind: screen
-    summary: Autentificare cu nume de utilizator și parolă (app_user.username); fără înregistrare și fără „am uitat parola”, conturile le creează Admin-ul (D-012). Mesaje sub câmp pentru câmpuri goale; mesaje pentru date greșite (generic), prea multe încercări (D-036, D-037), cont dezactivat (D-035), sesiune expirată, serverul nu răspunde. După login: pagina internă de unde a plecat utilizatorul, altfel lista de facturi (DS-p21-invoice-list, D-034).
+    summary: Autentificare cu nume de utilizator și parolă (app_user.username); fără înregistrare și fără „am uitat parola”, conturile le creează Admin-ul (D-012). Mesaje sub câmp pentru câmpuri goale; mesaje pentru date greșite (generic), prea multe încercări (D-036, D-065), cont dezactivat (D-035), sesiune expirată, serverul nu răspunde. După login: pagina internă de unde a plecat utilizatorul, altfel lista de facturi (DS-p21-invoice-list, D-034).
     roles: toți (Admin, Operator, Contabil)
     source: frontend/src/pages/LoginPage.tsx
-    screenshots: []
+    screenshots: [screens/DS-p21-login.light.png, screens/DS-p21-login.dark.png]
     design_ref: mocks/DS-p21-login.html
     status: implemented
 
@@ -53,10 +53,10 @@ designs:
     kind: screen
     summary: Lista conturilor (nume, utilizator, rol, stare, ultima autentificare), contul nou, rolul, dezactivarea și deblocarea (D-066, D-065); include antetul cu comutatorul de temă și „Parola mea” (D-067, D-068) și login-ul cu comutatorul.
     roles: Admin (editează)
-    source: none yet
-    screenshots: []
+    source: frontend/src/pages/UsersPage.tsx, frontend/src/components/NewUserDialog.tsx, frontend/src/components/ChangePasswordDialog.tsx, frontend/src/components/ThemeSwitch.tsx
+    screenshots: [screens/DS-p21-users.light.png, screens/DS-p21-users.dark.png]
     design_ref: mocks/DS-p21-users.html
-    status: draft
+    status: implemented
 
   - id: DS-p21-clients
     kind: screen

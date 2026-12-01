@@ -64,6 +64,14 @@
 - **Example:** `backend/src/main/resources/db/migration/V12__storno_payments.sql`; `backend/src/main/java/ro/ulbs/p21/invoices/PaymentService.java` (`pay`), `InvoiceService.java` (`storno`); `PaymentLimitIT`, `StornoLimitIT`, `StornoPaymentConcurrencyIT`.
 - **Source:** agent · confidence medium
 
+## PATTERN-013 · Regulă peste mai multe rânduri (ultimul Admin activ): lock FOR UPDATE pe toate rândurile regulii, apoi verificarea
+- **Status:** candidate
+- **Date:** 2026-12-01
+- **How:** Când o schimbare nu are voie să încalce o regulă care depinde de mai multe rânduri din același tabel (cel puțin un Admin activ), serviciul, într-o tranzacție, citește întâi toate rândurile regulii cu `SELECT … ORDER BY id FOR UPDATE` (Admin-ii activi), apoi rândul țintă cu `FOR UPDATE`, verifică regula și răspunde 409 cu un cod clar (`LAST_ADMIN`). Ordinea lock-urilor e aceeași în toate operațiile.
+- **Why:** Două schimbări simultane (doi Admini care se dezactivează unul pe altul) ar trece amândouă de o numărare fără lock. D-066.
+- **Example:** `backend/src/main/java/ro/ulbs/p21/auth/UserService.java` (`deactivate`, `changeRole`, `lockActiveAdmins`); `UserAdminIT`.
+- **Source:** agent · confidence medium
+
 ## PATTERN-012 · Rapoartele CSV: clasa Csv (D-064), perioada obligatorie, totaluri pe monedă la final
 - **Status:** approved
 - **Date:** 2026-11-30

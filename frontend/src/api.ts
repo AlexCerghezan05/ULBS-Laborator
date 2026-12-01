@@ -226,3 +226,21 @@ export async function downloadFile(path: string, fallbackName: string): Promise<
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+// ---------- Utilizatori (C-001, D-066, D-067) ----------
+
+/** lastLoginAt, lockedUntil: moment ISO sau null; lockedUntil doar cât blocarea e în vigoare. */
+export type User = {
+  id: number; username: string; fullName: string; role: Role; active: boolean;
+  lastLoginAt: string | null; lockedUntil: string | null;
+};
+export type NewUser = { username: string; fullName: string; role: Role; password: string };
+export type UserAction = 'deactivate' | 'activate' | 'unlock';
+
+export const listUsers = () => send<User[]>('GET', '/api/users');
+export const createUser = (u: NewUser) => send<User>('POST', '/api/users', u);
+export const userAction = (id: number, action: UserAction) => send<User>('POST', `/api/users/${id}/${action}`);
+export const changeUserRole = (id: number, role: Role) => send<User>('PUT', `/api/users/${id}/role`, { role });
+export async function changeOwnPassword(currentPassword: string, newPassword: string): Promise<void> {
+  await request('POST', '/api/me/password', { currentPassword, newPassword });
+}

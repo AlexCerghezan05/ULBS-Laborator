@@ -81,10 +81,11 @@ form { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; }
   background: var(--color-surface); border-bottom: var(--border-width) solid var(--color-border);
   display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-5); min-height: 48px;
 }
-.brand { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; flex: none; max-width: 320px; }
+.brand { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; flex: 0 1 auto; max-width: 240px; }
 .brand .app-name { font: var(--text-md); flex: none; }
 .brand .company { font: var(--text-sm); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.nav { display: flex; gap: var(--space-1); flex: 1; min-width: 0; }
+.nav { display: flex; gap: var(--space-1); flex: none; min-width: 0; }
+.header .user { margin-left: auto; }
 .nav a {
   font: var(--text-base); font-weight: 500; color: var(--color-text-muted); text-decoration: none;
   display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--space-2); border-bottom: 2px solid transparent;
@@ -92,10 +93,25 @@ form { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; }
 }
 .nav a:hover { color: var(--color-text); }
 .nav a[aria-current="page"] { color: var(--color-text); border-bottom-color: var(--color-accent); }
-.user { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.user { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .who { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.who .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+.who .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
 .role { flex: none; font: var(--text-xs); color: var(--color-neutral); background: var(--color-neutral-bg); border-radius: var(--radius-sm); padding: 2px var(--space-2); }
+
+/* Comutatorul de temă (D-068) și butoanele doar cu pictogramă (mocks/DS-p21-users.html) */
+.theme { display: inline-flex; flex: none; border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-sm); overflow: hidden; }
+.theme button {
+  font: inherit; width: 32px; height: 30px; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  border: 0; background: var(--color-surface); color: var(--color-text-muted); cursor: pointer;
+  transition: background var(--duration-fast) var(--easing);
+}
+.theme button + button { border-left: var(--border-width) solid var(--color-border); }
+.theme button:hover { background: var(--color-accent-subtle); color: var(--color-text); }
+.theme button[aria-checked="true"] { background: var(--color-accent-subtle); color: var(--color-accent); box-shadow: inset 0 -2px 0 var(--color-accent); }
+.theme button:focus-visible { outline-offset: -2px; }
+.btn-secondary.icon-only { width: 32px; padding: 0; justify-content: center; }
+.login-screen { position: relative; }
+.login-theme { position: absolute; top: var(--space-4); right: var(--space-4); }
 
 .content { padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-4); }
 .empty {
@@ -124,9 +140,13 @@ form { display: flex; flex-direction: column; gap: var(--space-4); margin: 0; }
 
   .header { flex-wrap: wrap; padding: 0 var(--space-4); gap: 0 var(--space-3); }
   .brand { flex-basis: 100%; max-width: none; padding-top: var(--space-2); }
+  .nav { flex: 1 1 100%; flex-wrap: wrap; }
   .nav a { min-height: 44px; }
-  .user { flex-basis: 100%; justify-content: space-between; padding: var(--space-2) 0; border-top: var(--border-width) solid var(--color-border); }
-  .who .name { max-width: 180px; }
+  .user { flex-basis: 100%; flex-wrap: wrap; justify-content: flex-start; padding: var(--space-2) 0; border-top: var(--border-width) solid var(--color-border); }
+  .who { flex-basis: 100%; }
+  .who .name { max-width: 220px; }
+  .theme button { width: 44px; height: 42px; }
+  .btn-secondary.icon-only { width: 44px; }
   .sk.btn { height: 44px; }
   .content { padding: var(--space-4); }
   .empty { padding: var(--space-6) var(--space-4); }
