@@ -237,6 +237,29 @@ class ClientProductManageIT {
         send(put("/api/clients/" + first), operator, pj("CLIENT DUP REDENUMIT", "RO" + cif)).andExpect(status().isOk());
     }
 
+    /**
+     * D-069: CNP-ul 0000000000000 (convenția ANAF pentru persoana fizică fără CNP, D-019) e acceptat la
+     * „Client nou” și la editare și nu e o dublură între persoane. Clientul S5 (Pasager Exemplu, din seed)
+     * rămâne editabil, cu CNP gol sau cu 13 zerouri.
+     */
+    @Test
+    void thirteenZerosIsAcceptedAsNoCnpAndIsNeverADuplicate() throws Exception {
+        String zeros = "0000000000000";
+        createClient(pf("Pasager Bolt", zeros));
+        send(post("/api/clients"), operator, pf("Alt pasager Bolt", zeros))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cnp").value(zeros));
+
+        long s5 = jdbc.queryForObject("select id from client where client_type = 'PF' and name = 'Pasager Exemplu' order by id limit 1",
+                Long.class);
+        String s5Body = """
+                {"clientType":"PF","name":"Pasager Exemplu",%s"address":"Bucuresti","city":"SECTOR1","countyCode":"RO-B"}""";
+        send(put("/api/clients/" + s5), operator, s5Body.formatted("")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cnp").doesNotExist());
+        send(put("/api/clients/" + s5), operator, s5Body.formatted("\"cnp\":\"" + zeros + "\",")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cnp").value(zeros));
+    }
+
     @Test
     void aDeactivatedClientLeavesTheInvoiceSearchAndCannotBeInvoiced() throws Exception {
         String name = InvoiceApiFixtures.unique("CLIENT INACTIV ");

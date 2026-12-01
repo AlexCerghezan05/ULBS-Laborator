@@ -14,6 +14,11 @@ describe('validCnp', () => {
   it('accepts CNPs with the right control digit', () => {
     for (const c of ['1850101320017', '2960215400128', '5000101123457']) expect(validCnp(c), c).toBe(true);
   });
+  it('accepts 0000000000000, the ANAF convention for a person without CNP (D-069)', () => {
+    expect(validCnp('0000000000000')).toBe(true);
+    const pf = { type: 'PF' as const, name: 'Pasager Exemplu', cif: '', regCom: '', cnp: '0000000000000', address: 'Bucuresti', city: 'SECTOR1', countyCode: 'RO-B', email: '' };
+    expect(checkClient(pf)).toEqual({});
+  });
   it('rejects a wrong control digit or format', () => {
     for (const c of ['1850101320014', '185010132001', '18501013200170', '185010132001A']) expect(validCnp(c), c).toBe(false);
   });

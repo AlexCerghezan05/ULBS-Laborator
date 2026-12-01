@@ -20,8 +20,12 @@ export function validCif(raw: string): boolean {
   return (sumWith(base, '753217532') * 10) % 11 % 10 === Number(digits.at(-1));
 }
 
+/** Convenția ANAF pentru persoana fizică fără CNP (D-019); acceptată explicit (D-069). */
+export const NO_CNP = '0000000000000';
+
 export function validCnp(cnp: string): boolean {
   if (!/^[0-9]{13}$/.test(cnp)) return false;
+  if (cnp === NO_CNP) return true;
   const r = sumWith(cnp.slice(0, 12), '279146358279') % 11;
   return (r === 10 ? 1 : r) === Number(cnp[12]);
 }

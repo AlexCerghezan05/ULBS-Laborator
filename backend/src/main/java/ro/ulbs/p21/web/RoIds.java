@@ -13,6 +13,8 @@ public final class RoIds {
     private static final Pattern CNP = Pattern.compile("^[0-9]{13}$");
     private static final String CIF_KEY = "753217532";
     private static final String CNP_KEY = "279146358279";
+    /** Convenția ANAF pentru persoana fizică fără CNP (D-019); acceptată explicit (D-069). */
+    public static final String NO_CNP = "0000000000000";
 
     private RoIds() {
     }
@@ -34,6 +36,9 @@ public final class RoIds {
     public static boolean validCnp(String cnp) {
         if (cnp == null || !CNP.matcher(cnp).matches()) {
             return false;
+        }
+        if (NO_CNP.equals(cnp)) {
+            return true;
         }
         int sum = 0;
         for (int i = 0; i < 12; i++) {
