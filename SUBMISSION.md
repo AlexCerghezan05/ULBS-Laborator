@@ -25,7 +25,7 @@ din Sibiu (transport alternativ de persoane), care azi facturează în SmartBill
 - **Export e-Factura**: XML pe factură și ZIP pe perioadă, validat în CI (XSD UBL 2.1, CIUS-RO 1.0.9,
   EN 16931 1.3.17) și la validatorul ANAF (D-057).
 - **PDF-ul facturii** după aspectul facturii SmartBill a clientului (D-063).
-- **Rapoarte CSV** pentru Excel românesc: jurnal de vânzări și încasări (D-064, PATTERN-012).
+- **Rapoarte CSV** pentru Excel românesc: jurnal de vânzări și încasări (D-064, PATTERN-012); amândouă și într-un singur **fișier Excel (XLSX)**, cu câte o foaie, sumele ca numere și totalurile ca formule (D-073).
 - **Clienți și produse**: liste cu căutare (clienți după denumire, CIF sau CNP) și paginare; adăugare și
   editare, cu cifra de control a CIF-ului și a CNP-ului (D-069) și fără dubluri (D-070); pagina clientului
   cu facturile și soldul lui. Editarea nu schimbă facturile emise (D-027); nimic nu se șterge, doar se
@@ -64,11 +64,11 @@ folosește (storno, EUR, cote multiple) se acoperă cu facturi de test (Q-018, D
 | Cerință | Stare | Dovada |
 |---|---|---|
 | API REST documentat | ✅ | OpenAPI la `/api/docs`, Swagger UI la `/api/docs/ui` (Admin); contractele C-001 și C-002 în [`docs/agents/CONTRACTS.md`](docs/agents/CONTRACTS.md); test `ApiDocsIT` |
-| PostgreSQL cu migrări și seed real (min. 6 tabele) | ✅ | `backend/src/main/resources/db/migration/` (V1–V14); seed-ul cu S1–S5 și contoarele reale (D-051); `SeedIT` |
+| PostgreSQL cu migrări și seed real (min. 6 tabele) | ✅ | `backend/src/main/resources/db/migration/` (V1–V15); seed-ul cu S1–S5 și contoarele reale (D-051); `SeedIT` |
 | Docker Compose | ✅ | `docker-compose.yml`; producție: `deploy/docker-compose.prod.yml` |
 | Min. 2 roluri, auth pe server | ✅ | Admin, Operator, Contabil (D-012); `AuthorizationIT`, `RouteSecurityCoverageIT` (fiecare rută își declară rolurile) |
 | Validare pe server | ✅ | 422 `VALIDATION` cu câmpul greșit (PATTERN-009); reguli și în baza de date (PATTERN-002), de ex. `PaymentLimitIT`, `StornoLimitIT` |
-| Min. 10 teste (4 pe twist) | ✅ | Backend: 447 de teste (28 unitare, 419 de integrare), frontend: 95 (12 fișiere), la PR #20. Pe twist (e-Factura, BNR, storno): `EFactura*IT`, `BnrImportIT`, `CurrencyInvoiceIT`, `StornoApiIT` și altele |
+| Min. 10 teste (4 pe twist) | ✅ | Backend: 454 de teste (28 unitare, 426 de integrare), frontend: 96 (12 fișiere), la PR-ul cu exportul XLSX. Pe twist (e-Factura, BNR, storno): `EFactura*IT`, `BnrImportIT`, `CurrencyInvoiceIT`, `StornoApiIT` și altele |
 | CI pe GitHub Actions cu teste + ledger-lint | ✅ | `.github/workflows/ci.yml`; ultimele rulări pe `main` verzi (merge-ul PR #15, 01.12.2026) |
 | Deploy live HTTPS | ✅ | https://p21-facturare.spaincentral.cloudapp.azure.com (`/api/health` → `{"status":"UP"}`, verificat 01.12.2026) |
 | README, SUBMISSION.md, AI_LOG.md | ✅ | [`README.md`](README.md), acest fișier, [`AI_LOG.md`](AI_LOG.md) |
@@ -133,7 +133,7 @@ Scris sincer; fiecare punct are o întrebare deschisă sau o notă în registru.
 - **Video-ul demo**: nu a fost făcut.
 - **Reminder-e de plată pe email**: gata (D-072), verificat în producție pe 01.12.2026 (emailul a sosit cu PDF-ul atașat). Ecranul Admin pentru șablon și regulă (DS-p21-reminders)
   nu există; regula și serverul de email vin din `.env`. Job-ul automat e oprit până îl pornește owner-ul.
-- **Export XLSX**: nu există; rapoartele sunt doar CSV, deschise direct în Excel (D-064).
+- **Export XLSX**: gata (D-073, 01.12.2026): „Descarcă Excel (XLSX)” pe ecranul Rapoarte dă un fișier cu foile „Jurnal de vânzări” și „Încasări”, cu totalurile ca formule (`ReportXlsxIT`). Deschiderea în Excel din producție o verifică owner-ul.
 - **Proforme în UI**: nu există ecran; schema le prevede (D-014, D-017), dar emiterea lor nu e în
   aplicație.
 - **Ecranele de setări firmă și de serii** nu există (DS-p21-company-settings, DS-p21-series: `planned`
