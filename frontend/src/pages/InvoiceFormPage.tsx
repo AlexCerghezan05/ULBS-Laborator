@@ -494,7 +494,7 @@ function InvoiceForm({ data, head }: { data: FormData; head: ReactNode }) {
       )}
 
     </form>
-    <NewClientDialog open={dialog} onClose={() => setDialog(false)} onCreated={(c) => { pickClient(c); setDialog(false); }} />
+    <NewClientDialog open={dialog} onClose={() => setDialog(false)} onSaved={(c) => { pickClient(c); setDialog(false); }} />
     </>
   );
 }

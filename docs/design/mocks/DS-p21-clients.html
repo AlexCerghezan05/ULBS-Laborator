@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clienți</title>
+<!-- DS-p21-clients · status: approved (01.12.2026) · machetă, nu cod de producție.
+     Ecranele Clienți: lista (căutare după denumire, CIF sau CNP, paginare), pagina clientului (date, sold, facturi),
+     dialogul „Client nou” / „Editați clientul” și dezactivarea. Planul „Ecranele Clienți și Produse”, aprobat 01.12.2026.
+     Date: GET /api/clients/list, /api/clients/{id}, /api/clients/balances?clientId=, /api/invoices?clientId= (C-002).
+     Doar tokens din docs/design/DESIGN.md (D-025). Inter din Google Fonts; în aplicație e self-hosted. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ---------- Tokens (DESIGN.md → Tokens) ---------- */
+:root {
+  --color-bg:#FAF6F1; --color-surface:#FFFFFF; --color-surface-muted:#F5EFE8;
+  --color-border:#E6DCD1; --color-border-strong:#958678;
+  --color-text:#2D2420; --color-text-muted:#6B5D53;
+  --color-accent:#6B4A3A; --color-accent-hover:#563A2D; --color-on-accent:#FFFFFF; --color-accent-subtle:#F3ECE6;
+  --color-success:#1E7A46; --color-success-bg:#E6F4EC;
+  --color-danger:#B42318; --color-danger-bg:#FDECEA;
+  --color-warning:#8A5A00; --color-warning-bg:#FFF4E0;
+  --color-neutral:#4B5563; --color-neutral-bg:#EEF0F2;
+  --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.12);
+
+  --font-ui: Inter, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:24px; --space-6:32px; --space-7:48px;
+  --radius-sm:4px; --radius-md:6px; --border-width:1px; --opacity-disabled:0.55;
+  --duration-fast:120ms; --duration-base:200ms; --easing:ease-out;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg:#16120F; --color-surface:#1E1915; --color-surface-muted:#27211C;
+    --color-border:#3A312A; --color-border-strong:#796B60;
+    --color-text:#F0E9E2; --color-text-muted:#B3A69B;
+    --color-accent:#CFAE94; --color-accent-hover:#DEC3AD; --color-on-accent:#16120F; --color-accent-subtle:#2E241D;
+    --color-success:#5CC98A; --color-success-bg:#12291C;
+    --color-danger:#F28B82; --color-danger-bg:#3A1715;
+    --color-warning:#E8B04B; --color-warning-bg:#33270F;
+    --color-neutral:#B0B8C1; --color-neutral-bg:#232A31;
+    --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-bg:#16120F; --color-surface:#1E1915; --color-surface-muted:#27211C;
+  --color-border:#3A312A; --color-border-strong:#796B60;
+  --color-text:#F0E9E2; --color-text-muted:#B3A69B;
+  --color-accent:#CFAE94; --color-accent-hover:#DEC3AD; --color-on-accent:#16120F; --color-accent-subtle:#2E241D;
+  --color-success:#5CC98A; --color-success-bg:#12291C;
+  --color-danger:#F28B82; --color-danger-bg:#3A1715;
+  --color-warning:#E8B04B; --color-warning-bg:#33270F;
+  --color-neutral:#B0B8C1; --color-neutral-bg:#232A31;
+  --shadow-overlay:0 4px 12px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) { :root { --duration-fast:0ms; --duration-base:0ms; } }
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { margin:0; }
+body { background:var(--color-bg); color:var(--color-text); font-family:var(--font-ui);
+  font-size:14px; line-height:20px; -webkit-font-smoothing:antialiased; }
+h1 { font-size:20px; line-height:28px; font-weight:600; margin:0; }
+h2 { font-size:16px; line-height:24px; font-weight:600; margin:0; }
+p { margin:0; }
+.muted { color:var(--color-text-muted); }
+.hint { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+.num { font-feature-settings:"tnum"; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+:focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
+
+/* ---------- Mock chrome (nu face parte din ecran) ---------- */
+.mockbar { position:sticky; top:0; z-index:10; background:var(--color-surface); border-bottom:var(--border-width) solid var(--color-border);
+  padding:var(--space-2) var(--space-4); display:flex; flex-wrap:wrap; gap:var(--space-2) var(--space-4); align-items:center; }
+.mockbar .tag { font-size:12px; line-height:16px; font-weight:500; color:var(--color-neutral); background:var(--color-neutral-bg); border-radius:var(--radius-sm); padding:2px var(--space-2); }
+.mseg { display:inline-flex; flex-wrap:wrap; gap:var(--space-1); }
+.mseg button { font:inherit; font-size:13px; line-height:18px; min-height:28px; padding:var(--space-1) var(--space-2); border-radius:var(--radius-sm);
+  border:var(--border-width) solid var(--color-border); background:var(--color-surface); color:var(--color-text); cursor:pointer; }
+.mseg button[aria-pressed="true"] { background:var(--color-accent-subtle); border-color:var(--color-accent); font-weight:500; }
+.mocklabel { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); }
+.stage { padding:var(--space-5) var(--space-4) var(--space-7); }
+.frame { container-type:inline-size; margin:0 auto; max-width:1200px; border:var(--border-width) dashed var(--color-border); position:relative; }
+.frame.phone { max-width:360px; border-color:var(--color-border-strong); }
+
+/* ---------- Antet (DS-p21-app-shell) ---------- */
+.app { position:relative; min-height:640px; background:var(--color-bg); display:flex; flex-direction:column; }
+.header { background:var(--color-surface); border-bottom:var(--border-width) solid var(--color-border);
+  display:flex; align-items:center; gap:var(--space-4); padding:0 var(--space-5); min-height:48px; }
+.brand { display:flex; align-items:baseline; gap:var(--space-2); min-width:0; flex:0 1 auto; max-width:240px; }
+.btn-secondary.icon-only { width:32px; padding:0; }
+.brand .app-name { font-size:16px; line-height:24px; font-weight:600; flex:none; }
+.brand .company { font-size:13px; line-height:18px; color:var(--color-text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.nav { display:flex; gap:var(--space-1); flex:none; min-width:0; }
+.header .user { margin-left:auto; }
+.nav a { font-size:14px; line-height:20px; font-weight:500; color:var(--color-text-muted); text-decoration:none;
+  display:inline-flex; align-items:center; min-height:48px; padding:0 var(--space-2); border-bottom:2px solid transparent; }
+.nav a:hover { color:var(--color-text); }
+.nav a[aria-current="page"] { color:var(--color-text); border-bottom-color:var(--color-accent); }
+.user { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
+.who { display:flex; align-items:center; gap:var(--space-2); min-width:0; }
+.who .name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:160px; }
+.tag-role { flex:none; font-size:12px; line-height:16px; font-weight:500; color:var(--color-neutral); background:var(--color-neutral-bg);
+  border-radius:var(--radius-sm); padding:2px var(--space-2); }
+
+/* Comutatorul de temă (D-068): trei butoane cu pictogramă, un singur rând */
+.theme { display:inline-flex; flex:none; border:var(--border-width) solid var(--color-border-strong); border-radius:var(--radius-sm); overflow:hidden; }
+.theme button { font:inherit; width:32px; height:30px; display:inline-flex; align-items:center; justify-content:center; padding:0;
+  border:0; background:var(--color-surface); color:var(--color-text-muted); cursor:pointer; }
+.theme button + button { border-left:var(--border-width) solid var(--color-border); }
+.theme button:hover { background:var(--color-accent-subtle); color:var(--color-text); }
+.theme button[aria-checked="true"] { background:var(--color-accent-subtle); color:var(--color-accent); box-shadow:inset 0 -2px 0 var(--color-accent); }
+
+/* ---------- Butoane, câmpuri ---------- */
+.btn, .btn-secondary, .btn-quiet { font:inherit; font-size:14px; line-height:20px; font-weight:500; min-height:32px; padding:5px var(--space-3); border-radius:var(--radius-sm);
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--space-2); cursor:pointer; flex:none; white-space:nowrap; }
+.btn { border:var(--border-width) solid var(--color-accent); background:var(--color-accent); color:var(--color-on-accent); }
+.btn:hover { background:var(--color-accent-hover); border-color:var(--color-accent-hover); }
+.btn-secondary { border:var(--border-width) solid var(--color-border-strong); background:var(--color-surface); color:var(--color-text); }
+.btn-secondary:hover { background:var(--color-accent-subtle); }
+.btn-quiet { border:var(--border-width) solid transparent; background:transparent; color:var(--color-accent); padding:5px var(--space-2); }
+.btn-quiet:hover { background:var(--color-accent-subtle); }
+.btn-quiet.danger { color:var(--color-danger); }
+.btn-quiet.danger:hover { background:var(--color-danger-bg); }
+.btn-danger { font:inherit; font-size:14px; line-height:20px; font-weight:500; min-height:32px; padding:5px var(--space-3); border-radius:var(--radius-sm);
+  border:var(--border-width) solid var(--color-danger); background:var(--color-danger-bg); color:var(--color-danger); cursor:pointer; }
+button:disabled { opacity:var(--opacity-disabled); cursor:not-allowed; }
+.field { display:flex; flex-direction:column; gap:var(--space-1); }
+.field > label, .radios legend { font-size:13px; line-height:18px; font-weight:500; }
+.input { font:inherit; font-size:14px; line-height:20px; color:var(--color-text); background:var(--color-surface); width:100%;
+  border:var(--border-width) solid var(--color-border-strong); border-radius:var(--radius-sm); min-height:32px; padding:5px var(--space-2); }
+.input.has-error { border-color:var(--color-danger); }
+.ferr { display:flex; gap:var(--space-1); align-items:flex-start; font-size:13px; line-height:18px; color:var(--color-danger); }
+.ferr svg { flex:none; margin-top:1px; }
+.radios { border:0; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:var(--space-1) var(--space-4); }
+.radios legend { padding:0; margin-bottom:var(--space-1); }
+.radios label { display:inline-flex; align-items:center; gap:var(--space-1); min-height:32px; }
+
+/* ---------- Conținut ---------- */
+.content { padding:var(--space-5); display:flex; flex-direction:column; gap:var(--space-4); }
+.titlerow { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; }
+.spacer { flex:1; }
+.banner { display:flex; gap:var(--space-3); align-items:flex-start; border-radius:var(--radius-md); padding:var(--space-3) var(--space-4); border:var(--border-width) solid; }
+.banner > svg { flex:none; margin-top:2px; }
+.banner strong { display:block; font-weight:600; }
+.banner .actions { margin-top:var(--space-2); }
+.banner.danger { background:var(--color-danger-bg); border-color:var(--color-danger); }
+.banner.danger > svg { color:var(--color-danger); }
+.banner.success { background:var(--color-success-bg); border-color:var(--color-success); }
+.banner.success > svg { color:var(--color-success); }
+.card-list { background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); overflow:hidden; }
+table.list { width:100%; border-collapse:collapse; }
+table.list th { text-align:left; font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); background:var(--color-surface-muted);
+  padding:var(--space-2); border-bottom:var(--border-width) solid var(--color-border); white-space:nowrap; }
+table.list td { height:44px; padding:var(--space-2); border-bottom:var(--border-width) solid var(--color-border); vertical-align:middle; }
+table.list tbody tr:last-child td { border-bottom:0; }
+table.list tbody tr:hover { background:var(--color-surface-muted); }
+td.nm { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+td.un { max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+td.act { text-align:right; white-space:nowrap; }
+.you { font-size:12px; line-height:16px; font-weight:500; color:var(--color-text-muted); margin-left:var(--space-1); }
+.label-tag { display:inline-flex; align-items:center; gap:var(--space-1); font-size:12px; line-height:16px; font-weight:500; border-radius:var(--radius-sm); padding:2px var(--space-2); white-space:nowrap; }
+.label-tag.success { color:var(--color-success); background:var(--color-success-bg); }
+.label-tag.neutral { color:var(--color-neutral); background:var(--color-neutral-bg); }
+.label-tag.warning { color:var(--color-warning); background:var(--color-warning-bg); }
+.self-note { font-size:13px; line-height:18px; color:var(--color-text-muted); }
+
+/* Skeleton */
+.sk { background:var(--color-surface-muted); border-radius:var(--radius-sm); display:block; }
+.sk.row { width:100%; height:36px; }
+.sk-stack { display:flex; flex-direction:column; gap:var(--space-2); }
+
+/* ---------- Dialog (în machetă: afișat peste cadru) ---------- */
+.scrim { position:absolute; inset:0; background:rgb(0 0 0 / 0.4); display:flex; align-items:flex-start; justify-content:center; padding:var(--space-7) var(--space-4); z-index:3; }
+.dialog { width:100%; max-width:480px; background:var(--color-surface); color:var(--color-text); border:var(--border-width) solid var(--color-border);
+  border-radius:var(--radius-md); box-shadow:var(--shadow-overlay); padding:var(--space-5); display:flex; flex-direction:column; gap:var(--space-4); }
+.dialog form { display:flex; flex-direction:column; gap:var(--space-3); }
+.dialog .row { display:flex; gap:var(--space-2); justify-content:flex-end; flex-wrap:wrap; padding-top:var(--space-2); }
+
+/* ---------- Login (DS-p21-login) cu comutatorul ---------- */
+.login-screen { min-height:640px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:var(--space-7) var(--space-4); position:relative; }
+.login-theme { position:absolute; top:var(--space-4); right:var(--space-4); }
+.card { width:100%; max-width:360px; background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md);
+  padding:var(--space-6) var(--space-5); display:flex; flex-direction:column; gap:var(--space-4); }
+.card .btn { width:100%; }
+
+/* Notes */
+.notes { margin:var(--space-5) auto 0; max-width:1200px; background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); padding:var(--space-4); }
+.notes ul { margin:var(--space-2) 0 0; padding-left:var(--space-5); }
+.notes li { margin-bottom:var(--space-1); overflow-wrap:anywhere; }
+
+/* ---------- Telefon (sm, 360–767 px) ---------- */
+@container (max-width: 767px) {
+  .header { flex-wrap:wrap; padding:0 var(--space-4); gap:0 var(--space-3); }
+  .brand { flex-basis:100%; max-width:none; padding-top:var(--space-2); }
+  .nav a { min-height:44px; }
+  .user { flex-basis:100%; flex-wrap:wrap; justify-content:flex-start; padding:var(--space-2) 0; border-top:var(--border-width) solid var(--color-border); }
+  .who { flex-basis:100%; }
+  .who .name { max-width:220px; }
+  .btn, .btn-secondary, .btn-quiet, .btn-danger, .input { min-height:44px; }
+  .theme button { width:44px; height:42px; }
+  .btn-secondary.icon-only { width:44px; }
+  .nav { flex-wrap:wrap; }
+  .content { padding:var(--space-4); }
+  .titlerow .btn { width:100%; }
+  /* Tabelul devine o listă de carduri */
+  table.list thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  table.list, table.list tbody, table.list tr, table.list td { display:block; }
+  table.list tr { padding:var(--space-3) var(--space-4); border-bottom:var(--border-width) solid var(--color-border); }
+  table.list tbody tr:last-child { border-bottom:0; }
+  table.list td, table.list tbody tr:last-child td { height:auto; padding:var(--space-1) 0; border:0; max-width:none; }
+  table.list td[data-l]::before { content:attr(data-l) ": "; color:var(--color-text-muted); font-size:13px; }
+  td.nm { white-space:normal; overflow-wrap:anywhere; }
+  td.un { white-space:normal; overflow-wrap:anywhere; }
+  table.list td.act { text-align:left; white-space:normal; display:flex; flex-wrap:wrap; gap:var(--space-2); padding-top:var(--space-2); }
+  .scrim { padding:var(--space-4) var(--space-3); }
+  .dialog { padding:var(--space-4); }
+  .dialog .row > button { flex:1; }
+}
+/* ---------- Clienți / Produse: căutare, paginare, detalii ---------- */
+.filters { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:flex-end; }
+.filters .field.q { width:320px; }
+.check { display:inline-flex; align-items:center; gap:var(--space-2); min-height:32px; }
+.input-icon { position:relative; }
+.input-icon svg { position:absolute; left:var(--space-2); top:8px; color:var(--color-text-muted); pointer-events:none; }
+.input-icon .input { padding-left:28px; }
+.sel-wrap { position:relative; }
+.sel-wrap select { appearance:none; padding-right:28px; }
+.sel-wrap svg { position:absolute; right:var(--space-2); top:8px; pointer-events:none; color:var(--color-text-muted); }
+.pager { display:flex; align-items:center; gap:var(--space-3); justify-content:space-between; flex-wrap:wrap; }
+.pager .btns { display:flex; gap:var(--space-2); }
+.empty { border:var(--border-width) dashed var(--color-border-strong); border-radius:var(--radius-md); padding:var(--space-6) var(--space-5); text-align:center; display:flex; flex-direction:column; gap:var(--space-2); align-items:center; }
+table.list .r { text-align:right; }
+td.nm a { color:var(--color-text); text-decoration:none; }
+td.nm a:hover { text-decoration:underline; color:var(--color-accent); }
+tr.inactive td.nm a, tr.inactive td.nm { color:var(--color-text-muted); }
+.banner.info { background:var(--color-accent-subtle); border-color:var(--color-accent); }
+.banner.info > svg { color:var(--color-accent); }
+.banner.warning { background:var(--color-warning-bg); border-color:var(--color-warning); }
+.banner.warning > svg { color:var(--color-warning); }
+.back { font-size:13px; line-height:18px; color:var(--color-accent); text-decoration:none; }
+.back:hover { text-decoration:underline; }
+.panel { background:var(--color-surface); border:var(--border-width) solid var(--color-border); border-radius:var(--radius-md); padding:var(--space-4); display:flex; flex-direction:column; gap:var(--space-3); }
+.panel h2 { font-size:16px; }
+dl.kv { margin:0; display:grid; grid-template-columns:max-content 1fr; gap:var(--space-1) var(--space-4); }
+dl.kv dt { color:var(--color-text-muted); }
+dl.kv dd { margin:0; overflow-wrap:anywhere; }
+.grid2 { display:grid; grid-template-columns:3fr 2fr; gap:var(--space-4); align-items:start; }
+.sold { display:flex; flex-wrap:wrap; gap:var(--space-4) var(--space-6); }
+.sold div { display:flex; flex-direction:column; }
+.sold .big { font-size:20px; line-height:28px; font-weight:600; }
+.dialog.wide { max-width:560px; }
+.two { display:grid; grid-template-columns:1fr 1fr; gap:var(--space-3); }
+.label-tag.danger { color:var(--color-danger); background:var(--color-danger-bg); }
+@container (max-width: 767px) {
+  .filters .field.q { width:100%; }
+  .grid2, .two { grid-template-columns:1fr; }
+  .pager { flex-direction:column; align-items:stretch; }
+  .pager .btns > * { flex:1; }
+}
+</style>
+</head>
+<body>
+<div class="mockbar" role="region" aria-label="Comenzi machetă">
+  <span class="tag">Machetă · DS-p21-clients · approved</span>
+  <span class="mocklabel" id="lbl-state">Stare</span>
+  <div class="mseg" id="seg-state" role="group" aria-labelledby="lbl-state"></div>
+  <span class="mocklabel" id="lbl-role">Rol</span>
+  <div class="mseg" id="seg-role" role="group" aria-labelledby="lbl-role"></div>
+  <span class="mocklabel" id="lbl-theme">Temă</span>
+  <div class="mseg" id="seg-theme" role="group" aria-labelledby="lbl-theme"></div>
+  <span class="mocklabel" id="lbl-size">Lățime</span>
+  <div class="mseg" id="seg-size" role="group" aria-labelledby="lbl-size"></div>
+</div>
+<div class="stage">
+  <div class="frame" id="frame"><div id="app"></div></div>
+
+  <section class="notes" aria-labelledby="notes-h">
+    <h2 id="notes-h">Note pentru confirmare (nu fac parte din ecran)</h2>
+    <ul>
+      <li><strong>Meniul</strong>: „Clienți” și „Produse” vin după „Facturi”, pentru toate rolurile (D-012). Admin și Operator adaugă și editează; Contabilul doar citește (comutatorul „Rol” arată ecranul fără butoane). Serverul refuză oricum scrierea cu 403.</li>
+      <li><strong>Lista</strong> (<code>GET /api/clients/list?q=&amp;inactive=&amp;page=</code>): Denumire (legătură spre pagina clientului), Tip, CIF / CNP, Localitate, Stare scrisă („Activ”/„Inactiv”), 50 pe pagină. Căutarea merge după denumire, CIF (cu sau fără RO) sau CNP. Implicit doar clienții activi; bifa îi arată și pe cei inactivi.</li>
+      <li><strong>Pagina clientului</strong>: datele, soldul (aceleași calcule ca în Sold clienți: facturat, storno, încasat, restant; câte un rând pe monedă) și facturile lui (aceleași coloane și statusuri ca lista de facturi, paginate). Sub date: „Facturile emise păstrează datele clientului de la emitere; o editare nu le schimbă.” (D-027).</li>
+      <li><strong>Client nou / Editați clientul</strong>: aceleași câmpuri și reguli ca dialogul din formularul de factură (tip, denumire, CIF și Reg. com. sau CNP, adresă, oraș sau sector, județ, email). La editare, deasupra câmpurilor apare bannerul „Facturile emise nu se schimbă.”. CIF-ul și CNP-ul se verifică și cu cifra de control, în formular și pe server.</li>
+      <li><strong>CIF existent</strong> (409): același CIF fără „RO” (PJ/PFA) sau același CNP (PF), inclusiv la un client inactiv. Mesajul numește clientul existent și oferă „Deschideți clientul”.</li>
+      <li><strong>Fără ștergere</strong>: doar „Dezactivați” (cu confirmare) și „Reactivați”. Clientul inactiv nu apare la căutarea din formularul de factură; pagina lui are un banner care spune asta.</li>
+      <li><strong>Telefon (360 px)</strong>: lista devine carduri cu eticheta câmpului; datele și soldul trec unul sub altul; butoanele au 44 px.</li>
+      <li>Doar tokenii din DESIGN.md (D-025), fără culori noi. Dialogurile sunt <code>&lt;dialog&gt;</code> modale: focus pe primul câmp, închidere cu Esc; la eroare, focus pe primul câmp greșit.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+const ic = (d, s = 16) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  sun: ic('<circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/>'),
+  moon: ic('<path d="M13.5 9.5A5.5 5.5 0 0 1 6.5 2.5a5.5 5.5 0 1 0 7 7z"/>'),
+  monitor: ic('<rect x="2" y="2.5" width="12" height="8.5" rx="1"/><path d="M6 14h4M8 11v3"/>'),
+  key: ic('<circle cx="5.5" cy="10.5" r="3"/><path d="M7.6 8.4L14 2M11.5 4.5l1.5 1.5"/>'),
+  logout: ic('<path d="M6 14H3.5A1.5 1.5 0 0 1 2 12.5v-9A1.5 1.5 0 0 1 3.5 2H6"/><path d="M10.5 11.5L14 8l-3.5-3.5"/><path d="M14 8H6"/>'),
+  plus: ic('<path d="M8 3v10M3 8h10"/>'),
+  search: ic('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/>'),
+  chev: ic('<path d="M4 6l4 4 4-4"/>'),
+  info: ic('<circle cx="8" cy="8" r="6.5"/><path d="M8 7.5v4"/><path d="M8 4.8v.1"/>', 20),
+  err: ic('<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4"/><path d="M8 11.2v.1"/>', 20),
+  errs: ic('<circle cx="8" cy="8" r="6.5"/><path d="M8 4.5v4"/><path d="M8 11.2v.1"/>', 14),
+  ok: ic('<circle cx="8" cy="8" r="6.5"/><path d="M5.2 8.2l2 2 3.8-4"/>', 20),
+};
+const ROLE = { ADMIN:'Admin', OPERATOR:'Operator', CONTABIL:'Contabil' };
+function themeSwitch(cur) {
+  const b = (k, label, icon) => `<button type="button" role="radio" aria-checked="${k === cur}" aria-label="${label}" title="${label}" data-theme="${k}">${icon}</button>`;
+  return `<div class="theme" role="radiogroup" aria-label="Temă">${b('light','Temă luminoasă',I.sun)}${b('dark','Temă întunecată',I.moon)}${b('system','Ca sistemul',I.monitor)}</div>`;
+}
+function header(active) {
+  const items = ['Facturi', 'Clienți', 'Produse', 'Încasări', 'Sold clienți', 'Cursuri BNR'];
+  items.push('Rapoarte');
+  if (role === 'ADMIN') items.push('Utilizatori');
+  const name = role === 'CONTABIL' ? 'Contabil Test' : 'Administrator';
+  return `<header class="header">
+    <div class="brand"><span class="app-name">Facturare</span><span class="company" title="FURNIZOR EXEMPLU S.R.L.">FURNIZOR EXEMPLU S.R.L.</span></div>
+    <nav class="nav" aria-label="Meniu principal">${items.map(i => `<a href="#"${i === active ? ' aria-current="page"' : ''}>${i}</a>`).join('')}</nav>
+    <div class="user">
+      <div class="who"><span class="name" title="${name}">${name}</span><span class="tag-role">${ROLE[role]}</span></div>
+      ${themeSwitch(theme)}
+      <button type="button" class="btn-secondary icon-only" aria-label="Parola mea" title="Parola mea">${I.key}</button>
+      <button type="button" class="btn-secondary">${I.logout}Ieșire</button>
+    </div>
+  </header>`;
+}
+function banner(kind, title, text, actions = '') {
+  const icon = kind === 'danger' ? I.err : kind === 'success' ? I.ok : I.info;
+  return `<div class="banner ${kind}" role="${kind === 'danger' ? 'alert' : 'status'}">${icon}<div><p><strong>${title}</strong>${text}</p>${actions}</div></div>`;
+}
+function fld(id, label, val, err, hint, opts = {}) {
+  const desc = err ? ` aria-invalid="true" aria-describedby="${id}-e"` : hint ? ` aria-describedby="${id}-h"` : '';
+  const below = err ? `<p class="ferr" id="${id}-e">${I.errs}<span>${err}</span></p>` : hint ? `<p class="hint" id="${id}-h">${hint}</p>` : '';
+  return `<div class="field"><label for="${id}">${label}${opts.optional ? '<span class="muted"> (opțional)</span>' : ''}</label>
+    <input class="input${opts.num ? ' num' : ''}${err ? ' has-error' : ''}" id="${id}" type="text" value="${val}"${desc} autocomplete="off">${below}</div>`;
+}
+function sel(id, label, val, options) {
+  return `<div class="field"><label for="${id}">${label}</label><div class="sel-wrap"><select id="${id}" class="input">${options.map(o => `<option${o === val ? ' selected' : ''}>${o}</option>`).join('')}</select>${I.chev}</div></div>`;
+}
+function bindTheme() { document.querySelectorAll('.theme button').forEach(b => { b.onclick = () => setTheme(b.dataset.theme); }); }
+function setTheme(t) {
+  theme = t;
+  if (t === 'system') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('#seg-theme button').forEach(x => x.setAttribute('aria-pressed', x.dataset.k === t));
+  render();
+}
+function seg(id, items, cur, onPick) {
+  const el = document.getElementById(id);
+  el.innerHTML = items.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === cur}">${l}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+    el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); onPick(b.dataset.k); };
+}
+function render() {
+  const dlg = role === 'CONTABIL' ? '' : dialog(current);
+  document.getElementById('app').innerHTML = `<div class="app">${header(NAV)}<main class="content" id="main">${page(current)}</main>${dlg ? `<div class="scrim">${dlg}</div>` : ''}</div>`;
+  bindTheme();
+}
+let current, theme, role;
+function start() {
+  const params = new URLSearchParams(location.search);
+  current = STATES[params.get('state')] ? params.get('state') : Object.keys(STATES)[0];
+  theme = ['light', 'dark'].includes(params.get('theme')) ? params.get('theme') : 'system';
+  role = params.get('role') === 'CONTABIL' ? 'CONTABIL' : 'ADMIN';
+  const size = params.get('size') === 'phone' ? 'phone' : 'desktop';
+  const applySize = z => document.getElementById('frame').classList.toggle('phone', z === 'phone');
+  seg('seg-state', Object.entries(STATES), current, k => { current = k; render(); });
+  seg('seg-role', [['ADMIN', 'Admin / Operator'], ['CONTABIL', 'Contabil (citire)']], role, k => { role = k; render(); });
+  seg('seg-theme', [['system', 'Ca sistemul'], ['light', 'Luminos'], ['dark', 'Întunecat']], theme, setTheme);
+  seg('seg-size', [['desktop', 'Desktop'], ['phone', 'Telefon 360 px']], size, applySize);
+  applySize(size); setTheme(theme);
+}
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+const NAV = 'Clienți';
+const STATES = {
+  list:'Listă', loading:'Încărcare', error:'Eroare', empty:'Niciun client', none:'Căutare fără rezultat', long:'Text lung',
+  detail:'Pagina clientului', detailpf:'Persoană fizică inactivă', detailempty:'Client fără facturi',
+  newc:'Dialog: client nou', edit:'Dialog: editare', editerr:'Dialog: erori (CIF, CNP)', dup:'Dialog: CIF existent',
+  deact:'Dialog: dezactivare', saved:'Salvat',
+};
+const TYPE = { PJ:'Persoană juridică', PFA:'PFA', PF:'Persoană fizică' };
+const CLIENTS = [
+  { n:'CLIENT EXEMPLU UNU S.R.L.', t:'PJ', id:'RO12345674', city:'Sibiu, Sibiu', active:true },
+  { n:'CLIENT EXEMPLU PFA', t:'PFA', id:'76543210', city:'Cisnădie, Sibiu', active:true },
+  { n:'Ion Popescu', t:'PF', id:'1850101320014', city:'Brașov, Brașov', active:true },
+  { n:'CLIENT EXEMPLU TREI S.R.L.', t:'PJ', id:'RO45678906', city:'SECTOR3, București', active:false },
+  { n:'Maria Ionescu', t:'PF', id:'', city:'Mediaș, Sibiu', active:true },
+];
+const LONG = { n:'SOCIETATEA COMERCIALĂ DE TRANSPORT ȘI LOGISTICĂ INTERNAȚIONALĂ EXEMPLU PATRU S.R.L.', t:'PJ', id:'RO98765437', city:'Râmnicu Vâlcea, Vâlcea', active:true };
+
+function filters(q, inactive) {
+  return `<form class="filters" role="search" aria-label="Caută clienți">
+    <div class="field q"><label for="f-q">Caută</label><div class="input-icon">${I.search}<input id="f-q" class="input" placeholder="Denumire, CIF sau CNP" value="${esc(q)}"></div></div>
+    <label class="check"><input type="checkbox"${inactive ? ' checked' : ''}> Arată și clienții inactivi</label>
+  </form>`;
+}
+function status(c) { return c.active ? '<span class="label-tag success">Activ</span>' : '<span class="label-tag neutral">Inactiv</span>'; }
+function table(rows) {
+  return `<div class="card-list"><table class="list">
+    <caption class="sr-only">Clienți</caption>
+    <thead><tr><th scope="col">Denumire</th><th scope="col">Tip</th><th scope="col">CIF / CNP</th><th scope="col">Localitate</th><th scope="col">Stare</th></tr></thead>
+    <tbody>${rows.map(c => `<tr${c.active ? '' : ' class="inactive"'}>
+      <td class="nm" title="${esc(c.n)}"><a href="#">${esc(c.n)}</a></td>
+      <td data-l="Tip">${TYPE[c.t]}</td>
+      <td class="num" data-l="${c.t === 'PF' ? 'CNP' : 'CIF'}">${c.id || '<span class="muted">—</span>'}</td>
+      <td class="un" data-l="Localitate" title="${esc(c.city)}">${esc(c.city)}</td>
+      <td data-l="Stare">${status(c)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function pager(text) {
+  return `<div class="pager"><span class="muted">${text}</span><div class="btns"><button type="button" class="btn-secondary" disabled>Înapoi</button><button type="button" class="btn-secondary">Înainte</button></div></div>`;
+}
+function titleRow(t, extra = '') {
+  const add = role === 'CONTABIL' ? '' : `<button type="button" class="btn">${I.plus}Client nou</button>`;
+  return `<div class="titlerow"><h1>${t}</h1><span class="spacer"></span>${extra}${add}</div>`;
+}
+
+function detail(kind) {
+  const pf = kind === 'detailpf', empty = kind === 'detailempty';
+  const c = pf ? { n:'Maria Ionescu', t:'PF', active:false } : { n:'CLIENT EXEMPLU UNU S.R.L.', t:'PJ', active:true };
+  const acts = role === 'CONTABIL' ? '' : `<button type="button" class="btn-secondary">Editați</button>${c.active
+    ? '<button type="button" class="btn-quiet danger">Dezactivați</button>' : '<button type="button" class="btn-secondary">Reactivați</button>'}`;
+  const kv = pf
+    ? `<dt>Tip</dt><dd>Persoană fizică</dd><dt>CNP</dt><dd class="muted">Necompletat (e-Factura primește 13 zerouri)</dd><dt>Adresă</dt><dd>Str. Fictivă nr. 7</dd><dt>Localitate</dt><dd>Mediaș, Sibiu</dd><dt>Email</dt><dd class="muted">—</dd>`
+    : `<dt>Tip</dt><dd>Persoană juridică</dd><dt>CIF</dt><dd class="num">RO12345674</dd><dt>Reg. com.</dt><dd class="num">J32/123/2015</dd><dt>Adresă</dt><dd>Str. Exemplului nr. 1, et. 2</dd><dt>Localitate</dt><dd>Sibiu, Sibiu</dd><dt>Email</dt><dd>contabilitate@exemplu.ro</dd>`;
+  const inactive = c.active ? '' : banner('warning', 'Client inactiv.', ' Nu apare la căutarea din formularul de factură. Facturile lui rămân în aplicație.');
+  const sold = empty ? '<p class="muted">Nicio factură emisă, deci niciun sold.</p>'
+    : `<div class="sold"><div><span class="muted">Sold (RON)</span><span class="big num">1.240,00</span></div><div><span class="muted">din care restant</span><span class="big num">360,00</span></div></div>
+       <p class="hint">Facturat 4.680,00 · Storno −360,00 · Încasat 3.080,00</p>`;
+  const inv = empty ? `<div class="empty"><h2>Clientul nu are facturi</h2><p class="muted">Facturile emise pentru acest client vor apărea aici.</p>${role === 'CONTABIL' ? '' : '<button type="button" class="btn">Factură nouă</button>'}</div>`
+    : `<div class="card-list"><table class="list"><caption class="sr-only">Facturile clientului</caption>
+      <thead><tr><th scope="col">Număr</th><th scope="col">Data</th><th scope="col">Scadența</th><th scope="col" class="r">Total</th><th scope="col" class="r">Rest de plată</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      <tr><td class="nm"><a href="#">Aa0072</a></td><td class="num" data-l="Data">28.11.2026</td><td class="num" data-l="Scadența">28.11.2026</td><td class="num r" data-l="Total">880,00 RON</td><td class="num r" data-l="Rest">880,00</td><td data-l="Status"><span class="label-tag danger">Restantă</span></td></tr>
+      <tr><td class="nm"><a href="#">Aa0068</a></td><td class="num" data-l="Data">20.11.2026</td><td class="num" data-l="Scadența">05.12.2026</td><td class="num r" data-l="Total">1.000,00 RON</td><td class="num r" data-l="Rest">0,00</td><td data-l="Status"><span class="label-tag success">Plătită</span></td></tr>
+      <tr><td class="nm"><a href="#">Aa0066</a></td><td class="num" data-l="Data">14.11.2026</td><td class="num" data-l="Scadența">14.11.2026</td><td class="num r" data-l="Total">−360,00 RON</td><td class="num r" data-l="Rest">—</td><td data-l="Status"><span class="label-tag neutral">Storno</span></td></tr>
+      </tbody></table></div>${pager('3 facturi')}`;
+  return `<a class="back" href="#">← Clienți</a>
+    <div class="titlerow"><h1 title="${esc(c.n)}">${esc(c.n)}</h1>${status(c)}<span class="spacer"></span>${acts}</div>
+    ${inactive}
+    <div class="grid2">
+      <section class="panel" aria-labelledby="h-date"><h2 id="h-date">Date client</h2><dl class="kv">${kv}</dl>
+        <p class="hint">Facturile emise păstrează datele clientului de la emitere; o editare nu le schimbă.</p></section>
+      <section class="panel" aria-labelledby="h-sold"><h2 id="h-sold">Sold</h2>${sold}</section>
+    </div>
+    <h2>Facturi</h2>${inv}`;
+}
+
+function page(key) {
+  if (key.startsWith('detail') || key === 'deact') return detail(key === 'deact' ? 'detail' : key);
+  const busy = key === 'loading' || key === 'error';
+  if (key === 'loading') return `${titleRow('Clienți')}${filters('', false)}<p class="muted" role="status">Se încarcă…</p><div class="sk-stack" aria-hidden="true"><span class="sk row"></span><span class="sk row"></span><span class="sk row"></span></div>`;
+  if (key === 'error') return `${titleRow('Clienți')}${filters('', false)}${banner('danger', 'Nu am putut încărca lista de clienți.', ' Serverul nu răspunde. Verificați conexiunea, apoi încercați din nou.', '<div class="actions"><button type="button" class="btn-secondary">Reîncercați</button></div>')}`;
+  if (key === 'empty') return `${titleRow('Clienți')}<div class="empty"><h2>Niciun client încă</h2><p class="muted">Clienții adăugați aici sau din formularul de factură apar în această listă.</p>${role === 'CONTABIL' ? '' : `<button type="button" class="btn">${I.plus}Client nou</button>`}</div>`;
+  if (key === 'none') return `${titleRow('Clienți')}${filters('RO999', false)}<div class="empty"><h2>Niciun client pentru „RO999”</h2><p class="muted">Căutați după denumire, CIF sau CNP. Clienții inactivi apar doar cu „Arată și clienții inactivi”.</p><button type="button" class="btn-secondary">Ștergeți căutarea</button></div>`;
+  const top = key === 'saved' ? banner('success', 'Clientul a fost salvat.', ' Facturile deja emise păstrează datele vechi.') : '';
+  const rows = key === 'long' ? [LONG, ...CLIENTS.slice(0, 3)] : key === 'saved' ? CLIENTS.filter(c => c.active) : CLIENTS;
+  return `${titleRow('Clienți')}${top}${filters('', key !== 'saved')}${table(rows)}${pager(key === 'long' ? '1–50 din 132' : `${rows.length} clienți`)}`;
+}
+
+function clientForm(v, e = {}, editing) {
+  const company = v.t !== 'PF';
+  return `<form>
+    <fieldset class="radios"><legend>Tip client</legend>${Object.entries(TYPE).map(([k, l]) => `<label><input type="radio" name="c-type"${k === v.t ? ' checked' : ''}> ${l}</label>`).join('')}</fieldset>
+    ${fld('c-name', 'Denumire', v.n, e.name)}
+    ${company ? `<div class="two">${fld('c-cif', 'CIF', v.cif, e.cif, 'Cu sau fără RO.', { num:true })}${fld('c-reg', 'Reg. com.', v.reg, '', '', { optional:true, num:true })}</div>`
+      : fld('c-cnp', 'CNP', v.cnp, e.cnp, 'Fără CNP, e-Factura primește 13 zerouri.', { optional:true, num:true })}
+    ${fld('c-addr', 'Adresă', v.addr, '')}
+    <div class="two">${fld('c-city', 'Oraș', v.city, '')}${sel('c-county', 'Județ', 'Sibiu', ['Alegeți…', 'Sibiu', 'Brașov', 'București'])}</div>
+    ${fld('c-email', 'Email', v.email, '', '', { optional:true })}
+    <div class="row"><button type="button" class="btn-secondary">Renunțați</button><button type="submit" class="btn">${editing ? 'Salvați modificările' : 'Adăugați clientul'}</button></div>
+  </form>`;
+}
+const ISSUED = banner('info', 'Facturile emise nu se schimbă.', ' Ele păstrează datele clientului de la emitere. Modificările se folosesc doar la facturile noi.');
+const C1 = { t:'PJ', n:'CLIENT EXEMPLU UNU S.R.L.', cif:'RO12345674', reg:'J32/123/2015', addr:'Str. Exemplului nr. 1, et. 2', city:'Sibiu', email:'contabilitate@exemplu.ro' };
+
+function dialog(key) {
+  const wrap = (h, body) => `<div class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="dlg-h"><h2 id="dlg-h">${h}</h2>${body}</div>`;
+  if (key === 'newc') return wrap('Client nou', clientForm({ t:'PJ', n:'', cif:'', reg:'', addr:'', city:'', email:'' }));
+  if (key === 'edit') return wrap('Editați clientul', ISSUED + clientForm(C1, {}, true));
+  if (key === 'editerr') return wrap('Editați clientul', ISSUED + clientForm({ ...C1, cif:'RO12345678' }, { cif:'CIF-ul nu e valid: cifra de control nu se potrivește. Verificați cifrele.' }, true));
+  if (key === 'dup') return wrap('Client nou', `<div class="banner danger" role="alert">${I.err}<div><p><strong>Există deja un client cu CIF-ul 12345674.</strong> „CLIENT EXEMPLU UNU S.R.L.” Deschideți-l în loc să adăugați unul nou.</p><div class="actions"><button type="button" class="btn-secondary">Deschideți clientul</button></div></div></div>`
+    + clientForm({ ...C1, n:'Client Exemplu Unu' }, { cif:'Acest CIF e folosit deja de alt client.' }));
+  if (key === 'deact') return `<div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dlg-h" aria-describedby="dlg-d"><h2 id="dlg-h">Dezactivați clientul?</h2>
+      <p id="dlg-d">„CLIENT EXEMPLU UNU S.R.L.” nu va mai apărea la căutarea din formularul de factură. Facturile, încasările și soldul lui rămân. Clientul se poate reactiva oricând.</p>
+      <div class="row"><button type="button" class="btn-secondary">Renunțați</button><button type="button" class="btn-danger">Dezactivați</button></div></div>`;
+  return '';
+}
+start();
+</script>
+</body>
+</html>

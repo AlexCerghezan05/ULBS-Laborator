@@ -26,6 +26,10 @@ din Sibiu (transport alternativ de persoane), care azi facturează în SmartBill
   EN 16931 1.3.17) și la validatorul ANAF (D-057).
 - **PDF-ul facturii** după aspectul facturii SmartBill a clientului (D-063).
 - **Rapoarte CSV** pentru Excel românesc: jurnal de vânzări și încasări (D-064, PATTERN-012).
+- **Clienți și produse**: liste cu căutare (clienți după denumire, CIF sau CNP) și paginare; adăugare și
+  editare, cu cifra de control a CIF-ului și a CNP-ului (D-069) și fără dubluri (D-070); pagina clientului
+  cu facturile și soldul lui. Editarea nu schimbă facturile emise (D-027); nimic nu se șterge, doar se
+  dezactivează și dispare din căutarea din factură (D-071). Contabilul doar citește (D-012).
 - **Utilizatori**: Admin creează conturi, schimbă rolul, dezactivează, deblochează; mereu rămâne un
   Admin activ (D-066); „Parola mea” pentru orice rol (D-067).
 - **Comutatorul de temă**: Luminos / Întunecat / Ca sistemul, aplicat înainte de prima afișare (D-068).
@@ -59,15 +63,15 @@ folosește (storno, EUR, cote multiple) se acoperă cu facturi de test (Q-018, D
 | Docker Compose | ✅ | `docker-compose.yml`; producție: `deploy/docker-compose.prod.yml` |
 | Min. 2 roluri, auth pe server | ✅ | Admin, Operator, Contabil (D-012); `AuthorizationIT`, `RouteSecurityCoverageIT` (fiecare rută își declară rolurile) |
 | Validare pe server | ✅ | 422 `VALIDATION` cu câmpul greșit (PATTERN-009); reguli și în baza de date (PATTERN-002), de ex. `PaymentLimitIT`, `StornoLimitIT` |
-| Min. 10 teste (4 pe twist) | ✅ | Backend: 379 de teste (61 de clase), frontend: 80 (10 fișiere), la PR #15. Pe twist (e-Factura, BNR, storno): `EFactura*IT`, `BnrImportIT`, `CurrencyInvoiceIT`, `StornoApiIT` și altele |
+| Min. 10 teste (4 pe twist) | ✅ | Backend: 420 de teste (24 unitare, 396 de integrare), frontend: 91 (11 fișiere), la PR #18. Pe twist (e-Factura, BNR, storno): `EFactura*IT`, `BnrImportIT`, `CurrencyInvoiceIT`, `StornoApiIT` și altele |
 | CI pe GitHub Actions cu teste + ledger-lint | ✅ | `.github/workflows/ci.yml`; ultimele rulări pe `main` verzi (merge-ul PR #15, 01.12.2026) |
 | Deploy live HTTPS | ✅ | https://p21-facturare.spaincentral.cloudapp.azure.com (`/api/health` → `{"status":"UP"}`, verificat 01.12.2026) |
 | README, SUBMISSION.md, AI_LOG.md | ✅ | [`README.md`](README.md), acest fișier, [`AI_LOG.md`](AI_LOG.md) |
 
 ### Capturi de ecran
-Light și dark, în [`docs/design/screens/`](docs/design/screens/), pentru cele 10 ecrane cu captură:
+Light și dark, în [`docs/design/screens/`](docs/design/screens/), pentru cele 12 ecrane cu captură:
 login, lista facturilor, formularul de factură, pagina facturii, storno, încasări, sold clienți,
-rapoarte, cursuri BNR, utilizatori. Machetele HTML sunt în [`docs/design/mocks/`](docs/design/mocks/),
+rapoarte, cursuri BNR, utilizatori, clienți (lista și pagina clientului), produse. Machetele HTML sunt în [`docs/design/mocks/`](docs/design/mocks/),
 registrul ecranelor în [`docs/design/registry.yaml`](docs/design/registry.yaml), regulile în
 [`docs/design/DESIGN.md`](docs/design/DESIGN.md). Capturile s-au făcut cu Playwright în Docker; comanda
 nu e încă fixată în repo (Q-022).
@@ -90,6 +94,7 @@ nu e încă fixată în repo (Q-022).
 | #13 | PDF-ul facturii și rapoartele CSV | 30.11.2026 |
 | #14 | PATTERN-012 aprobat | 30.11.2026 |
 | #15 | Utilizatori, „Parola mea”, comutatorul de temă | 01.12.2026 |
+| #18 | Ecranele Clienți și Produse | 01.12.2026 |
 
 ## Conturile de demo
 Există câte un cont **Admin**, **Operator** și **Contabil** în producție. Admin poate crea conturi noi
@@ -124,9 +129,8 @@ Scris sincer; fiecare punct are o întrebare deschisă sau o notă în registru.
 - **Export XLSX**: nu există; rapoartele sunt doar CSV, deschise direct în Excel (D-064).
 - **Proforme în UI**: nu există ecran; schema le prevede (D-014, D-017), dar emiterea lor nu e în
   aplicație.
-- **Ecranele de clienți și produse**: doar API (`/api/clients`, `/api/products`, C-002) și dialogul
-  „Client nou” din formularul de factură. Nici ecranele de setări firmă și de serii nu există
-  (DS-p21-company-settings, DS-p21-series: `planned` în registru).
+- **Ecranele de setări firmă și de serii** nu există (DS-p21-company-settings, DS-p21-series: `planned`
+  în registru). Ecranele de clienți și produse sunt gata (01.12.2026, DS-p21-clients, DS-p21-products).
 - **Feedback-ul contabilului**: nedat (Q-005); punctul din Definition of Done rămâne neîndeplinit.
 - **Resetarea parolei altui utilizator de către Admin**: nu există; Admin poate doar crea, dezactiva,
   debloca și schimba rolul. Fiecare își schimbă singur parola („Parola mea”).

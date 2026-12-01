@@ -344,3 +344,23 @@
 - **Evidence:** planul „PDF-ul facturii și rapoartele CSV”, aprobat de Alexandru Cerghezan, 30.11.2026; `samples/factura_Aa0060_anonimizata.pdf`.
 - **Source:** user · confidence high
 - **Confirmed:** 2026-11-30
+
+## D-070 · Clienți și produse fără dubluri: același CIF/CNP sau aceeași denumire de produs
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Un client nou sau editat nu poate avea același CIF (comparat fără `RO`) sau același CNP ca alt client, activ sau inactiv: 409 `CLIENT_DUPLICATE` cu `clientId` = clientul existent. Persoanele fizice fără CNP nu sunt dubluri între ele. Un produs nou sau editat nu poate avea aceeași denumire ca alt produs, activ sau inactiv, fără să conteze literele mari și spațiile de la capete: 409 `PRODUCT_DUPLICATE`. La editare se verifică doar un identificator sau o denumire schimbată, ca dublurile mai vechi să rămână editabile. Verificarea e în aplicație, sub un lock de tranzacție (`pg_advisory_xact_lock`), fără index unic.
+- **Why:** Cerut în planul „Ecranele Clienți și Produse”. Fără index unic, ca o migrare să nu pice la deploy dacă producția are deja dubluri.
+- **Rejected:** Index unic în baza de date; fără verificare de dubluri la produse.
+- **Evidence:** planul „Ecranele Clienți și Produse”, aprobat de Alexandru Cerghezan, 01.12.2026; `ClientController.java`, `ProductController.java`; `ClientProductManageIT`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
+
+## D-071 · Clienții și produsele nu se șterg, doar se dezactivează
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Rule:** Nu există ștergere de client sau de produs, nici pentru cele fără facturi. Clientul se dezactivează (cu confirmare) și se reactivează de pe pagina lui; produsul se dezactivează debifând „Activ” la editare. Un client sau un produs inactiv nu apare la căutarea din formularul de factură, iar un client inactiv nu mai poate fi facturat (422 `VALIDATION` `field` `clientId`); facturile emise, încasările și soldul rămân neschimbate (D-027). Admin și Operator dezactivează; Contabilul doar citește (D-012).
+- **Why:** Cerut în planul „Ecranele Clienți și Produse”: un singur comportament, reversibil, care păstrează istoria.
+- **Rejected:** Ștergere definitivă pentru clienții și produsele fără facturi.
+- **Evidence:** planul „Ecranele Clienți și Produse”, aprobat de Alexandru Cerghezan, 01.12.2026; `ClientController.java`, `ProductController.java`, `ClientPage.tsx`, `ProductDialog.tsx`; `ClientProductManageIT`.
+- **Source:** user · confidence high
+- **Confirmed:** 2026-12-01

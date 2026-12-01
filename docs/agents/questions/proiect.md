@@ -36,7 +36,7 @@
 - **Blocks:** AGENTS.md §2 (comanda de screenshot) și §6 (Definition of Done pentru UI).
 - **Who answers:** Alexandru Cerghezan
 - **Source:** setup-ul de design, 19.11.2026
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 
 ## Q-035 · CSP complet pentru aplicație
 - **Status:** open

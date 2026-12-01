@@ -60,21 +60,21 @@ designs:
 
   - id: DS-p21-clients
     kind: screen
-    summary: Lista clienților (persoane juridice, PFA, persoane fizice, din România, D-010) și formularul de client.
+    summary: Lista clienților (persoane juridice, PFA, persoane fizice, din România, D-010) și formularul de client. Implementat pe 01.12.2026 - lista cu căutare după denumire, CIF sau CNP, 50 pe pagină, cu bifa „Arată și clienții inactivi”; pagina clientului (/clienti/:id) cu datele, soldul pe monedă și facturile lui; dialogurile „Client nou” și „Editați clientul” (bannerul „Facturile emise nu se schimbă.”, D-027), cifra de control CIF/CNP (D-069), dubluri (D-070); dezactivare cu confirmare și reactivare, fără ștergere (D-071).
     roles: Admin, Operator (editează); Contabil (citire)
-    source: none yet
-    screenshots: []
-    design_ref: none
-    status: planned
+    source: frontend/src/pages/ClientListPage.tsx, frontend/src/pages/ClientPage.tsx, frontend/src/components/NewClientDialog.tsx
+    screenshots: [screens/DS-p21-clients.light.png, screens/DS-p21-clients.dark.png, screens/DS-p21-clients.detail.light.png, screens/DS-p21-clients.detail.dark.png]
+    design_ref: mocks/DS-p21-clients.html
+    status: implemented
 
   - id: DS-p21-products
     kind: screen
-    summary: Lista produselor/serviciilor și formularul, cu U.M. și cota de TVA.
+    summary: Lista produselor/serviciilor și formularul, cu U.M. și cota de TVA. Implementat pe 01.12.2026 - lista cu căutare după denumire, 50 pe pagină, cu bifa „Arată și produsele inactive”; dialogurile „Produs nou” și „Editați produsul” (denumire, U.M., preț cu TVA, D-055, cotă, „Activ” la editare; bannerul „Facturile emise nu se schimbă.”); dubluri de denumire (D-070); fără ștergere (D-071).
     roles: Admin, Operator (editează); Contabil (citire)
-    source: none yet
-    screenshots: []
-    design_ref: none
-    status: planned
+    source: frontend/src/pages/ProductListPage.tsx, frontend/src/components/ProductDialog.tsx
+    screenshots: [screens/DS-p21-products.light.png, screens/DS-p21-products.dark.png]
+    design_ref: mocks/DS-p21-products.html
+    status: implemented
 
   - id: DS-p21-invoice-list
     kind: screen

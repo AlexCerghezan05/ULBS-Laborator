@@ -41,6 +41,8 @@ function Nav({ role }: { role: Role | null }) {
   return (
     <nav className="nav" aria-label="Meniu principal">
       <NavLink to="/facturi">Facturi</NavLink>
+      <NavLink to="/clienti">Clienți</NavLink>
+      <NavLink to="/produse">Produse</NavLink>
       <NavLink to="/incasari">Încasări</NavLink>
       <NavLink to="/sold-clienti">Sold clienți</NavLink>
       <NavLink to="/cursuri-bnr">Cursuri BNR</NavLink>

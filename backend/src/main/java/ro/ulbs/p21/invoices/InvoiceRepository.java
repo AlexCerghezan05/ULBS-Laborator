@@ -187,21 +187,23 @@ class InvoiceRepository {
     private static final String FILTER = "from invoice i join series s on s.id = i.series_id" + AMOUNTS + """
             where (cast(? as text) is null or lower(i.client_name) like ? or lower(coalesce(i.client_cif, '')) like ?)
               and (cast(? as date) is null or i.issue_date >= ?)
-              and (cast(? as date) is null or i.issue_date <= ?)""";
+              and (cast(? as date) is null or i.issue_date <= ?)
+              and (cast(? as bigint) is null or i.client_id = ?)""";
 
-    private static Object[] filterArgs(String q, LocalDate from, LocalDate to) {
+    /** clientId: doar documentele clientului (pagina clientului, DS-p21-clients). */
+    private static Object[] filterArgs(String q, LocalDate from, LocalDate to, Long clientId) {
         String like = q == null ? null : "%" + q + "%";
         Date f = from == null ? null : Date.valueOf(from);
         Date t = to == null ? null : Date.valueOf(to);
-        return new Object[] {like, like, like, f, f, t, t};
+        return new Object[] {like, like, like, f, f, t, t, clientId, clientId};
     }
 
-    long count(String q, LocalDate from, LocalDate to) {
-        return jdbc.queryForObject("select count(*) " + FILTER, Long.class, filterArgs(q, from, to));
+    long count(String q, LocalDate from, LocalDate to, Long clientId) {
+        return jdbc.queryForObject("select count(*) " + FILTER, Long.class, filterArgs(q, from, to, clientId));
     }
 
-    List<ListItem> page(String q, LocalDate from, LocalDate to, int page) {
-        Object[] args = filterArgs(q, from, to);
+    List<ListItem> page(String q, LocalDate from, LocalDate to, Long clientId, int page) {
+        Object[] args = filterArgs(q, from, to, clientId);
         Object[] all = java.util.Arrays.copyOf(args, args.length + 2);
         all[args.length] = PAGE_SIZE;
         all[args.length + 1] = (long) page * PAGE_SIZE;
@@ -262,7 +264,7 @@ class InvoiceRepository {
     /** Facturile și storno-urile din exportul în lot: aceleași filtre ca lista (C-002), cele mai vechi primele. */
     List<Long> xmlInvoiceIds(String q, LocalDate from, LocalDate to) {
         return jdbc.queryForList("select i.id " + FILTER + " and i.doc_type in ('FACTURA', 'STORNO') order by i.issue_date, i.number, i.id",
-                Long.class, filterArgs(q, from, to));
+                Long.class, filterArgs(q, from, to, null));
     }
 
     Optional<View> view(long id) {
