@@ -10,6 +10,7 @@
 - **Rejected:** Native installs on Windows.
 - **Evidence:** owner instruction, 2026-11-05; Docker 29.9.2 present on the host.
 - **Source:** user · confidence high
+- **Confirmed:** 2026-12-01
 
 ## D-002 · Stack: Java 21 + Spring Boot, PostgreSQL, React + TypeScript
 - **Status:** approved

@@ -66,12 +66,16 @@ final class Xlsx {
                 Object v = total.get(c);
                 if (t.rows().isEmpty() || !(v instanceof BigDecimal)) {
                     width[c] = Math.max(width[c], cell(ws, r, c, v));
-                } else if (label.equals(ReportTable.GENERAL)) {
-                    formula(ws, r, c, "SUM(" + col(c) + first + ":" + col(c) + last + ")");
                 } else {
-                    String currency = col(t.currencyCol());
-                    formula(ws, r, c, "SUMIF($" + currency + "$" + first + ":$" + currency + "$" + last + ",\""
-                            + total.get(t.currencyCol()) + "\"," + col(c) + first + ":" + col(c) + last + ")");
+                    // Lățimea ține cont de rezultatul formulei (aceeași sumă ca în CSV).
+                    width[c] = Math.max(width[c], shown((BigDecimal) v));
+                    if (label.equals(ReportTable.GENERAL)) {
+                        formula(ws, r, c, "SUM(" + col(c) + first + ":" + col(c) + last + ")");
+                    } else {
+                        String currency = col(t.currencyCol());
+                        formula(ws, r, c, "SUMIF($" + currency + "$" + first + ":$" + currency + "$" + last + ",\""
+                                + total.get(t.currencyCol()) + "\"," + col(c) + first + ":" + col(c) + last + ")");
+                    }
                 }
             }
             r++;
@@ -84,11 +88,9 @@ final class Xlsx {
     /** Scrie o celulă de date și întoarce câte caractere are pe ecran. */
     private static int cell(Worksheet ws, int r, int c, Object v) {
         if (v instanceof BigDecimal n) {
-            BigDecimal amount = n.setScale(2, RoundingMode.HALF_UP);
-            ws.value(r, c, amount);
+            ws.value(r, c, n.setScale(2, RoundingMode.HALF_UP));
             ws.style(r, c).format(AMOUNT).set();
-            String digits = amount.abs().toBigInteger().toString();
-            return amount.toPlainString().length() + (digits.length() - 1) / 3;
+            return shown(n);
         }
         if (v instanceof LocalDate d) {
             ws.value(r, c, d);
@@ -100,6 +102,13 @@ final class Xlsx {
         }
         ws.value(r, c, v.toString());
         return v.toString().length();
+    }
+
+    /** Câte caractere are suma pe ecran, cu separatorul de mii (-12.345,67 → 10). */
+    private static int shown(BigDecimal n) {
+        BigDecimal amount = n.setScale(2, RoundingMode.HALF_UP);
+        String digits = amount.abs().toBigInteger().toString();
+        return amount.toPlainString().length() + (digits.length() - 1) / 3;
     }
 
     private static void formula(Worksheet ws, int r, int c, String expression) {

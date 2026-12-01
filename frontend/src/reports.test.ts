@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canSeeReports, defaultPeriod, reportPath, validatePeriod } from './reports';
+import { canSeeReports, defaultPeriod, reportFileName, reportPath, validatePeriod } from './reports';
 
 describe('reports (DS-p21-reports, C-002, D-064)', () => {
   it('defaults to the current month, up to today', () => {
@@ -21,6 +21,14 @@ describe('reports (DS-p21-reports, C-002, D-064)', () => {
       .toBe('/api/reports/sales-journal?from=2026-11-01&to=2026-11-30');
     expect(reportPath('payments', { from: '2026-11-01', to: '2026-11-30' }))
       .toBe('/api/reports/payments?from=2026-11-01&to=2026-11-30');
+  });
+
+  it('builds the path and file name of the Excel file with both reports (D-073)', () => {
+    const p = { from: '2026-11-01', to: '2026-11-30' };
+    expect(reportPath('xlsx', p)).toBe('/api/reports/xlsx?from=2026-11-01&to=2026-11-30');
+    expect(reportFileName('xlsx', p)).toBe('rapoarte_2026-11-01_2026-11-30.xlsx');
+    expect(reportFileName('sales-journal', p)).toBe('jurnal_vanzari_2026-11-01_2026-11-30.csv');
+    expect(reportFileName('payments', p)).toBe('incasari_2026-11-01_2026-11-30.csv');
   });
 
   it('shows the reports only to Admin and Contabil (D-012)', () => {

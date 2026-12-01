@@ -6,7 +6,7 @@ import { DownloadIcon, ErrorIcon } from '../icons';
 import { canSeeReports, defaultPeriod, reportFileName, reportPath, validatePeriod, type PeriodError, type ReportKind } from '../reports';
 
 // DS-p21-reports (mocks/DS-p21-reports.html): perioada și cele două rapoarte CSV, jurnalul de vânzări
-// și încasările (C-002, D-064). Doar Admin și Contabil (D-012); Operatorul vede banda „Nu aveți acces”.
+// și încasările (C-002, D-064), plus amândouă într-un fișier XLSX (D-073). Doar Admin și Contabil (D-012); Operatorul vede banda „Nu aveți acces”.
 
 const REPORTS: { kind: ReportKind; title: string; text: string }[] = [
   {
@@ -15,6 +15,11 @@ const REPORTS: { kind: ReportKind; title: string; text: string }[] = [
     text: 'Facturile și storno-urile emise, pe serii (inclusiv Bolt): client, CUI/CNP, baza și TVA-ul pe cote, totalul, moneda și echivalentul în Lei, statusul.',
   },
   { kind: 'payments', title: 'Încasări', text: 'Încasările din perioadă: data, chitanța, factura, clientul, suma și moneda.' },
+  {
+    kind: 'xlsx',
+    title: 'Excel (XLSX)',
+    text: 'Ambele rapoarte într-un singur fișier, câte o foaie fiecare: „Jurnal de vânzări” și „Încasări”, cu totalurile calculate de Excel.',
+  },
 ];
 
 export default function ReportsPage() {
@@ -27,7 +32,7 @@ export default function ReportsPage() {
   const head = (
     <div className="head">
       <div className="titlerow"><h1>Rapoarte</h1></div>
-      <p className="muted">Fișiere CSV pentru Excel. Jurnalul ia facturile după data emiterii; încasările, după data încasării.</p>
+      <p className="muted">Fișiere CSV pentru Excel sau un singur fișier Excel (XLSX). Jurnalul ia facturile după data emiterii; încasările, după data încasării.</p>
     </div>
   );
 
@@ -89,7 +94,7 @@ export default function ReportsPage() {
             <div><h2>{r.title}</h2><p className="muted sm">{r.text}</p></div>
             <button type="button" className={r.kind === 'sales-journal' ? 'btn btn-inline' : 'btn-secondary'}
               disabled={busy === r.kind} aria-busy={busy === r.kind || undefined} onClick={() => download(r.kind)}>
-              {busy === r.kind ? 'Se descarcă…' : <><DownloadIcon /> Descarcă CSV</>}
+              {busy === r.kind ? 'Se descarcă…' : <><DownloadIcon /> {r.kind === 'xlsx' ? 'Descarcă Excel (XLSX)' : 'Descarcă CSV'}</>}
             </button>
           </div>
         ))}

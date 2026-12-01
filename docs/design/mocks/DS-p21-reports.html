@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rapoarte</title>
-<!-- DS-p21-reports · status: approved (30.11.2026) · machetă, nu cod de producție.
+<!-- DS-p21-reports · status: approved (30.11.2026; cardul „Excel (XLSX)”, D-073, aprobat 01.12.2026) · machetă, nu cod de producție.
      Doar tokens din docs/design/DESIGN.md (D-025); stilul de bază copiat din DS-p21-invoice-list și -view. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -379,6 +379,7 @@ const I = {
 const STATES = {
   ready:   { label:'Implicit (Admin, Contabil)', from:'2026-11-01', to:'2026-11-30' },
   busy:    { label:'Se descarcă jurnalul', from:'2026-11-01', to:'2026-11-30', busy:'journal' },
+  busyXlsx:{ label:'Se descarcă Excel', from:'2026-11-01', to:'2026-11-30', busy:'xlsx' },
   order:   { label:'Perioadă inversată', from:'2026-12-01', to:'2026-11-30', fieldErr:['from','„De la” nu poate fi după „Până la”.'] },
   missing: { label:'Dată lipsă', from:'', to:'2026-11-30', fieldErr:['from','Alegeți data de început.'] },
   failed:  { label:'Eroare la descărcare', from:'2026-11-01', to:'2026-11-30', failed:true },
@@ -391,13 +392,13 @@ function field(id, label, value, err) {
 }
 function report(key, title, text, s) {
   const busy = s.busy === key;
-  const label = busy ? 'Se descarcă…' : `${I.dl} Descarcă CSV`;
+  const label = busy ? 'Se descarcă…' : `${I.dl} ${key === 'xlsx' ? 'Descarcă Excel (XLSX)' : 'Descarcă CSV'}`;
   return `<div class="report"><div><h2>${title}</h2><p class="muted sm">${text}</p></div>
     <button class="btn${key === 'journal' ? ' primary' : ''}" type="button"${busy ? ' disabled aria-busy="true"' : ''}>${label}</button></div>`;
 }
 function page(s) {
   const head = `<div class="head"><div class="titlerow"><h1>Rapoarte</h1></div>
-    <p class="muted">Fișiere CSV pentru Excel. Jurnalul ia facturile după data emiterii; încasările, după data încasării.</p></div>`;
+    <p class="muted">Fișiere CSV pentru Excel sau un singur fișier Excel (XLSX). Jurnalul ia facturile după data emiterii; încasările, după data încasării.</p></div>`;
   if (s.operator) return head + `<div class="banner danger" role="alert">${I.err}<div><h2>Nu aveți acces la rapoarte</h2><div class="sm">Rapoartele sunt pentru Admin și Contabil.</div></div></div>`;
   const fe = s.fieldErr || [];
   const failed = s.failed ? `<div class="banner danger" role="alert">${I.err}<div><h2>Raportul nu s-a descărcat</h2><div class="sm">Serverul nu a răspuns. Încercați din nou.</div></div></div>` : '';
@@ -406,6 +407,7 @@ function page(s) {
     <div class="reports">
       ${report('journal', 'Jurnal de vânzări', 'Facturile și storno-urile emise, pe serii (inclusiv Bolt): client, CUI/CNP, baza și TVA-ul pe cote, totalul, moneda și echivalentul în Lei, statusul.', s)}
       ${report('payments', 'Încasări', 'Încasările din perioadă: data, chitanța, factura, clientul, suma și moneda.', s)}
+      ${report('xlsx', 'Excel (XLSX)', 'Ambele rapoarte într-un singur fișier, câte o foaie fiecare: „Jurnal de vânzări” și „Încasări”, cu totalurile calculate de Excel.', s)}
     </div>`;
 }
 function render(key) {

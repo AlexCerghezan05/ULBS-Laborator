@@ -88,4 +88,4 @@
 - **Why:** Excel-ul românesc citește corect numai cu BOM, „;” și zecimale cu virgulă; sumele trebuie să rămână numere (și cele negative din storno), iar totalurile nu se adună peste monede.
 - **Example:** `backend/src/main/java/ro/ulbs/p21/invoices/Csv.java`, `ReportController.java`, `ReportRepository.java`; `ReportCsvIT`; `frontend/src/reports.ts`, `pages/ReportsPage.tsx`. Aprobat ca regulă de Alexandru Cerghezan, 30.11.2026, după verificarea în producție (PR #13).
 - **Source:** user · confidence high
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01

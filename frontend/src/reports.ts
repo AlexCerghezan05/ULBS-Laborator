@@ -1,9 +1,9 @@
-// Rapoartele CSV (DS-p21-reports, C-002, D-064): perioada, validarea ei, căile de descărcare și
+// Rapoartele CSV (D-064) și fișierul Excel cu amândouă (D-073) (DS-p21-reports, C-002): perioada, validarea ei, căile de descărcare și
 // cine le vede (Admin și Contabil, D-012).
 import type { Role } from './api';
 
 export type Period = { from: string; to: string };
-export type ReportKind = 'sales-journal' | 'payments';
+export type ReportKind = 'sales-journal' | 'payments' | 'xlsx';
 export type PeriodError = { field: 'from' | 'to'; message: string };
 
 /** Luna curentă, de la prima zi până azi (today: AAAA-LL-ZZ, ziua firmei). */
@@ -24,6 +24,7 @@ export function reportPath(kind: ReportKind, p: Period): string {
 }
 
 export function reportFileName(kind: ReportKind, p: Period): string {
+  if (kind === 'xlsx') return `rapoarte_${p.from}_${p.to}.xlsx`;
   return `${kind === 'sales-journal' ? 'jurnal_vanzari' : 'incasari'}_${p.from}_${p.to}.csv`;
 }
 

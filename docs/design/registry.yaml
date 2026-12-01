@@ -132,7 +132,7 @@ designs:
 
   - id: DS-p21-reports
     kind: screen
-    summary: Rapoartele pe perioadă („De la”, „Până la”, implicit luna curentă), ca CSV pentru Excel (D-064) - „Jurnal de vânzări” (facturi și storno-uri pe serii, inclusiv Bolt; bază și TVA pe cote, total, moneda, echivalentul în Lei, status; Q-020) și „Încasări” (data, chitanța, factura, clientul, suma, moneda; Q-014). Perioada validată sub câmp; banner la eroare; Operatorul vede „Nu aveți acces”. Raportul de TVA colectat și XLSX nu sunt încă (Q-020).
+    summary: Rapoartele pe perioadă („De la”, „Până la”, implicit luna curentă), ca CSV pentru Excel (D-064) - „Jurnal de vânzări” (facturi și storno-uri pe serii, inclusiv Bolt; bază și TVA pe cote, total, moneda, echivalentul în Lei, status; Q-020) și „Încasări” (data, chitanța, factura, clientul, suma, moneda; Q-014). Perioada validată sub câmp; banner la eroare; Operatorul vede „Nu aveți acces”. Al treilea card, „Excel (XLSX)”, descarcă ambele rapoarte într-un singur fișier, câte o foaie fiecare, cu totalurile ca formule (D-073). Raportul de TVA colectat nu e încă (Q-020).
     roles: Admin, Contabil (citire și export); Operator - fără acces (meniul ascuns)
     source: frontend/src/pages/ReportsPage.tsx
     screenshots: [screens/DS-p21-reports.light.png, screens/DS-p21-reports.dark.png]

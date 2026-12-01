@@ -79,4 +79,5 @@
 
 ### [Rapoarte](decisions/rapoarte.md)
 - D-064 · Rapoartele CSV pentru Excel românesc: UTF-8 cu BOM, „;”, zecimale cu virgulă
+- D-073 · Raportul XLSX: un fișier cu jurnalul și încasările, fastexcel, totaluri ca formule
 
