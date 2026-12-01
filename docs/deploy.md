@@ -63,6 +63,32 @@ Agentul nu vede nicio parolă și nu citește `.env`.
 
 **Schimbarea unei parole de cont mai târziu:** `R__prod_start.sql` nu schimbă un cont existent (D-046), deci un hash nou în `.env` nu are efect. Schimbarea se face din aplicație, când va exista ecranul de utilizatori.
 
+### 4. Emailul pentru reminder-e (D-072), fără agent
+Fără acești pași aplicația merge, dar „Trimite reminder” spune „Emailul nu este configurat”.
+1. În contul Google care trimite emailurile: **Securitate** → **Verificare în doi pași** (trebuie să fie pornită) → **Parole pentru aplicații** (https://myaccount.google.com/apppasswords). Creați o parolă cu numele `p21-facturare` și copiați cele 16 litere în managerul de parole.
+2. Conectați-vă la server din terminalul vostru (ca la pasul 3), apoi:
+   ```bash
+   cd /opt/p21
+   cp .env .env.bak-$(date +%F)          # copie, pentru cazul unei greșeli
+   nano .env
+   ```
+3. Adăugați la sfârșitul fișierului (cu adresa voastră Gmail și parola de aplicație, fără spații și fără ghilimele):
+   ```bash
+   P21_SMTP_HOST=smtp.gmail.com
+   P21_SMTP_PORT=587
+   P21_SMTP_USERNAME=adresa.voastra@gmail.com
+   P21_SMTP_PASSWORD=parola-de-aplicatie-de-16-litere
+   P21_MAIL_FROM=adresa.voastra@gmail.com
+   ```
+   Salvați (`Ctrl+O`, `Enter`, `Ctrl+X`). Verificați permisiunile: `ls -l .env` arată `-rw-------`; altfel `chmod 600 .env`.
+4. Reporniți backend-ul cu tag-ul curent:
+   ```bash
+   ./deploy.sh $(sed -n 's/^P21_TAG=//p' tag.env)
+   ```
+5. Job-ul automat (3 zile după termen, apoi la 7 zile, cel mult 3 reminder-e) rămâne **oprit**. Îl porniți doar când vreți, cu `P21_REMINDERS_AUTO=true` în `.env` și pasul 4. Valorile se pot schimba în `.env` cu `P21_REMINDERS_FIRST_DAYS`, `P21_REMINDERS_REPEAT_DAYS` și `P21_REMINDERS_MAX`.
+
+**Schimbarea parolei de aplicație:** revocați-o în Google, creați una nouă, înlocuiți `P21_SMTP_PASSWORD` în `.env` și repetați pasul 4.
+
 ## Pregătirea serverului (agentul, la go-ul owner-ului)
 1. Permisiunile cheii pe Windows, cerute de OpenSSH (doar utilizatorul curent, citire):
    ```powershell

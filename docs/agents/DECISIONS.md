@@ -63,6 +63,7 @@
 - D-063 · PDF-ul facturii: Apache PDFBox 3 cu Liberation Sans încorporat, după aspectul S1
 - D-070 · Clienți și produse fără dubluri: același CIF/CNP sau aceeași denumire de produs
 - D-071 · Clienții și produsele nu se șterg, doar se dezactivează
+- D-072 · Reminder-e de plată pe email, prin SMTP din .env; job-ul automat oprit implicit
 
 ### [Platforma](decisions/platforma.md)
 - D-001 · Servers and databases run in Docker

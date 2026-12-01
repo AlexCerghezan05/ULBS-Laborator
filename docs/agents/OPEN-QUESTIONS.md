@@ -59,7 +59,7 @@
 ### [Incasari](questions/incasari.md)
 - Q-012 · Încasări în tranșe · _answered_
 - Q-016 · Chitanțele în aplicație · _answered_
-- Q-019 · Reminder-e de plată
+- Q-019 · Reminder-e de plată · _answered_
 - Q-032 · Emailul clientului pentru reminder-e · _answered_
 - Q-036 · Încasări peste totalul facturii · _answered_
 

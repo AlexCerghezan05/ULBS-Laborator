@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiError, downloadFile, getInvoice, type InvoiceView, type Party, type PaymentMethod } from '../api';
+import { ApiError, downloadFile, getInvoice, getReminders, type InvoiceView, type Party, type PaymentMethod } from '../api';
 import { canWrite, useMe } from '../components/AppShell';
 import PaymentDialog from '../components/PaymentDialog';
+import ReminderDialog from '../components/ReminderDialog';
 import { countyName } from '../counties';
 import { date, money, price, rate, todayIso } from '../format';
-import { DownloadIcon, ErrorIcon, CheckCircleIcon, WarnIcon } from '../icons';
+import { DownloadIcon, ErrorIcon, CheckCircleIcon, MailIcon, WarnIcon } from '../icons';
+import { REMINDER_REASON, emailPreview, sentAt, sentBy, type ReminderReason, type ReminderState } from '../reminders';
 import { STATUS } from '../status';
 import { invoicePdfPath, invoiceXmlPath } from '../xmlExport';
 
@@ -15,6 +17,8 @@ import { invoicePdfPath, invoiceXmlPath } from '../xmlExport';
 // (dialogul din DS-p21-payments) pentru Admin și Operator; încasările, restul de plată și
 // storno-urile sub totaluri; pe un storno, legătura spre factura originală (D-059). La EUR/USD: cursul
 // BNR folosit și „Echivalent în Lei” (D-008, D-062). „Descarcă PDF” (D-063) pentru toate rolurile.
+// Reminder-e (D-022, D-072): „Trimite reminder” (Admin, Operator) cu confirmare, motivul când e
+// dezactivat și jurnalul, pentru toate rolurile.
 
 type Load = { kind: 'loading' } | { kind: 'notFound' } | { kind: 'error' } | { kind: 'ready'; inv: InvoiceView };
 
@@ -52,6 +56,13 @@ export default function InvoiceViewPage() {
   }, [id]);
 
   useEffect(fetchInvoice, [fetchInvoice]);
+  const [rem, setRem] = useState<ReminderState | 'error' | null>(null);
+  const [reminding, setReminding] = useState(false);
+  const [remBanner, setRemBanner] = useState<{ sentTo: string } | { failure: string } | null>(null);
+  const fetchReminders = useCallback(() => {
+    getReminders(Number(id)).then(setRem).catch(() => setRem('error'));
+  }, [id]);
+  useEffect(() => { if (load.kind === 'ready') fetchReminders(); }, [load, fetchReminders]);
   useEffect(() => {
     if (load.kind === 'ready') document.title = `${load.inv.docType === 'STORNO' ? 'Storno' : 'Factura'} ${load.inv.number} · Facturare`;
   }, [load]);
@@ -108,6 +119,11 @@ export default function InvoiceViewPage() {
   const canPay = writer && !storno && inv.remaining !== null && inv.remaining > 0;
   const status = STATUS[inv.status];
   const today = todayIso();
+  const remState = rem !== null && rem !== 'error' ? rem : null;
+  const showRemind = writer && !storno;
+  const remReason: ReminderReason | null = remState?.reason ?? null;
+  const preview = emailPreview({ number: inv.number, issueDate: inv.issueDate, dueDate: inv.dueDate, remaining: inv.remaining ?? 0,
+    currency: inv.currency, supplier: inv.supplier.name }, date, money);
   return (
     <div className="page">
       <div className="head">
@@ -118,8 +134,31 @@ export default function InvoiceViewPage() {
           <button type="button" className="btn-secondary" disabled={pdf === 'busy'} onClick={downloadPdf}><DownloadIcon /> Descarcă PDF</button>
           <button type="button" className="btn-secondary" disabled={xml === 'busy'} onClick={downloadXml}><DownloadIcon /> Descarcă XML</button>
           {writer && inv.stornoAllowed && <Link className="btn-secondary" to={`/facturi/${inv.id}/storno`}>Stornează</Link>}
+          {showRemind && (
+            <button type="button" className="btn-secondary" disabled={!remState?.canSend}
+              aria-describedby={remReason ? 'rem-why' : undefined} onClick={() => { setRemBanner(null); setReminding(true); }}>
+              <MailIcon /> Trimite reminder
+            </button>
+          )}
           {canPay && <button type="button" className="btn btn-inline" onClick={() => { setSaved(null); setPaying(true); }}>Înregistrează încasare</button>}
         </div>
+        {showRemind && remReason && (
+          <p className="hint rem-why" id="rem-why">{REMINDER_REASON[remReason]}
+            {remReason === 'NO_CLIENT_EMAIL' && remState && <> <Link to={`/clienti/${remState.clientId}`}>Adăugați emailul în fișa clientului</Link>.</>}
+          </p>
+        )}
+        {remBanner && 'sentTo' in remBanner && (
+          <div className="banner success" role="status">
+            <CheckCircleIcon />
+            <div><p><strong>Reminder trimis.</strong> Emailul a plecat la <span className="num">{remBanner.sentTo}</span>, cu factura atașată.</p></div>
+          </div>
+        )}
+        {remBanner && 'failure' in remBanner && (
+          <div className="banner danger" role="alert">
+            <ErrorIcon />
+            <div><p><strong>Reminder-ul nu s-a trimis.</strong> {remBanner.failure}</p></div>
+          </div>
+        )}
         {inv.originalInvoice && (
           <p className="sm client-line">Stornează factura <Link className="num" to={`/facturi/${inv.originalInvoice.id}`}>{inv.originalInvoice.number}</Link></p>
         )}
@@ -228,6 +267,32 @@ export default function InvoiceViewPage() {
             <span className="num">{money(Math.abs(inv.remaining ?? 0))} {cur}</span></div>
         </section>
       )}
+      {!storno && (
+        <section aria-labelledby="h-rem">
+          <h2 id="h-rem" className="section-h">Reminder-e</h2>
+          {rem === null && <p className="muted" role="status">Se încarcă jurnalul…</p>}
+          {rem === 'error' && (
+            <p className="muted">Jurnalul nu s-a încărcat. <button type="button" className="btn-quiet" onClick={fetchReminders}>Încearcă din nou</button></p>
+          )}
+          {remState && (remState.log.length > 0 ? (
+            <table className="view">
+              <thead><tr><th scope="col">Data și ora</th><th scope="col">Către</th><th scope="col">Trimis</th><th scope="col">Rezultat</th></tr></thead>
+              <tbody>
+                {remState.log.map((r) => (
+                  <tr key={r.id}>
+                    <td className="num" data-label="Data și ora">{sentAt(r.sentAt)}</td>
+                    <td className="nm num" data-label="Către">{r.recipient}</td>
+                    <td data-label="Trimis">{sentBy(r)}</td>
+                    <td data-label="Rezultat">{r.status === 'OK'
+                      ? <span className="label-tag success">Trimis</span>
+                      : <><span className="label-tag danger">Eroare</span>{r.error && <div className="hint">{r.error}</div>}</>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="muted">Niciun reminder trimis.</p>)}
+        </section>
+      )}
       {inv.stornos.length > 0 && (
         <section aria-labelledby="h-st">
           <h2 id="h-st" className="section-h">Storno-uri</h2>
@@ -244,6 +309,13 @@ export default function InvoiceViewPage() {
           ctx={{ remaining: inv.remaining ?? 0, issueDate: inv.issueDate, today }}
           onClose={() => setPaying(false)}
           onSaved={(r) => { setPaying(false); setSaved(r); getInvoice(id).then((next) => setLoad({ kind: 'ready', inv: next })).catch(() => setLoad({ kind: 'error' })); }} />
+      )}
+      {showRemind && remState?.canSend && remState.recipient && (
+        <ReminderDialog open={reminding} invoiceId={inv.id} number={inv.number} recipient={remState.recipient}
+          subject={preview.subject} body={preview.body}
+          onClose={() => setReminding(false)}
+          onSent={(row) => { setReminding(false); setRemBanner({ sentTo: row.recipient }); fetchReminders(); }}
+          onRefused={(r) => { setReminding(false); setRemBanner('failure' in r ? r : null); fetchReminders(); }} />
       )}
     </div>
   );

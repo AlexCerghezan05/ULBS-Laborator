@@ -156,3 +156,23 @@ export function KeyIcon() {
 export function SmallLockIcon() {
   return <svg {...svg16} width={12} height={12}><rect x="3" y="7" width="10" height="7" rx="1" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>;
 }
+
+/** „Trimite reminder” (mocks/DS-p21-invoice-view.html). */
+export function MailIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <rect x="2" y="3.5" width="12" height="9" rx="1.2" />
+      <path d="M2.5 4.5L8 8.8l5.5-4.3" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** Atașamentul din confirmarea reminder-ului. */
+export function FileIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true" className="inline-icon">
+      <path d="M4 1.8h5.2L12.5 5v9.2H4z" />
+      <path d="M9 1.8V5.3h3.5" />
+    </svg>
+  );
+}

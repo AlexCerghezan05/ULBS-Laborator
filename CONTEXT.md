@@ -35,7 +35,7 @@ Termenii clientului (Aura Logistic SRL), din interviul din 16.11.2026 și din fa
 | Regulă de rotunjire | substantiv | Felul în care se calculează și se rotunjește TVA-ul: pe linie, pe total sau pornind de la prețul cu TVA. Configurabilă în setările firmei; cea implicită e deschisă (Q-007). | precizie |
 | Sold client | substantiv | Suma rămasă de încasat de la un client: facturi emise minus storno minus încasări. | datorie, balanță |
 | Factură restantă | substantiv | Factură emisă cu termenul de plată depășit și sold neîncasat. | factură întârziată |
-| Reminder de plată | substantiv | Email trimis clientului pentru o factură restantă. Clientul nu trimite acum reminder-e (Q-019). | notificare, somație |
+| Reminder de plată | substantiv | Email trimis clientului pentru o factură cu rest de plată (restantă sau încă în termen), cu PDF-ul atașat; manual („Trimite reminder”) sau automat, cu job-ul oprit implicit (D-072). | notificare, somație |
 | Curs BNR | substantiv | Cursul oficial publicat zilnic de BNR (XML), importat automat. Se folosește la facturile în EUR/USD: ultimul curs comunicat anterior datei emiterii, în practică cel din ziua bancară precedentă (D-008). Clientul real facturează doar în RON (Q-009). | curs valutar, rată |
 | Jurnal de vânzări | substantiv | Raportul lunar cu facturile emise, pentru contabil (coloane: Q-020). | registru vânzări |
 | TVA colectat | substantiv | TVA-ul de pe facturile emise într-o perioadă, raportat contabilului (coloane: Q-020). | TVA de plată |
